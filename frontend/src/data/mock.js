@@ -213,6 +213,17 @@ export const workCards = {
       ["Status", "Beta"],
     ],
   },
+  estudio: {
+    typeEn: "Web app · Recording studio",
+    short: "A recording studio that runs in your browser: record, play instruments and mix tracks on phone or computer, with no install.",
+    route: ["Record", "Play", "Mix", "Share"],
+    facts: [
+      ["Type", "Web app"],
+      ["Runs in", "Browser"],
+      ["Year", "2026"],
+      ["Status", "Beta"],
+    ],
+  },
 };
 
 const shots = (k) => ({
@@ -249,7 +260,11 @@ const demoWeb = (slug, secciones) => {
   };
 };
 
-export const projects = [
+// Proyectos ocultos de la web (09-12-2026, decisión de Oscar). Siguen aquí, con su
+// ficha, por si se recuperan: basta con quitar el id de esta lista.
+const HIDDEN = new Set(["casa-aurea", "moog-barcelona", "elementia", "usain-bot", "chollector"]);
+
+const allProjects = [
   {
     id: "casa-aurea", category: "business", title: "Áurea", kicker: "Viviendas contemporáneas que se recorren en 3D", year: "2026",
     type: "Web inmobiliaria · Promotora premium", status: "Online", statusTone: "live", access: "public", url: AUREA,
@@ -528,7 +543,33 @@ export const projects = [
     stack: ["React", "MapLibre", "Vite", "Open-Meteo"], tags: ["Mapas", "Barcelona", "Datos abiertos"],
     metrics: [{ label: "Ciudad", value: "Barcelona" }, { label: "Sombras", value: "Calle a calle" }, { label: "Coste", value: "0 €" }],
   },
+  {
+    id: "estudio", category: "experiments", title: "Estudio OOOX", kicker: "Graba, toca y mezcla en el navegador", year: "2026",
+    type: "Web app · Estudio de grabación", status: "Beta", statusTone: "build", access: "public",
+    url: "https://estudio-grabacion.pages.dev/",
+    socials: { web: "https://estudio-grabacion.pages.dev/" },
+    ...shots("estudio"),
+    previews: [
+      { src: img("/projects/estudio.jpg"), y: 0, label: "Pistas" },
+      { src: img("/projects/estudio_mezcla.jpg"), y: 0, label: "Mezclador" },
+      { src: img("/projects/estudio_m.jpg"), y: 0, label: "Móvil" },
+    ],
+    gallery: [img("/projects/estudio_mezcla.jpg"), img("/projects/estudio_m.jpg")],
+    accent: "#FF5A1F", accentSoft: "#141010",
+    description: "Un estudio de grabación que funciona en el navegador, en el móvil o en el ordenador: grabas, tocas instrumentos y mezclas tus pistas sin instalar nada.",
+    longDescription: "Estudio OOOX es un estudio de grabación completo dentro del navegador. Tiene pistas de audio y de instrumentos, transporte con tempo y compás, un teclado para tocar y grabar notas, un mezclador con volumen, panorama, ecualizador, compresor, reverb y eco por pista, y funciona igual en el móvil que en el ordenador. Está en beta y sigue creciendo con nuevos instrumentos y sonidos.",
+    highlights: [
+      "Pistas de audio e instrumentos, con tempo y compás",
+      "Teclado para tocar y grabar notas",
+      "Mezclador con EQ, compresor, reverb y eco por pista",
+      "Sin instalar nada, en móvil y en ordenador",
+    ],
+    stack: ["Web Audio", "React", "Cloudflare Pages"], tags: ["Música", "Audio", "Navegador"],
+    metrics: [{ label: "Pistas", value: "Audio + MIDI" }, { label: "Instalación", value: "Ninguna" }, { label: "Estado", value: "Beta" }],
+  },
 ];
+
+export const projects = allProjects.filter((p) => !HIDDEN.has(p.id));
 
 // ------------------------------------------------------------
 //  Orden de exposición dentro de cada sección (categoría).
@@ -541,7 +582,7 @@ export const projects = [
 export const ORDER = [
   "neuron", "elementia", "crossia", "usain-bot", "casa-aurea", "massflow", "moog-barcelona",
   "molta", "nomada-barbers", "pell-i-pinzell", "flors-fulles", "ramirez-24h", "estudio-lua",
-  "chollector", "followthesun",
+  "chollector", "followthesun", "estudio",
 ];
 
 const rank = (id) => (ORDER.indexOf(id) === -1 ? ORDER.length : ORDER.indexOf(id));

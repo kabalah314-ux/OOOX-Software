@@ -314,6 +314,12 @@ const dict = {
           route: ["Plan", "Cuándo", "Cuánto rato", "Sitio al sol"],
           facts: [["Tipo", "Mapa web"], ["Ciudad", "Barcelona"], ["Año", "2026"], ["Estado", "Beta"]],
         },
+        estudio: {
+          typeEn: "Web app · Estudio de grabación",
+          short: "Un estudio de grabación que funciona en el navegador: graba, toca instrumentos y mezcla tus pistas en el móvil o en el ordenador, sin instalar nada.",
+          route: ["Grabar", "Tocar", "Mezclar", "Compartir"],
+          facts: [["Tipo", "Web app"], ["Funciona en", "Navegador"], ["Año", "2026"], ["Estado", "Beta"]],
+        },
       },
     },
     about: {
@@ -445,6 +451,7 @@ const dict = {
         // Experiments: en castellano, los textos de data/mock.js
         chollector: {},
         followthesun: {},
+        estudio: {},
       },
     },
   },
@@ -659,6 +666,19 @@ dict.en.case.projects = {
       "Forecast and satellite clouds fused into effective sunlight",
       "Search by what, when and how long, with the best sunny window",
       "Parks, squares, beaches, terraces and viewpoints from open data",
+    ],
+  },
+  estudio: {
+    kicker: "Record, play and mix in your browser",
+    description:
+      "A recording studio that runs in your browser, on phone or computer: record, play instruments and mix your tracks without installing anything.",
+    longDescription:
+      "Estudio OOOX is a full recording studio inside the browser. It has audio and instrument tracks, transport with tempo and time signature, a keyboard to play and record notes, and a mixer with volume, pan, EQ, compressor, reverb and echo per track. It works the same on a phone as on a computer. It is in beta and keeps growing with new instruments and sounds.",
+    highlights: [
+      "Audio and instrument tracks, with tempo and time signature",
+      "Keyboard to play and record notes",
+      "Mixer with EQ, compressor, reverb and echo per track",
+      "Nothing to install, on phone and computer",
     ],
   },
 };
