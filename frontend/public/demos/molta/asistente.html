@@ -147,7 +147,7 @@ body{background:var(--field);color:var(--field-ink);font:400 var(--step-body)/1.
 <body>
 <header class="ahead">
   <a class="wm" href="index.html"><span data-t="nombre">molta</span> <small>asistente de reservas</small></a>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip ac">Demo</span><a class="chip" href="pruebas.html">¿Cuánto acierta? ↗</a><a class="chip" href="sala.html#reservas">Abrir el panel del local ↗</a></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip ac">Demo</span><a class="chip" href="pruebas.html" id="aPruebas" hidden>¿Cuánto acierta? ↗</a><a class="chip" href="sala.html#reservas">Abrir el panel del local ↗</a></div>
 </header>
 <p class="intro">Escríbele o <b>llámale</b> para reservar mesa. El asistente de IA entiende lo que pides, comprueba qué mesas quedan libres y reserva. En el <b>panel del bar</b> ves cómo la reserva aparece al momento.</p>
 
@@ -375,6 +375,8 @@ const ACC={dia:d=>{dia=d.f;pintaPanel()},abreT,cierraT,reservaT,reiniciar,
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACC[b.dataset.a];if(f)f(b.dataset)});
 pintaPanel();
 if(!WORKER)$('#modelo').textContent='sin conectar';
+/* el enlace a las pruebas solo sale cuando hay resultados publicados */
+fetch('data/pruebas-asistente.json',{method:'HEAD'}).then(r=>{if(r.ok)$('#aPruebas').hidden=false}).catch(()=>{});
 </script>
 </body>
 </html>
