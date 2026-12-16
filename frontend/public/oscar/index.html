@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es" class="sin-js">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oscar Conesa · Cómo convierto una idea en una app</title>
+<meta name="claude:search" content="Página de presentación de un programador: un recorrido con vídeo por un escritorio que explica, paso a paso y con palabras sencillas, cómo convierte una idea en una app con ayuda de inteligencia artificial. Debajo, sus proyectos en tarjetas grandes y el contacto. Portfolio inmersivo, currículum en web.">
+<meta name="description" content="Programador en Barcelona. Trabajo con inteligencia artificial siguiendo un plan y una lista de control. Mira cómo lo hago y mis proyectos.">
+<meta name="theme-color" content="#101214">
+<meta property="og:title" content="Oscar Conesa · Cómo convierto una idea en una app"><meta property="og:description" content="Un plan, una lista de control y yo decidiendo. Así trabajo con inteligencia artificial."><meta property="og:image" content="https://ooox.es/oscar/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://ooox.es/oscar/"><meta property="og:type" content="profile"><meta property="og:locale" content="es_ES"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://ooox.es/oscar/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101214'/%3E%3Ccircle cx='32' cy='32' r='15' fill='none' stroke='%23f0a85a' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/e0.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Oscar Conesa","jobTitle":"Programador","address":{"@type":"PostalAddress","addressLocality":"Barcelona","addressCountry":"ES"},"email":"software@ooox.es","telephone":"+34670409550","url":"https://ooox.es/oscar"}</script>
+<script>document.documentElement.className='js'</script>
+<style>
+/* motor (recorrido.css) */
+#recorrido{position:relative;height:100svh;overflow:hidden}
+#pantalla{position:absolute;inset:0;overflow:hidden;background:#000}
+.rc-capa{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.escena{position:absolute;inset:0;z-index:5;pointer-events:none;visibility:hidden}
+.escena.activa{visibility:visible}
+.escena.activa a,.escena.activa button{pointer-events:auto}
+.escena [data-entra],.escena [data-en-clip]{opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s}
+.escena .dentro{opacity:1;transform:none;transition:opacity 1.1s cubic-bezier(.23,1,.32,1),transform 1.1s cubic-bezier(.23,1,.32,1)}
+@media (prefers-reduced-motion:reduce){.escena [data-entra],.escena [data-en-clip]{transform:none;transition:opacity .2s}}
+.sin-js #recorrido{height:auto;overflow:visible}.sin-js .escena{position:relative;visibility:visible;min-height:60svh}
+.sin-js .escena [data-entra],.sin-js .escena [data-en-clip]{opacity:1;transform:none}
+
+/* marca */
+:root{--tinta:#101214;--claro:#f4f5f6;--suave:#b6bcc2;--accion:#f0a85a;--linea:#ffffff24;--pad:clamp(18px,4vw,56px);--sans:Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,"Cascadia Code",Consolas,monospace;--sale:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--tinta);color:var(--claro);font:400 17px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--accion);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 22px;border-radius:10px;background:var(--accion);color:#1a1206;text-decoration:none;font-weight:650;font-size:16px;white-space:nowrap}
+.btn:hover{background:#f7b970}
+.btn-2{background:#ffffff14;border:1px solid #ffffff5c;color:#fff;font-weight:500}.btn-2:hover{background:#ffffff26}
+.ico{width:20px;height:20px;flex:none;fill:currentColor}
+
+.cab{position:fixed;inset:0 0 auto;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px var(--pad);background:linear-gradient(180deg,#101214b8,#10121400)}
+.marca{font-weight:700;font-size:18px;text-decoration:none;letter-spacing:-.01em}.marca span{color:var(--suave);font-weight:400}
+.cab .btn{min-height:42px;padding:0 16px;font-size:14.5px}
+.cab-i{display:flex;align-items:center;gap:14px}
+.volver{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 15px;border-radius:99px;background:#101214cc;border:1px solid #ffffff40;color:#fff;text-decoration:none;font-size:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;translate:0 -6px;transition:opacity .35s,translate .35s,background .2s}
+.volver b{font-weight:550}.volver:hover{background:#ffffff26}
+.con-volver .volver{opacity:1;pointer-events:auto;translate:none}
+
+.indice{position:fixed;right:calc(var(--pad) - 10px);top:50%;translate:0 -50%;z-index:40}
+.indice ol{list-style:none;margin:0;padding:0}
+.indice a{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-height:30px;text-decoration:none;font-size:13.5px;color:#fff;text-shadow:0 1px 6px #000c}
+.indice a::after{content:"";width:9px;height:9px;border-radius:50%;border:2px solid #fff;background:#0006;transition:background .3s,scale .3s}
+.indice a span{opacity:0;transition:opacity .3s;background:#101214d9;padding:3px 9px;border-radius:6px;text-shadow:none}
+.indice a:hover span,.indice a:focus-visible span{opacity:1}
+.indice a[aria-current]::after{background:var(--accion);border-color:var(--accion);scale:1.25}
+.abajo .indice,.abajo .ficha-enl{opacity:0;pointer-events:none}.indice,.ficha-enl{transition:opacity .3s}
+.ficha-enl{position:fixed;left:var(--pad);bottom:16px;z-index:40;font-size:14px;color:#fff;min-height:44px;display:flex;align-items:center;text-shadow:0 1px 6px #000c}
+
+/* el cartel de cada escena: un cristal oscuro, siempre legible */
+.cartel{position:absolute;width:min(460px,42vw);padding:26px 28px 28px;border-radius:18px;background:#101214d6;border:1px solid var(--linea);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 30px 80px -30px #000}
+.izq{left:var(--pad);top:50%;translate:0 -50%}.der{right:calc(var(--pad) + 46px);top:50%;translate:0 -50%}
+.aba-izq{left:var(--pad);bottom:74px}.arr-izq{left:var(--pad);top:92px}.cen{left:50%;top:50%;translate:-50% -50%;text-align:center;width:min(560px,90vw)}
+.paso{font:600 13px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accion);margin-bottom:14px}
+.cartel h1,.cartel h2{font-weight:750;letter-spacing:-.025em;line-height:1.06;font-size:clamp(30px,3.1vw,46px);text-wrap:balance}
+.cartel p{margin-top:14px;font-size:clamp(16px,1.25vw,18.5px);color:#dfe3e7;text-wrap:pretty}.cartel p b{color:#fff;font-weight:650}
+.puntos{list-style:none;margin:14px 0 0;padding:0;counter-reset:n}.puntos li{position:relative;padding:7px 0 7px 34px;font-size:clamp(15px,1.12vw,17px);color:#dfe3e7;line-height:1.38}.puntos li b{color:#fff;font-weight:650}
+.puntos li::before{content:"";position:absolute;left:4px;top:13px;width:14px;height:8px;border:solid var(--accion);border-width:0 0 3px 3px;rotate:-45deg}
+.puntos.num li{counter-increment:n}.puntos.num li::before{content:counter(n);border:0;rotate:none;left:0;top:7px;width:22px;height:22px;border-radius:50%;background:var(--accion);color:#1a1206;font:700 13px/22px var(--mono);text-align:center}
+.datos{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.datos li{font:500 14px/1 var(--mono);padding:9px 11px;border-radius:8px;background:#ffffff12;border:1px solid var(--linea)}.datos b{color:var(--accion)}
+.acc{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.cen .acc{justify-content:center}
+.mini{font-size:14.5px!important;color:var(--suave)!important}
+.sig{display:inline-flex;align-items:center;gap:10px;margin-top:20px;font-size:14.5px;color:var(--suave);min-height:44px}
+.sig i{width:22px;height:34px;border:2px solid #fff8;border-radius:12px;position:relative}.sig i::after{content:"";position:absolute;left:50%;top:6px;width:3px;height:7px;margin-left:-1.5px;border-radius:2px;background:#fff;animation:rueda 1.8s var(--sale) infinite}
+@keyframes rueda{to{top:18px;opacity:0}}
+@media (prefers-reduced-motion:reduce){.sig i::after{animation:none}}
+
+/* proyectos: como en ooox.es (fondo tinta, tarjetas grandes, serif fina, datos en mono) */
+.proy-s{background:#14130f;color:#efe9df;padding:clamp(64px,9vw,130px) var(--pad) clamp(56px,7vw,100px);position:relative;z-index:6;box-shadow:0 -40px 90px -10px #000a}
+.proy-s .ancho{max-width:1500px;margin:0 auto}
+.eti{font:500 12px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:#efe9dfb3;margin-bottom:22px}.eti::before{content:"02 — "}
+.proy-s h2{font:300 clamp(54px,9vw,132px)/.92 Fraunces,Georgia,serif;letter-spacing:-.035em;margin:0}
+.lead{margin-top:26px;max-width:46ch;font-size:17px;line-height:1.6;color:#efe9dfa6}
+.obras{display:grid;gap:26px;margin-top:clamp(36px,5vw,64px)}
+.obra{position:relative;overflow:hidden;border-radius:26px;border:1px solid #ffffff1a;background:#100f0d;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3vw,40px);padding:clamp(16px,2.6vw,40px);align-items:center;transition:translate .5s var(--sale),box-shadow .5s}
+.obra:hover{translate:0 -6px;box-shadow:0 45px 90px -45px #000}
+.obra.inv .vis{order:2}
+.vis{position:relative}
+.halo{position:absolute;inset:-16px;border-radius:50%;background:var(--ac);opacity:.22;filter:blur(70px);transition:opacity .7s}.obra:hover .halo{opacity:.45}
+.marco{position:relative;aspect-ratio:16/10;border-radius:16px;overflow:hidden;border:1px solid #ffffff14;background:#0b0b0a}
+.marco img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:scale .9s var(--sale)}.obra:hover .marco img{scale:1.03}
+.ciclo img:first-child{z-index:1;animation:ciclo 9s infinite}@keyframes ciclo{0%,42%{opacity:1}50%,92%{opacity:0}100%{opacity:1}}
+.info h3{font:300 clamp(40px,4.4vw,74px)/.95 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0}
+.tipo{font:500 12px/1.3 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ac);margin-top:14px}
+.destaca{margin-top:18px;padding:12px 16px;border-left:3px solid var(--ac);border-radius:0 10px 10px 0;background:#ffffff0a;font-size:16.5px;line-height:1.5;color:#fff;max-width:46ch}
+.corto{margin-top:18px;max-width:44ch;font-size:16px;line-height:1.6;color:#ffffffa6}
+.ruta{margin-top:20px;display:flex;flex-wrap:wrap;gap:6px 10px;font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#ffffff73}.ruta span+span::before{content:"→";color:var(--ac);margin-right:10px}
+.hechos{list-style:none;margin:22px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.hechos li{font:500 11.5px/1 var(--mono);color:#ffffffcc;padding:8px 12px;border-radius:99px;border:1px solid #ffffff1a;background:#ffffff08}
+.pie{margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+.estado{display:inline-flex;align-items:center;gap:8px;font:500 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;padding:9px 13px;border-radius:99px;border:1px solid #ffffff26;color:#efe9df}.estado i{width:7px;height:7px;border-radius:50%;background:var(--ac)}
+.abrir{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border-radius:99px;background:#efe9df;color:#14130f;text-decoration:none;font-weight:600;font-size:15px}.abrir span{transition:translate .3s}.abrir:hover span{translate:3px -3px}
+.cierre{margin-top:clamp(48px,7vw,96px);padding-top:clamp(32px,4vw,56px);border-top:1px solid #ffffff1a}
+.cierre h3{font:300 clamp(30px,3.6vw,54px)/1 Fraunces,Georgia,serif;letter-spacing:-.02em}.cierre p{margin-top:12px;color:#efe9dfa6}
+@media (prefers-reduced-motion:reduce){.ciclo img:first-child{animation:none}}
+
+@media (max-width:900px){
+  .cab .btn span{display:none}.cab .btn{padding:0 13px}
+  .marca span{display:none}.volver{padding:0 12px;font-size:13.5px}.volver b{font-weight:500}
+  .indice{right:4px}.indice a span{display:none}.indice a{min-height:24px}.indice a::after{width:7px;height:7px}
+  .ficha-enl{display:none}
+  .cartel,.izq,.der,.aba-izq,.arr-izq,.cen{left:12px;right:30px;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));translate:none;width:auto;padding:20px 20px 22px;text-align:left}
+  .cen .acc{justify-content:flex-start}
+  .cartel h1,.cartel h2{font-size:clamp(24px,6.8vw,32px)}.cartel p{font-size:15.5px;margin-top:10px}.puntos li{font-size:14.5px;padding:5px 0 5px 30px}
+  .acc .btn{flex:1 1 100%}.datos li{font-size:13px;padding:8px 9px}
+  .obra{grid-template-columns:1fr}.obra.inv .vis{order:0}.abrir{flex:1 1 100%;justify-content:center}
+}
+
+/* portada: dos puertas, mismo color (16-12-2026) */
+.portada{position:relative;min-height:100svh;display:flex;align-items:flex-end;justify-content:center;padding:120px var(--pad) clamp(56px,9vh,110px);overflow:hidden;isolation:isolate}
+.portada .fondo{position:absolute;inset:0;z-index:-2;background:#000 url(img/e0.jpg) 55% 50%/cover no-repeat;animation:acerca 24s ease-out both}
+.portada::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#101214e6 0%,#10121400 40%),#10121433}
+@keyframes acerca{from{scale:1.08}to{scale:1}}
+.portada .dentro-p{max-width:760px;width:100%;display:flex;justify-content:center}
+.portada .quien{font:600 13px/1.4 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accion)}
+.portada h1{font:300 clamp(58px,9vw,140px)/.9 Fraunces,Georgia,serif;letter-spacing:-.035em;margin-top:22px}
+.portada .frase{margin-top:26px;max-width:40ch;font-size:clamp(17px,1.45vw,21px);line-height:1.55;color:#dfe3e7}
+.puertas{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.puerta{--a:var(--accion);display:inline-flex;align-items:center;gap:16px;min-height:66px;padding:0 12px 0 26px;border-radius:99px;background:var(--a);color:#1a1206;text-decoration:none;font-weight:700;font-size:18px;letter-spacing:-.01em;box-shadow:0 18px 40px -18px #f0a85acc,inset 0 1px 0 #ffffff70;transition:translate .35s var(--sale),box-shadow .35s,background .25s}
+.puerta small{font:600 11px/1 var(--mono);letter-spacing:.14em;opacity:.6}
+.puerta .fl{display:grid;place-items:center;width:42px;height:42px;margin-left:6px;border-radius:50%;background:#1a1206;color:var(--a);transition:translate .35s var(--sale)}
+.puerta .fl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.puerta:hover{translate:0 -3px;background:#f7b970;box-shadow:0 26px 50px -20px #f0a85ae6,inset 0 1px 0 #ffffff80}
+.puerta:hover .fl{translate:0 3px}
+.puerta:active{translate:0 0;transition-duration:.1s}
+@media (prefers-reduced-motion:reduce){.portada .fondo{animation:none}.puerta,.puerta .fl{transition:none}}
+@media (max-width:900px){
+  .portada{padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+  .portada .fondo{background-image:url(img/m0.jpg);background-position:50% 30%}
+  .portada::after{background:linear-gradient(0deg,#101214 0%,#101214e6 45%,#10121400 78%)}
+  .puertas{flex-direction:column;align-items:stretch}.puerta{justify-content:space-between}
+}
+.proy-s{box-shadow:none}
+.eti::before{content:"01 — "}
+</style>
+</head>
+<body>
+
+<header class="cab">
+  <div class="cab-i"><a class="marca" href="#inicio" id="a-inicio">Oscar Conesa <span>· programador</span></a><a class="volver" href="#recorrido" id="volver" aria-label="Volver al inicio de la presentación"><span aria-hidden="true">↺</span> <b>Volver al inicio</b></a></div>
+  <a class="btn" href="https://wa.me/34670409550"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.500L3 21l4.700-1.200A9 9 0 1 0 12 3Zm-4 7.500h8v1.500H8v-1.500Zm0 3h5.500V15H8v-1.500Z"/></svg><span>Escríbeme por WhatsApp</span></a>
+</header>
+
+<nav class="indice" aria-label="Partes del recorrido"><ol>
+  <li><a href="#escena-0" data-ir="0"><span>Inicio</span></a></li>
+  <li><a href="#escena-1" data-ir="1"><span>1 · La idea</span></a></li>
+  <li><a href="#escena-2" data-ir="2"><span>2 · El plan</span></a></li>
+  <li><a href="#escena-3" data-ir="3"><span>3 · La lista de control</span></a></li>
+  <li><a href="#escena-4" data-ir="4"><span>Quién hace qué</span></a></li>
+  <li><a href="#escena-5" data-ir="5"><span>El sistema es mío</span></a></li>
+  <li><a href="#escena-6" data-ir="6"><span>El resultado</span></a></li>
+  <li><a href="#escena-7" data-ir="7"><span>Cuando se repite</span></a></li>
+  <li><a href="#escena-8" data-ir="8"><span>Hablemos</span></a></li>
+</ol></nav>
+<a class="ficha-enl" href="#proyectos">↑ Ver mis proyectos</a>
+
+<main>
+<section class="portada" id="inicio" aria-label="Portada">
+  <div class="fondo" aria-hidden="true"></div>
+  <div class="dentro-p">
+    <h1 class="oculto">Oscar Conesa · Programador con IA · Barcelona</h1>
+    <div class="puertas">
+      <a class="puerta" href="#proyectos"><small>01</small>Proyectos<span class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></a>
+      <a class="puerta" href="#recorrido"><small>02</small>Ver cómo trabajo<span class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg></span></a>
+    </div>
+  </div>
+</section>
+
+<section class="proy-s" id="proyectos">
+ <div class="ancho">
+  <p class="eti">Proyectos</p>
+  <h2>Mis proyectos</h2>
+  <p class="lead">Se pueden abrir y probar. Cómo los hago, lo cuento abajo, en «Cómo trabajo».</p>
+
+  <div class="obras">
+    <article class="obra dest" style="--ac:#8b9bff">
+      <div class="vis"><span class="halo"></span><div class="marco ciclo"><img src="img/p-estudio-2.jpg" alt="Estudio OOOX: pistas, batería y teclado en pantalla" loading="lazy"><img src="img/p-estudio-1.jpg" alt="Estudio OOOX: pantalla de inicio con los instrumentos" loading="lazy"></div></div>
+      <div class="info">
+        <h3>Estudio OOOX</h3>
+        <p class="tipo">Estudio de grabación · En el navegador</p>
+        <p class="corto">Para hacer música sin instalar nada y sin tener instrumentos: grabas, tocas el teclado o la batería en pantalla y mezclas tu canción.</p>
+        <p class="ruta"><span>Idea</span><span>Plan</span><span>Lista de control</span><span>Online</span></p>
+        <ul class="hechos"><li>Sin instalar nada</li><li>Gratis</li><li>Teclado, batería, bajo, voz…</li></ul>
+        <div class="pie"><span class="estado"><i></i>Online</span><a class="abrir" href="https://estudio-grabacion.pages.dev" target="_blank" rel="noopener">Abrir el estudio <span>↗</span></a></div>
+      </div>
+    </article>
+
+    <article class="obra dest inv" style="--ac:#4fd08f">
+      <div class="vis"><span class="halo"></span><div class="marco"><img src="img/p-cuidarbien.jpg" alt="CuidarBien: el panel de quien cuida y el aviso de la pastilla" loading="lazy"></div></div>
+      <div class="info">
+        <h3>CuidarBien</h3>
+        <p class="tipo">App para el móvil · Cuidado de mayores</p>
+        <p class="corto">La app para mi abuela. Le avisa de la hora de su pastilla con letra grande y un solo botón; quien la cuida apunta las pastillas y las citas del médico y ve si se las ha tomado.</p>
+        <p class="ruta"><span>Idea</span><span>Plan</span><span>Lista de control</span><span>Demo</span></p>
+        <ul class="hechos"><li>18 pantallas</li><li>22 pasos</li><li>84 comprobaciones</li></ul>
+        <div class="pie"><span class="estado"><i></i>Demo para probar</span><a class="abrir" href="https://cuidarbien-demo.pages.dev" target="_blank" rel="noopener">Probar la app <span>↗</span></a></div>
+      </div>
+    </article>
+  
+    <article class="obra" style="--ac:#d9935a">
+      <div class="vis"><span class="halo"></span><div class="marco ciclo"><img src="img/p-molta-1.jpg" alt="Molta: portada con la fachada de la cafetería" loading="lazy"><img src="img/p-molta-2.jpg" alt="Molta: la carta, con un flat white visto desde arriba" loading="lazy"></div></div>
+      <div class="info">
+        <h3>Molta</h3>
+        <p class="tipo">Web para cafeterías y bares · Pedidos desde la mesa</p>
+        <p class="corto">Una cafetería de Gràcia inventada para la demo, pero todo funciona: en la portada entras andando por la puerta, la carta enseña cada plato y los clientes piden desde la mesa con un QR. El pedido llega a la barra y a la cocina.</p>
+        <p class="ruta"><span>Calle</span><span>QR en la mesa</span><span>Barra y cocina</span><span>Tarjeta de sellos</span></p>
+        <ul class="hechos"><li>Pedidos con QR</li><li>Panel del local</li><li>5 diseños, un mismo motor</li></ul>
+        <div class="pie"><span class="estado"><i></i>Demo para probar</span><a class="abrir" href="https://ooox.es/demos/molta/" target="_blank" rel="noopener">Ver la web <span>↗</span></a></div>
+      </div>
+    </article>
+
+    <article class="obra inv" style="--ac:#e8b33a">
+      <div class="vis"><span class="halo"></span><div class="marco" style="aspect-ratio:16/9"><img src="img/p-canal.jpg" alt="Miniaturas de los vídeos del canal La IA en la selva" loading="lazy"></div></div>
+      <div class="info">
+        <h3>La IA en la selva</h3>
+        <p class="tipo">Canal de YouTube · Hecho en cadena de montaje</p>
+        <p class="destaca">Mi primer sistema complejo que funciona casi solo: del guion a la publicación, sin que yo toque cada paso.</p>
+        <p class="corto">Bongo, un gorila, explica la inteligencia artificial desde cero. Cada vídeo sale de la misma cadena: guion, dibujos, voz, montaje y publicación en YouTube, TikTok e Instagram.</p>
+        <p class="ruta"><span>Idea</span><span>Guion</span><span>Dibujos y voz</span><span>Publicado</span></p>
+        <ul class="hechos"><li>20 vídeos publicados</li><li>Cortos verticales</li><li>3 redes a la vez</li></ul>
+        <div class="pie"><span class="estado"><i></i>Publicando</span><a class="abrir" href="https://youtu.be/vEQwb9fdb6I" target="_blank" rel="noopener">Ver un vídeo <span>↗</span></a></div>
+      </div>
+    </article>
+
+    <article class="obra" style="--ac:#7fc4d8">
+      <div class="vis"><span class="halo"></span><div class="marco"><img src="img/p-sistema.jpg" alt="El repositorio sistema-agentes en GitHub, con sus carpetas y las pruebas en verde" loading="lazy"></div></div>
+      <div class="info">
+        <h3>sistema-agentes</h3>
+        <p class="tipo">Mi forma de trabajar, en abierto · GitHub</p>
+        <p class="corto">El sistema con el que hago todo lo de esta página, publicado para que cualquiera lo use: las plantillas de cada proyecto, el plan por fases, la lista de control y una memoria que comparten todas mis IAs, con su propio servidor MCP.</p>
+        <p class="ruta"><span>Plantillas</span><span>Plan</span><span>Lista de control</span><span>Memoria compartida</span></p>
+        <ul class="hechos"><li>Servidor MCP propio</li><li>21 pruebas automáticas</li><li>Inglés y castellano</li></ul>
+        <div class="pie"><span class="estado"><i></i>Público</span><a class="abrir" href="https://github.com/kabalah314-ux/sistema-agentes" target="_blank" rel="noopener">Ver en GitHub <span>↗</span></a></div>
+      </div>
+    </article>
+
+  </div>
+
+  <div class="cierre">
+    <h3>¿Te interesa mi manera de trabajar?</h3>
+    <p>Escríbeme por WhatsApp y hablamos. Mejor por WhatsApp: 670 409 550.</p>
+    <div class="acc"><a class="btn" href="https://wa.me/34670409550">Escríbeme por WhatsApp</a><a class="btn btn-2" href="mailto:software@ooox.es">software@ooox.es</a><a class="btn btn-2" href="#recorrido">Ver cómo trabajo ↓</a></div>
+  </div>
+ </div>
+</section>
+
+<section id="recorrido" aria-label="Cómo trabajo, paso a paso">
+  <div id="pantalla" role="img" aria-label="Un estudio con una mesa, un ordenador y una ventana. La cámara recorre la mesa mientras se explica cada paso."></div>
+
+  <article class="escena" id="escena-0" data-escena="0" data-foto="img/e0.jpg" data-pos="55% 50%">
+    <div class="cartel aba-izq">
+      <p class="paso" data-entra="0">02 · Cómo trabajo</p>
+      <h2 data-entra="0.1">Convierto una idea en una app que funciona</h2>
+      <p data-entra="0.3">Soy programador. Trabajo con inteligencia artificial, pero <b>quien manda soy yo</b>. Te enseño cómo lo hago en un minuto.</p>
+      <div class="acc" data-entra="0.5"><a class="btn" href="#escena-1" data-ir="+1">Empezar</a><a class="btn btn-2" href="#proyectos">↑ Ver mis proyectos</a></div>
+      <button class="sig" data-entra="0.9" data-ir="+1"><i></i>Baja con la rueda, el dedo o la flecha ↓</button>
+    </div>
+  </article>
+
+  <article class="escena" id="escena-1" data-escena="1" data-foto="img/e1.jpg" data-pos="35% 50%">
+    <div class="cartel der">
+      <p class="paso" data-en-clip="0.4">Paso 1 de 3 · La idea</p>
+      <h2 data-en-clip="0.6">Primero, tener clara la idea</h2>
+      <p data-en-clip="0.85">Antes de hacer nada, escribo en una frase <b>qué quiero hacer y para quién</b>.</p>
+      <p class="mini" data-entra="0.4">En este ejemplo: una app para que mi abuela se acuerde de tomar sus pastillas. Lo que ves en el cuaderno es lo que le pido a la IA.</p>
+    </div>
+  </article>
+
+  <article class="escena" id="escena-2" data-escena="2" data-foto="img/e2.jpg" data-pos="68% 50%">
+    <div class="cartel izq">
+      <p class="paso" data-en-clip="0.4">Paso 2 de 3 · El plan</p>
+      <h2 data-en-clip="0.6">Después, un plan completo</h2>
+      <ol class="puntos num" data-en-clip="0.85">
+        <li><b>Separo el proyecto en partes:</b> todo lo que voy a necesitar.</li>
+        <li><b>Pido a la IA un estudio de cada parte,</b> para saber cómo enfocarla.</li>
+        <li><b>Con todo eso escribo el plan.</b> Lo llamo guía maestra: la idea principal y todo lo que hay que hacer.</li>
+      </ol>
+      <ul class="datos" data-entra="0.3"><li>Marketing</li><li>Imagen</li><li>Seguridad</li><li>y lo que haga falta</li></ul>
+    </div>
+  </article>
+
+  <article class="escena" id="escena-3" data-escena="3" data-foto="img/e3.jpg" data-pos="32% 50%">
+    <div class="cartel der">
+      <p class="paso" data-en-clip="0.4">Paso 3 de 3 · La lista de control</p>
+      <h2 data-en-clip="0.6">Una lista que lo comprueba todo</h2>
+      <p data-en-clip="0.8">Lo llamo <b>arnés</b>. Me sirve para tres cosas:</p>
+      <ul class="puntos" data-entra="0.2">
+        <li><b>Saber por dónde va el proyecto</b> y tener apuntado todo lo que se ha hecho.</li>
+        <li><b>Comprobar que cada punto funciona</b> antes de seguir construyendo.</li>
+        <li><b>Gastar menos:</b> cualquier IA lo lee y entiende el proyecto en segundos, sin gastar tokens de más.</li>
+      </ul>
+      <ul class="datos" data-entra="0.5"><li><b>22</b> pasos</li><li><b>84</b> comprobaciones</li></ul>
+    </div>
+  </article>
+
+  <article class="escena" id="escena-4" data-escena="4" data-foto="img/e4.jpg" data-pos="42% 50%">
+    <div class="cartel der">
+      <p class="paso" data-en-clip="0.4">Quién hace qué</p>
+      <h2 data-en-clip="0.6">Yo pienso y apruebo. La IA construye.</h2>
+      <p data-en-clip="0.85">Es un sistema de trabajo <b>casi automático</b>. Yo tengo la idea y doy el visto bueno. La IA hace el trabajo siguiendo el plan, y la lista comprueba cada paso.</p>
+    </div>
+  </article>
+
+  <article class="escena" id="escena-5" data-escena="5" data-foto="img/e5.jpg" data-pos="45% 50%">
+    <div class="cartel der">
+      <p class="paso" data-en-clip="0.4">Lo mejor de este sistema</p>
+      <h2 data-en-clip="0.6">Es mío y está en mi ordenador</h2>
+      <p data-en-clip="0.8">Lo llamo <b>el cerebro</b>: una carpeta con mis planes, mis listas y cómo hago cada cosa.</p>
+      <ul class="puntos" data-entra="0.2">
+        <li><b>Funciona con cualquier IA</b> que pueda leer mi ordenador. No dependo de ninguna empresa.</li>
+        <li><b>Todo se copia en GitHub,</b> un almacén en internet: puedo seguir desde cualquier sitio.</li>
+        <li><b>Queda apuntado todo lo que se ha hecho,</b> paso a paso.</li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="escena" id="escena-6" data-escena="6" data-foto="img/e6.jpg" data-pos="72% 50%">
+    <div class="cartel izq">
+      <p class="paso" data-en-clip="0.4">El resultado</p>
+      <h2 data-en-clip="0.6">Y sale lo que yo quiera crear</h2>
+      <p data-en-clip="0.85">Aquí es una app de prueba, <b>CuidarBien</b>. Pero sirve para cualquier cosa: con este sistema he hecho desde <b>un canal de YouTube automático</b> hasta <b>un estudio de grabación</b>.</p>
+      <div class="acc" data-entra="0.5"><a class="btn btn-2" href="https://cuidarbien-demo.pages.dev" target="_blank" rel="noopener">Probar la app ↗</a></div>
+    </div>
+  </article>
+
+  <article class="escena" id="escena-7" data-escena="7" data-foto="img/e7.jpg" data-pos="35% 50%">
+    <div class="cartel arr-izq">
+      <p class="paso" data-en-clip="0.4">Cuando un trabajo se repite</p>
+      <h2 data-en-clip="0.6">Lo convierto en una cadena de montaje</h2>
+      <p data-en-clip="0.85">Preparo los pasos <b>una sola vez</b>. Después, cada encargo entra, pasa por cada puesto y sale terminado, siempre igual de bien.</p>
+      <ul class="datos" data-entra="0.3"><li>Webs</li><li>Vídeos</li><li>Aparecer en Google</li></ul>
+    </div>
+  </article>
+
+  <article class="escena" id="escena-8" data-escena="8" data-foto="img/e8.jpg" data-pos="50% 50%">
+    <div class="cartel cen">
+      <h2 data-en-clip="0.6">¿Te interesa mi manera de trabajar?</h2>
+      <p data-en-clip="0.85">Escríbeme por WhatsApp y hablamos. <b>Gracias por ver hasta el final 🙂</b></p>
+      <div class="acc" data-entra="0.3"><a class="btn" href="https://wa.me/34670409550">Escríbeme por WhatsApp</a><a class="btn btn-2" href="mailto:software@ooox.es">software@ooox.es</a></div>
+      <div class="acc" data-entra="0.6"><a class="btn btn-2" href="#proyectos">↑ Ver mis proyectos</a></div>
+    </div>
+  </article>
+</section>
+
+</main>
+
+<script>
+/* recorrido.js · IAfactory webs · v1 · 02-12-2026 · sin librerías
+   Motor de las webs inmersivas: la web es una película con paradas.
+   Un gesto (rueda, dedo, flechas, índice) = «siguiente» o «anterior». Cada gesto reproduce un clip entero
+   y deja al visitante en la escena siguiente; el texto aparece en sincronía con el vídeo.
+   Sale de transiciones-video.js (The Humbler, 01-12-2026) y añade: textos con entradas a tiempo, bucles vivos,
+   índice, enlaces directos (#escena-3) y aviso al resto de la página.
+
+   HTML (el texto vive en el HTML, para Google y para los lectores de pantalla):
+     <section id="recorrido"><div id="pantalla"></div>
+       <article class="escena" data-escena="0" data-foto="img/e0.webp" data-pos="50% 40%" data-bucle="v/b0.mp4">
+         <h1 data-entra="0">…</h1>              ← aparece al llegar (segundos después de llegar)
+         <p data-entra="0.6">…</p>
+         <p data-en-clip="0.7">…</p>            ← aparece cuando el clip de llegada va por el 70 %
+       </article> …
+     </section>
+   JS:
+     const r = Recorrido({ seccion:'#recorrido', pantalla:'#pantalla',
+       clip: k => ({ ida:`v/${k}.mp4`, vuelta:`v/${k}r.mp4`, segundos:5 }),   // clip k: escena k-1 → k
+       viaje: 3 });                                                             // segundos en pantalla (acelera el clip)
+     r.ir(1); r.a(3); r.escena;   document.addEventListener('recorrido:escena', e => e.detail.escena)
+*/
+(function (root) {
+  function Recorrido(o) {
+    const $ = s => typeof s === 'string' ? document.querySelector(s) : s;
+    const seccion = $(o.seccion), pantalla = $(o.pantalla);
+    const arts = [...seccion.querySelectorAll('.escena')].sort((a, b) => a.dataset.escena - b.dataset.escena);
+    const N = arts.length, ultimo = N - 1, viaje = o.viaje || 3;
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const capa = el => { el.classList.add('rc-capa'); pantalla.append(el); return el; };
+    const fotos = arts.map((a, i) => { const im = capa(new Image()); im.alt = ''; im.decoding = 'async'; im.src = a.dataset.foto; if (a.dataset.pos) im.style.objectPosition = a.dataset.pos; im.style.opacity = i ? 0 : 1; return im; });
+    const vids = {};
+    function vid(clave, src, bucle) {
+      if (vids[clave]) return vids[clave];
+      const v = document.createElement('video');
+      v.muted = v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+      v.preload = 'none'; v.disablePictureInPicture = true; v.setAttribute('aria-hidden', 'true'); v.loop = !!bucle; v.src = src;
+      capa(v); v.style.opacity = 0; return vids[clave] = v;
+    }
+    const clipVid = (k, atras) => { const c = o.clip(k); return vid(k + (atras ? 'r' : ''), atras ? c.vuelta : c.ida); };
+    const calienta = v => { if (v.preload !== 'auto') { v.preload = 'auto'; try { v.load(); } catch (e) {} } };
+    const espera = ms => new Promise(r => setTimeout(r, ms));
+
+    let E = 0, ocupado = false, cola = 0, pausado = false, relojes = [];
+    function precarga() { if (quieto) return; if (E < ultimo) calienta(clipVid(E + 1, false)); if (E > 0) calienta(clipVid(E, true)); }
+
+    /* ── textos ── */
+    function limpia() { relojes.forEach(clearTimeout); relojes = []; }
+    function sale(i) { limpia(); arts[i].classList.remove('activa'); arts[i].querySelectorAll('.dentro').forEach(e => e.classList.remove('dentro')); arts[i].setAttribute('aria-hidden', 'true'); }
+    function entra(i, yaEnClip) {
+      const a = arts[i]; a.classList.add('activa'); a.removeAttribute('aria-hidden');
+      a.querySelectorAll('[data-entra],[data-en-clip]').forEach(e => {
+        if (e.dataset.enClip !== undefined && yaEnClip) return;           // ya lo sacó el clip
+        const t = quieto ? 0 : parseFloat(e.dataset.entra || 0) * 1000;
+        relojes.push(setTimeout(() => e.classList.add('dentro'), t));
+      });
+    }
+    function enClip(i, progreso) { arts[i].querySelectorAll('[data-en-clip]:not(.dentro)').forEach(e => { if (progreso >= parseFloat(e.dataset.enClip)) { arts[i].classList.add('activa'); e.classList.add('dentro'); } }); }
+
+    /* ── bucles vivos ── */
+    let bucleActivo = null;
+    function bucleOn(i) { const src = arts[i].dataset.bucle; if (!src || quieto || pausado) return; const v = vid('b' + i, src, true); calienta(v); v.currentTime = 0;
+      v.play().then(() => { if (E !== i || ocupado) { v.pause(); return; } v.style.transition = 'opacity .35s'; v.style.opacity = 1; bucleActivo = v; }).catch(() => {}); }
+    function bucleOff() { if (bucleActivo) { const v = bucleActivo; v.style.opacity = 0; setTimeout(() => v.pause(), 380); bucleActivo = null; } }
+
+    /* ── movimiento ── */
+    const muestra = (i) => fotos.forEach((im, j) => { im.style.transition = ''; im.style.opacity = j === i ? 1 : 0; });
+    function fundido(de, a, ms = 600) { return new Promise(res => { fotos[a].style.transition = fotos[de].style.transition = `opacity ${ms}ms ease`; fotos[a].style.opacity = 1; fotos[de].style.opacity = 0; setTimeout(res, ms); }); }
+    function reproduce(de, a) {
+      const atras = a < de, k = Math.max(de, a), v = clipVid(k, atras), seg = o.clip(k).segundos || 5;
+      return new Promise(res => {
+        let hecho = false, visto = false, raf;
+        const fin = async () => { if (hecho) return; hecho = true; cancelAnimationFrame(raf); muestra(a); await espera(120); v.pause(); v.style.transition = ''; v.style.opacity = 0; res(true); };
+        v.preload = 'auto'; v.playbackRate = Math.min(2.2, Math.max(.75, seg / viaje));
+        try { v.currentTime = 0; } catch (e) {}
+        const marca = () => { visto = true; v.style.transition = ''; v.style.opacity = 1; };
+        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(marca); else v.addEventListener('playing', marca, { once: true });
+        v.onended = fin;
+        const sigue = () => { if (hecho) return; const d = v.duration || seg; if (!atras) enClip(a, v.currentTime / d); if (v.currentTime >= d - .04) return fin(); raf = requestAnimationFrame(sigue); };
+        v.play().then(() => { raf = requestAnimationFrame(sigue); setTimeout(() => { if (!visto && !hecho) { hecho = true; v.pause(); v.style.opacity = 0; fundido(de, a).then(() => res(false)); } }, 1400); })
+          .catch(() => { hecho = true; fundido(de, a).then(() => res(false)); });   // iOS en bajo consumo: fundido entre fotos
+      });
+    }
+    async function mueve(a, lejos) {
+      if (a === E || a < 0 || a > ultimo) return;
+      ocupado = true; const de = E;
+      sale(de); bucleOff(); await espera(quieto ? 0 : 350);
+      let conClip = false;
+      if (quieto || lejos || Math.abs(a - de) > 1) await fundido(de, a, quieto ? 250 : 600); else conClip = await reproduce(de, a);
+      E = a; entra(a, conClip && a > de); bucleOn(a); marcaIndice(); precarga();
+      if (o.enlaces !== false) history.replaceState(null, '', a ? '#escena-' + a : location.pathname + location.search);
+      document.dispatchEvent(new CustomEvent('recorrido:escena', { detail: { escena: a, de, total: N } }));
+      await espera(quieto ? 0 : 250); ocupado = false;
+      if (cola) { const d = cola; cola = 0; ir(d); }
+    }
+    function ir(d) { if (ocupado) { cola = d; return; } mueve(E + d); }
+    function a(i) { if (ocupado) return; mueve(i, Math.abs(i - E) > 1); }
+
+    /* ── gestos: solo mandan cuando el recorrido ocupa la pantalla ── */
+    const enPantalla = () => Math.abs(seccion.getBoundingClientRect().top) < 6;
+    let bloqueado = false;   // una subpágina abierta: los gestos son suyos
+    const quiere = d => !bloqueado && enPantalla() && (ocupado || (d > 0 ? E < ultimo : E > 0));   // en la última escena, bajar devuelve el scroll a la página
+    let ultimaRueda = 0, acum = 0;
+    addEventListener('wheel', e => {
+      const d = Math.sign(e.deltaY); if (!d || !quiere(d)) return; e.preventDefault();
+      const ahora = performance.now(), silencio = ahora - ultimaRueda > 200; ultimaRueda = ahora;   // inercia del trackpad
+      if (silencio) acum = 0; acum += Math.abs(e.deltaY);
+      if (!ocupado && (silencio || acum > 30) && acum >= 4) { acum = -1e9; ir(d); }
+    }, { passive: false });
+    let y0 = null;
+    seccion.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+    seccion.addEventListener('touchmove', e => { if (y0 === null) return; const d = Math.sign(y0 - e.touches[0].clientY); if (d && quiere(d) && !e.target.closest('[data-libre]')) e.preventDefault(); }, { passive: false });
+    seccion.addEventListener('touchend', e => { if (y0 === null) return; const dy = y0 - e.changedTouches[0].clientY; y0 = null; if (Math.abs(dy) > 40 && quiere(Math.sign(dy)) && !e.target.closest('[data-libre]')) ir(Math.sign(dy)); });
+    addEventListener('keydown', e => {
+      if (e.repeat || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+      const d = { ArrowDown: 1, PageDown: 1, ArrowRight: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: -1 }[e.key] || (e.key === ' ' && document.activeElement === document.body ? 1 : 0);
+      if (d && quiere(d)) { e.preventDefault(); ir(d); }
+    });
+
+    /* ── índice de escenas (enlaces con data-ir="3") ── */
+    const indices = [...document.querySelectorAll('[data-ir]')];
+    function marcaIndice() { indices.forEach(b => { const on = +b.dataset.ir === E; b.toggleAttribute('aria-current', on); }); }
+    document.addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (!b || bloqueado) return; e.preventDefault(); seccion.scrollIntoView({ block: 'start' }); const i = b.dataset.ir === '+1' ? E + 1 : +b.dataset.ir; a(Math.min(ultimo, i)); });
+
+    /* ── arranque ── */
+    arts.forEach((x, i) => { if (i) x.setAttribute('aria-hidden', 'true'); });
+    const m = location.hash.match(/^#escena-(\d+)$/);
+    if (m && +m[1] <= ultimo && +m[1] > 0) { E = +m[1]; muestra(E); }
+    entra(E); bucleOn(E); marcaIndice(); precarga();
+    setTimeout(function mas(k = 1) { if (quieto || k > ultimo) return; calienta(clipVid(k, false)); setTimeout(() => mas(k + 1), 1500); }, 3000);
+    return { ir, a, get escena() { return E; }, get total() { return N; }, get ocupado() { return ocupado; },
+      bloquea(b) { bloqueado = !!b; if (b) bucleOff(); else bucleOn(E); },
+      pausa(p) { pausado = p; if (p) bucleOff(); else bucleOn(E); } };
+  }
+  root.Recorrido = Recorrido;
+})(window);
+
+</script>
+<script>
+// En el móvil en vertical: fotos y vídeos propios, con el plano arriba y el cartel abajo
+const MOVIL = matchMedia('(max-width:900px) and (orientation:portrait)').matches, V = MOVIL ? 'vm' : 'v';
+if (MOVIL) document.querySelectorAll('#recorrido .escena').forEach(e => { e.dataset.foto = 'img/m' + e.dataset.escena + '.jpg'; e.dataset.pos = '50% 50%'; });
+const R = Recorrido({ seccion:'#recorrido', pantalla:'#pantalla', enlaces:false,
+  clip: k => ({ ida:`${V}/${k}.mp4`, vuelta:`${V}/${k}r.mp4`, segundos:3.25 }), viaje:3.2 });
+// «Ver mis proyectos»: baja a los proyectos aunque el recorrido esté a media película
+// «Volver al inicio»: siempre a mano en cuanto se sale de la portada
+const peli = document.getElementById('recorrido'), enPeli = () => Math.abs(peli.getBoundingClientRect().top) < innerHeight * .35;
+const marcaVolver = () => document.body.classList.toggle('con-volver', R.escena > 0 || scrollY > innerHeight * .35);
+document.addEventListener('recorrido:escena', marcaVolver); addEventListener('scroll', marcaVolver, { passive:true });
+function alInicio(e) {
+  if (e) e.preventDefault();
+  scrollTo({ top: 0, behavior: scrollY > innerHeight ? 'smooth' : 'auto' });
+  (function intenta(n) { if (R.escena === 0) return marcaVolver(); if (!R.ocupado) R.a(0); if (n) setTimeout(() => intenta(n - 1), 250); })(24);
+}
+document.getElementById('volver').addEventListener('click', alInicio);
+document.getElementById('a-inicio').addEventListener('click', alInicio);
+addEventListener('keydown', e => { if (e.key === 'Home' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) alInicio(e); });
+// el índice y el enlace de abajo solo se ven mientras se mira el recorrido
+const fuera = () => document.body.classList.toggle('abajo', !enPeli()); addEventListener('scroll', fuera, { passive:true }); fuera();
+document.querySelectorAll('a[href="#proyectos"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); document.getElementById('proyectos').scrollIntoView({ behavior:'smooth' }); }));
+// «Ver cómo trabajo»: baja a la película y la deja en el principio
+document.querySelectorAll('a[href="#recorrido"]:not(#volver):not(#a-inicio)').forEach(a => a.addEventListener('click', e => { e.preventDefault(); if (R.escena !== 0 && !R.ocupado) R.a(0); peli.scrollIntoView({ behavior:'smooth' }); }));
+</script>
+</body>
+</html>
