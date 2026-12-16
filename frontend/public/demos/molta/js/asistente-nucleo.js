@@ -21,9 +21,11 @@ const HERRAMIENTAS=[
   parameters:{type:'object',properties:{fecha:{type:'string',description:'El día tal como lo dice el cliente: "mañana", "el sábado", "20 de diciembre"'},personas:{type:'integer'},hora:{type:'string',description:'HH:MM si el cliente pide una hora'}},required:['fecha','personas']}},
  {name:'reservar',description:'Crea la reserva. Solo cuando tienes día, hora, personas y nombre.',
   parameters:{type:'object',properties:{fecha:{type:'string'},hora:{type:'string',description:'HH:MM'},personas:{type:'integer'},nombre:{type:'string'}},required:['fecha','hora','personas','nombre']}},
- {name:'cambiar',description:'Cambia una reserva que ya existe (busca por nombre). Pasa solo lo que cambia.',
+ {name:'buscar_reserva',description:'Busca una reserva que ya existe por el nombre. Úsala en cuanto el cliente hable de una reserva suya: te da día, hora y personas, así no se los tienes que preguntar.',
+  parameters:{type:'object',properties:{nombre:{type:'string'}},required:['nombre']}},
+ {name:'cambiar',description:'Cambia una reserva que ya existe. Basta el nombre: NO pidas la fecha ni la hora originales. Pasa solo lo que cambia (fecha, hora o personas).',
   parameters:{type:'object',properties:{nombre:{type:'string'},fecha:{type:'string'},hora:{type:'string'},personas:{type:'integer'}},required:['nombre']}},
- {name:'anular',description:'Anula una reserva que ya existe (busca por nombre).',
+ {name:'anular',description:'Anula una reserva que ya existe. Basta el nombre: no pidas más datos.',
   parameters:{type:'object',properties:{nombre:{type:'string'}},required:['nombre']}},
  {name:'ver_carta',description:'Busca en la carta: platos, precios y alérgenos. "sin" = alérgeno a evitar (gluten, leche, huevo, frutos de cáscara).',
   parameters:{type:'object',properties:{buscar:{type:'string'},sin:{type:'string'}}}},
@@ -68,6 +70,7 @@ async function turno(conv,texto,op){const pasos=[],paso=p=>{pasos.push(p);op.onP
  const limpio=String(texto||'').slice(0,MAX_MSG).trim();if(!limpio)return{texto:'',pasos,fin:false};
  if(conv.filter(m=>m.role==='user').length>=MAX_TURNOS)return{texto:'Hemos hablado mucho 🙂. Reinicia la demo para empezar otra conversación.',pasos,fin:true};
  conv.push({role:'user',content:limpio});
+ let negada=null; /* hora que el cliente pidió y no estaba libre en este turno */
  for(let v=0;v<MAX_VUELTAS;v++){
   paso({tipo:'pensando'});
   let r;try{r=await op.modelo(conv)}catch(e){paso({tipo:'error',error:String(e&&e.message||e)});return{texto:null,pasos,fin:false,caido:true}}
@@ -77,7 +80,12 @@ async function turno(conv,texto,op){const pasos=[],paso=p=>{pasos.push(p);op.onP
    for(const [i,h] of r.herramientas.entries()){
     const args=typeof h.arguments==='string'?(()=>{try{return JSON.parse(h.arguments)}catch(e){return{}}})():(h.arguments||{});
     paso({tipo:'herramienta',name:h.name,args});
-    const res=await ejecutar(h.name,args,op.motor);
+    let res;
+    const hm=s=>{const m=/^(\d{1,2})(?::(\d{2}))?/.exec(String(s||'').trim());return m?(+m[1])*60+(+(m[2]||0)):null};
+    if(h.name==='reservar'&&negada!=null&&hm(args.hora)!==negada)
+     res={error:'elige_cliente',explica:'El cliente pidió otra hora que no está libre. No reserves otra hora por tu cuenta: ofrécele las alternativas y espera a que elija.'};
+    else res=await ejecutar(h.name,args,op.motor);
+    if(h.name==='disponibilidad'&&res.hora&&!res.hora.libre)negada=hm(res.hora.hora);
     paso({tipo:'resultado',name:h.name,res});
     conv.push({role:'tool',name:h.name,tool_call_id:ids[i],content:JSON.stringify(res).slice(0,1500)});
     /* las acciones que cambian algo terminan el turno con su plantilla */
@@ -96,6 +104,9 @@ async function ejecutar(name,a,M){try{
   case'reservar':case'cambiar':case'anular':{const r=await M[name]({fecha:a.fecha,hora:a.hora,personas:a.personas==null?undefined:a.personas|0,nombre:a.nombre});
    return r.error?{error:r.error,explica:ERRORES[r.error]||r.error,fecha:r.fecha,hora:r.hora}:r}
   case'ver_carta':return M.carta({buscar:a.buscar,sin:a.sin});
+  case'buscar_reserva':{const n=String(a.nombre||'').trim().toLowerCase();if(!n)return{error:'nombre',explica:ERRORES.nombre};
+   const l=(M.reservas()||[]).filter(r=>r.e==='ok'&&r.nombre.toLowerCase()===n);
+   return l.length?{reservas:l.map(r=>({nombre:r.nombre,fecha:r.fecha,hora:r.hora,personas:r.personas}))}:{error:'no_encontrada',explica:ERRORES.no_encontrada}}
   case'pasar_a_persona':return{ok:true};
   default:return{error:'herramienta',explica:'esa herramienta no existe'}}
  }catch(e){return{error:'interno'}}}

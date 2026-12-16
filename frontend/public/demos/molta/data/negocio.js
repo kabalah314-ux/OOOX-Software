@@ -78,6 +78,8 @@ window.NEGOCIO={
   mesas:[[1,2],[2,2],[3,2],[4,2],[5,4],[6,4],[7,4],[8,4],[9,6],[10,6]],
   juntar:[[7,8],[9,10]],
   turno:90,max:8,antelacion:14,paso:30,margen:30,
+  asistente:'https://molta-asistente.kabalah314.workers.dev',   /* el Worker con la IA (asistente-molta/codigo/worker) */
+  turnstile:'',                     /* clave pública de Turnstile: se pone al publicar */
   cerrado:['2026-12-25','2026-12-26','2027-01-01','2027-01-06']
  },
 

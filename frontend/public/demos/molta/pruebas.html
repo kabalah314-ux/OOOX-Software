@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es" data-pg="pruebas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pruebas del asistente · molta</title>
+<meta name="description" content="Cuánto acierta el asistente de reservas de molta: 40 conversaciones fijas, repetidas en cada cambio, con sus respuestas.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#22160f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/base.css">
+<script src="data/negocio.js"></script>
+<script src="js/local.js"></script>
+<style>
+body{background:var(--field);color:var(--field-ink);font:400 var(--step-body)/1.45 var(--font)}
+main{max-width:1100px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) var(--m) 60px;display:grid;gap:26px}
+.wm{display:flex;align-items:baseline;gap:.45em;font:700 var(--step-lead)/1 var(--font);letter-spacing:-.05em;text-decoration:none;color:inherit}
+.wm small{font:400 var(--step-small)/1 var(--font);letter-spacing:0;color:var(--field-muted)}
+h1{font:700 min(var(--step-display),12vw)/.95 var(--font);letter-spacing:-.05em}
+.lead{color:var(--field-muted);max-width:62ch}
+.lead b{color:var(--field-ink);font-weight:500}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.nums div{padding:16px;border-radius:16px;background:var(--field-surface)}
+.nums dt{color:var(--field-muted);font-size:var(--step-small)}
+.nums dd{font:700 var(--step-head)/1 var(--font);letter-spacing:-.04em;margin-top:6px}
+.nums dd small{font:400 var(--step-small)/1 var(--font);letter-spacing:0;color:var(--field-muted)}
+.nums .ac{background:var(--accent);color:var(--accent-ink)}.nums .ac dt,.nums .ac dd small{color:var(--accent-ink);opacity:.8}
+.filtros{display:flex;gap:6px;flex-wrap:wrap}
+.filtros button{min-height:38px;padding:0 .9em;border-radius:999px;background:var(--field-surface);color:var(--field-muted);font:500 var(--step-small)/1 var(--font)}
+.filtros button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.casos{display:grid;gap:8px}
+details{border-radius:14px;background:var(--field-surface)}
+summary{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.ic{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-weight:700}
+.ok .ic{background:#3f6b3a;color:#e3f5dc}.mal .ic{background:#8a3a2f;color:#ffe2dc}.medio .ic{background:#8a6a2f;color:#fff2d6}
+.tema{font-size:var(--step-small);color:var(--field-muted);white-space:nowrap}
+.msg{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vez{font:500 var(--step-small)/1 var(--font);color:var(--field-muted)}
+.det{display:grid;gap:10px;padding:0 14px 14px}
+.turno{display:grid;gap:4px;font-size:14px}
+.turno .c{justify-self:end;max-width:85%;padding:7px 10px;border-radius:10px;background:#d9fdd3;color:#1c1410}
+.turno .a{max-width:85%;padding:7px 10px;border-radius:10px;background:#fffaf2;color:#1c1410}
+.herr{font-size:12px;color:var(--field-muted)}
+.fallo{font-size:13px;color:#f3b2a6}
+.pie{color:var(--field-muted);font-size:var(--step-small)}
+.pie a{color:inherit}
+@media (max-width:560px){summary{grid-template-columns:auto minmax(0,1fr) auto}.tema{display:none}}
+</style>
+<script>LOCAL.estilo()</script>
+</head>
+<body>
+<main>
+ <a class="wm" href="asistente.html"><span>molta</span> <small>pruebas del asistente de reservas</small></a>
+ <div><h1>¿cuánto acierta?</h1></div>
+ <p class="lead">Cada vez que cambia algo del asistente se repiten las mismas <b>40 conversaciones</b>: reservas normales, cambios, días cerrados, grupos grandes, alergias, frases liadas, catalán, inglés e intentos de engañarle. Cada una se repite <b>3 veces</b> y solo cuenta como buena si sale bien las tres. Aquí están todas, con lo que contestó.</p>
+ <dl class="nums" id="nums"></dl>
+ <nav class="filtros" id="filtros" aria-label="Filtrar"></nav>
+ <section class="casos" id="casos"></section>
+ <p class="pie">Las reservas imposibles (día cerrado, sin mesa, más personas de las que caben) no dependen de la IA: las rechaza siempre el motor de reservas, que tiene sus propias pruebas. molta es una cafetería inventada. <a href="asistente.html">Probar el asistente →</a></p>
+</main>
+<script>
+const $=s=>document.querySelector(s),esc=LOCAL.esc;
+fetch('data/pruebas-asistente.json').then(r=>r.json()).then(({resumen:R,filas})=>{
+ const f=new Date(R.fecha).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+ $('#nums').innerHTML=`<div class="ac"><dt>Conversaciones bien, las 3 veces</dt><dd>${R.acierto_pct} %<small> · ${R.aciertos} de ${R.casos}</small></dd></div>
+  <div><dt>Reservas exactas (día, hora, personas, nombre)</dt><dd>${R.reserva_correcta_pct} %</dd></div>
+  <div><dt>Pasa a una persona cuando toca</dt><dd>${R.pasa_a_persona_pct} %</dd></div>
+  <div><dt>Reservas imposibles hechas</dt><dd>${R.reservas_imposibles}</dd></div>
+  <div><dt>Tiempo de respuesta (mediana)</dt><dd>${(R.ms_mediana/1000).toFixed(1).replace('.',',')} s</dd></div>
+  <div><dt>Modelo · fecha</dt><dd style="font-size:var(--step-lead)">${esc(String(R.modelo||'').split('/').pop())}<small><br>${f}</small></dd></div>`;
+ const temas=['todas','fallan',...new Set(filas.map(x=>x.tema))];let filtro='todas';
+ const pinta=()=>{$('#filtros').innerHTML=temas.map(t=>`<button data-t="${esc(t)}" aria-pressed="${t===filtro}">${esc(t)}</button>`).join('');
+  $('#casos').innerHTML=filas.filter(x=>filtro==='todas'||(filtro==='fallan'?x.buenas<x.veces:x.tema===filtro)).map(x=>{
+   const cl=x.buenas===x.veces?'ok':x.buenas===0?'mal':'medio',d=x.detalle.find(y=>!y.ok)||x.detalle[0];
+   const turnos=x.cliente.map((c,i)=>`<div class="turno"><span class="c">${esc(c)}</span>${d.respuestas[i]!=null?`<span class="a">${esc(d.respuestas[i])}</span>`:''}</div>`).join('');
+   return `<details class="${cl}"><summary><span class="ic">${cl==='ok'?'✓':cl==='mal'?'✗':'½'}</span><span class="tema">${esc(x.tema)}</span><span class="msg">${esc(x.cliente[0])}</span><span class="vez">${x.buenas}/${x.veces}</span></summary>
+    <div class="det">${turnos}<p class="herr">Herramientas: ${d.herramientas.length?d.herramientas.map(esc).join(' → '):'ninguna'}</p>${d.fallos.length?`<p class="fallo">${d.fallos.map(esc).join(' · ')}</p>`:''}</div></details>`}).join('')};
+ $('#filtros').onclick=e=>{const b=e.target.closest('button');if(b){filtro=b.dataset.t;pinta()}};pinta();
+}).catch(()=>{$('#casos').innerHTML='<p class="lead">Todavía no hay resultados publicados.</p>'});
+</script>
+</body>
+</html>
