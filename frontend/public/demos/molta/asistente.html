@@ -249,7 +249,7 @@ function paso(p){const ol=$('#pasos');ol.querySelector('.nada')&&(ol.innerHTML='
   else if(p.name==='ver_carta'){ic='✓';cl='ok';t=`${r.total} platos encontrados`;s=(r.productos||[]).slice(0,5).map(x=>esc(x.nombre)).join(' · ')}
   else return}
  else if(p.tipo==='corregido'){ic='⚠';cl='av2';t='Respuesta frenada: '+esc(p.problemas.join(', '));s='Se cambia por una pregunta segura'}
- else if(p.tipo==='error'){ic='⚠';cl='av2';t='El modelo no responde';s=esc(p.error)}
+ else if(p.tipo==='error'){ic='⚠';cl='av2';t='El modelo no responde';s=/4006|neurons|allocation/i.test(p.error)?'Se ha acabado el cupo gratis de IA de hoy (se renueva cada noche). Mientras, se puede reservar tocando.':/limite|Demasiados/i.test(p.error)?'Demasiados mensajes seguidos: espera un minuto.':esc(p.error)}
  const li=document.createElement('li');if(cl)li.className=cl;li.innerHTML=`<span>${ic}</span><span>${t}${s?`<small>${s}</small>`:''}</span>`;ol.appendChild(li);ol.scrollTop=ol.scrollHeight}
 
 /* ---------- el modelo (Worker) ---------- */
