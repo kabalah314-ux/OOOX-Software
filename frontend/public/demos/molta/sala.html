@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/reservas.css">
 <script src="data/negocio.js"></script>
 <script src="js/local.js"></script>
 <style>
@@ -122,6 +123,7 @@ main{padding:10px var(--m) calc(40px + var(--sb))}
     <button data-v="sala" aria-pressed="true">Sala<b id="n-sala" hidden></b></button>
     <button data-v="cocina" aria-pressed="false">Cocina<b id="n-cocina" hidden></b></button>
     <button data-v="barra" aria-pressed="false">Barra<b id="n-barra" hidden></b></button>
+    <button data-v="reservas" aria-pressed="false" id="t-reservas">Reservas<b id="n-reservas" hidden></b></button>
     <button data-v="llamadas" aria-pressed="false" id="t-llamadas">Llamadas<b id="n-llamadas" hidden></b></button>
     <button data-v="carta" aria-pressed="false">Carta</button>
     <button data-v="dia" aria-pressed="false">Hoy</button>
@@ -136,6 +138,7 @@ main{padding:10px var(--m) calc(40px + var(--sb))}
 <script src="js/gsap.min.js"></script>
 <script src="js/sala-nucleo.js"></script>
 <script src="js/sala.js"></script>
+<script src="js/reservas-panel.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const N=window.NEGOCIO,D=N.carta.productos,eur=LOCAL.eur,esc=LOCAL.esc,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -143,15 +146,16 @@ LOCAL.pintar();document.title='Sala de '+N.nombre;
 if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
 const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)};
-const VISTAS=['sala','cocina','barra','llamadas','carta','dia'],NOM={cocina:'cocina',barra:'barra'};
-const ULTRA=N.plan==='ultra'||!!N.demo;$('#t-llamadas').hidden=!ULTRA;
+const VISTAS=['sala','cocina','barra','reservas','llamadas','carta','dia'],NOM={cocina:'cocina',barra:'barra'};
+const ULTRA=N.plan==='ultra'||!!N.demo;$('#t-llamadas').hidden=!ULTRA;$('#t-reservas').hidden=!N.reservas;
+let diaRes='';
 const TEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5z"/></svg>';
 const TIPO={info:'Solo quería información',pedido:'Pedido para recoger',encargo:'Encargo',reserva:'Reserva',recado:'Recado',proveedor:'Proveedor',queja:'Queja'};
 const hhmm=t=>{const d=new Date(t);return d.getHours()+':'+('0'+d.getMinutes()).slice(-2)};
 let vista=VISTAS.includes(location.hash.slice(1))?location.hash.slice(1):'sala',hojaMesa=0;
 const lin=l=>l.map(x=>`${x.q} × ${esc(x.n)}${x.o?', '+esc(x.o.toLowerCase()):''}`);
 const hace=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'ahora mismo':m===1?'hace 1 min':'hace '+m+' min'};
-const vistos=new Set();let primera=true;
+const vistos=new Set(),vistasRes=new Set(),nuevasRes=new Set();let primera=true;
 
 /* ---------- qué hay pendiente ---------- */
 function cola(S){const out=[];
@@ -182,6 +186,12 @@ const P={
    <ul>${l.map(x=>`<li><img src="${LOCAL.plato(x.p)}" alt="" width="40" height="40"><span>${x.q} × ${esc(x.n)}${x.o?', '+esc(x.o.toLowerCase()):''}</span></li>`).join('')}</ul>
    <button class="btn" data-a="ticket" data-id="${p.id}" data-est="${est}" data-e="${BT[k.e][0]}">${BT[k.e][1]}</button></article>`).join('')}</div>`},
  cocina(S){return P.est(S,'cocina')},barra(S){return P.est(S,'barra')},
+ reservas(S){const ds=PanelReservas.dias(SALA.cfg);if(!ds.some(d=>d.fecha===diaRes))diaRes=ds[0].fecha;
+  const cuenta=f=>(S.reservas||[]).filter(r=>r.e==='ok'&&r.fecha===f).length,hoy=cuenta(ds[0].fecha);
+  return `<div class="vhd"><h1 class="head">${hoy?(hoy===1?'una reserva hoy.':hoy+' reservas hoy.'):'sin reservas hoy.'}</h1><p>Las reservas que hace el asistente (por chat o por teléfono) aparecen aquí al momento, cada una en su mesa y su hora.</p></div>
+  <nav class="rp-dias" aria-label="Día">${ds.map(d=>`<button data-a="diaRes" data-f="${d.fecha}" aria-pressed="${d.fecha===diaRes}"${d.abierto?'':' data-cerrado'}>${d.corto}${cuenta(d.fecha)?`<b>${cuenta(d.fecha)}</b>`:''}</button>`).join('')}</nav>
+  <div>${PanelReservas.html(S,SALA.cfg,diaRes,{nuevas:[...nuevasRes]})}</div>
+  <div class="fila"><a class="btn" href="${LOCAL.con('asistente.html')}">Probar el asistente de reservas</a></div>`},
  llamadas(S){const L=(S.llamadas||[]).slice().reverse(),n=L.filter(c=>!c.ok).length;
   return `<div class="vhd"><h1 class="head">${n?(n===1?'una llamada por ver.':n+' llamadas por ver.'):'teléfono al día.'}</h1><p>El asistente coge el teléfono cuando no podéis, contesta lo que sabe y deja aquí lo que hay que hacer: pedidos para recoger, encargos, recados y proveedores.</p></div>
   <div class="cola">${L.length?L.map(c=>`<article class="co ${c.urgente||(c.tipo==='pedido'&&!c.ok)?'pide':''} ${c.ok?'hecha':''}" data-k="c${c.id}"><span class="nd">${TEL}</span><h3>${TIPO[c.tipo]||'Recado'}${c.quien?', '+esc(c.quien):''}</h3>
@@ -201,8 +211,9 @@ const P={
 function pinta(){const S=SALA.estado(),m=$('#main');
  /* avisos en las pestañas */
  const c=cola(S).length,nc=ticketsDe(S,'cocina').filter(x=>x.k.e==='nuevo').length,nb=ticketsDe(S,'barra').filter(x=>x.k.e==='nuevo').length;
- const nl=(S.llamadas||[]).filter(x=>!x.ok).length;
- [['sala',c],['cocina',nc],['barra',nb],['llamadas',nl]].forEach(([k,n])=>{const b=$('#n-'+k);b.hidden=!n;b.textContent=n});
+ const nl=(S.llamadas||[]).filter(x=>!x.ok).length,hoyR=SalaNucleo.madrid(Date.now()).fecha,nr=(S.reservas||[]).filter(r=>r.e==='ok'&&r.fecha===hoyR).length;
+ (S.reservas||[]).forEach(r=>{if(!vistasRes.has(r.id)){if(!primera)nuevasRes.add(r.id);vistasRes.add(r.id)}});
+ [['sala',c],['cocina',nc],['barra',nb],['reservas',nr],['llamadas',nl]].forEach(([k,n])=>{const b=$('#n-'+k);b.hidden=!n;b.textContent=n});
  $$('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vista));
  m.innerHTML=`<div class="vista">${P[vista](S)}</div>`;
  /* lo nuevo entra rodando y suena */
@@ -236,6 +247,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
    cerrar:()=>SALA.cerrar(mesa).then(()=>{cierraHoja();toast('Mesa '+mesa+' cerrada y libre.')}),
    abrir:()=>SALA.abrir(mesa),ver:()=>abreHoja(mesa),cierraHoja,
    llamadaOk:()=>SALA.llamadaOk(id),
+   diaRes:()=>{diaRes=d.f;nuevasRes.clear();pinta()},
    simular:()=>{const a=D[0],b=D.find(d=>SALA.cfg.P[d.id].est==='cocina')||D[D.length-1];SALA.llamada({que:'pedido',quien:'Marta',hora:'10:30',de:'612 345 678',min:1.4,l:[{p:a.id,q:2},{p:b.id,q:1}]})
     .then(()=>SALA.llamada({que:'encargo',quien:'Jordi',de:'633 221 100',min:2.1,texto:'Quiere una docena de '+b.name.toLowerCase()+' para el viernes a primera hora. Pide que le confirméis si se puede y el precio.'}))
     .then(()=>SALA.llamada({que:'proveedor',quien:'Reparto de leche',de:'934 000 111',min:.8,texto:'Esta semana pasan el jueves entre las 8 y las 9, no el miércoles.'}))},

@@ -17,7 +17,7 @@ window.NEGOCIO={
  lugar:{
   calle:'Carrer de Verdi, 52',
   zona:'Gràcia, Barcelona',
-  como:'Metro Fontana (L3) o Joanic (L4). Sin reserva: entra y pide en barra o desde tu mesa con el QR.',
+  como:'Metro Fontana (L3) o Joanic (L4). Reserva por chat o por teléfono con nuestro asistente, o entra y pide en barra o desde tu mesa con el QR.',
   mapa:'https://www.google.com/maps/search/?api=1&query=Carrer+de+Verdi+Barcelona',
   resena:'https://www.google.com/maps/search/?api=1&query=Carrer+de+Verdi+Barcelona'   /* en un local de verdad: el enlace de «escribir una reseña» de su ficha de Google */
  },
@@ -70,6 +70,17 @@ window.NEGOCIO={
  /* mesas: cuántas hay y cómo se aceptan los pedidos. servidor vacío = demo en este navegador */
  sala:{mesas:10,aceptar:'primera',servidor:''},
 
+ /* reservas de mesa (las lleva el asistente de reservas o el local). Datos de ejemplo.
+    mesas: [número, plazas] · juntar: mesas que se pueden unir · turno: minutos por reserva
+    max: personas que reserva el asistente (más, pasa a una persona) · antelacion: días · paso: cada cuánto se ofrecen horas
+    margen: minutos mínimos desde ahora para reservar hoy · cerrado: días sin servicio (AAAA-MM-DD) */
+ reservas:{
+  mesas:[[1,2],[2,2],[3,2],[4,2],[5,4],[6,4],[7,4],[8,4],[9,6],[10,6]],
+  juntar:[[7,8],[9,10]],
+  turno:90,max:8,antelacion:14,paso:30,margen:30,
+  cerrado:['2026-12-25','2026-12-26','2027-01-01','2027-01-06']
+ },
+
  /* asistente de llamadas (pack Ultra). De aquí y de la carta sale lo que sabe decir: herramientas/agente-llamadas.mjs.
     Las respuestas de molta son de ejemplo. */
  llamadas:{
@@ -77,10 +88,10 @@ window.NEGOCIO={
   idiomas:['castellano','catalán','inglés'],
   pedidos:true,                     /* coge pedidos para recoger */
   encargos:true,                    /* apunta encargos (los confirma el local) */
-  reservas:'grupos',                /* no · grupos · si */
+  reservas:'si',                    /* no · grupos · si */
   pasar_a:'',                       /* teléfono al que pasar lo urgente; vacío = toma recado */
   faq:[
-   ['¿Se puede reservar mesa?','Entre semana no hace falta. Para grupos de seis o más, el fin de semana, sí: te apunto la reserva y el local te la confirma.'],
+   ['¿Se puede reservar mesa?','Sí, hasta 8 personas y con 14 días de antelación, por chat o por teléfono con el asistente. Para grupos más grandes, te pasamos con el local.'],
    ['¿Tostáis vuestro café?','Sí, lo tostamos aquí cada semana. Se puede comprar en grano o molido para casa.'],
    ['¿Tenéis wifi y enchufes?','Sí, hay wifi gratis y enchufes en la barra de la ventana.'],
    ['¿Se puede entrar con perro?','Sí, los perros son bienvenidos.'],

@@ -64,6 +64,12 @@ window.SALA=(function(){
   nota:(mesa,l)=>act('nota',{mesa,l},'sala'),
   llamada:d=>act('llamada',d,'sala'),
   llamadaOk:id=>act('llamadaOk',{id},'sala'),
+  /* reservas: las hace el asistente (rol 'agente') o el local ('sala'); el motor decide si hay mesa */
+  disponibilidad(q){return K.disponibilidad(this.estado(),cfg,q)},
+  reservas(f){return K.reservasDe(this.estado(),f)},
+  reservar:(d,rol)=>act('reservar',d,rol||'agente'),
+  cambiarReserva:(d,rol)=>act('cambiarReserva',d,rol||'agente'),
+  anularReserva:(d,rol)=>act('anularReserva',d,rol||'agente'),
   reiniciar:()=>act('reiniciar',{},'sala')
  }
 })();
