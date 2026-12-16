@@ -10,7 +10,7 @@
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/carta/disc-flatwhite.webp" as="image"><!-- la carta del móvil de la mesa abre con el flat white -->
 <link rel="stylesheet" href="css/base.css">
-<script src="data/negocio.js"></script>
+<script src="data/negocio.js?v=20261216"></script>
 <script src="js/local.js"></script>
 <style>
 /* Prueba guiada: el móvil del cliente y el local, en una sola pantalla, para enseñar el sistema entero. */
@@ -81,8 +81,8 @@ body{display:grid;grid-template-rows:auto auto minmax(0,1fr);background:var(--fi
   <button data-f="local" aria-pressed="false">Local<i hidden></i></button>
 </nav>
 
-<script src="js/sala-nucleo.js"></script>
-<script src="js/sala.js"></script>
+<script src="js/sala-nucleo.js?v=20261216"></script>
+<script src="js/sala.js?v=20261216"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const N=window.NEGOCIO,M=Math.min(5,SALA.cfg.mesas);
