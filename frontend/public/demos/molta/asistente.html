@@ -255,7 +255,8 @@ function paso(p){const ol=$('#pasos');ol.querySelector('.nada')&&(ol.innerHTML='
 /* ---------- el modelo (Worker) ---------- */
 let sesion='',tsToken='',tsListo=null;
 function turnstile(){if(!SITEKEY)return Promise.resolve('');if(tsToken)return Promise.resolve(tsToken);if(tsListo)return tsListo;
- tsListo=new Promise(ok=>{window.tsCarga=()=>{turnstile.w=window.turnstile.render('#ts',{sitekey:SITEKEY,size:'flexible',callback:t=>{tsToken=t;ok(t)}})};
+ tsListo=new Promise(ok=>{setTimeout(()=>ok(''),12000); /* si no llega, se sigue sin él y el Worker dirá que no */
+  window.tsCarga=()=>{turnstile.w=window.turnstile.render('#ts',{sitekey:SITEKEY,size:'flexible',callback:t=>{tsToken=t;ok(t)},'error-callback':()=>ok(''),'expired-callback':()=>{tsToken='';tsListo=null}})};
   const s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=tsCarga&render=explicit';s.async=true;document.head.appendChild(s)});return tsListo}
 async function modelo(conv){if(!WORKER)throw new Error('sin_worker');
  const turn=sesion?'':await turnstile();

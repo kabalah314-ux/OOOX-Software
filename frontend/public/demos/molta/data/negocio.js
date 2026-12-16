@@ -79,7 +79,7 @@ window.NEGOCIO={
   juntar:[[7,8],[9,10]],
   turno:90,max:8,antelacion:14,paso:30,margen:30,
   asistente:'https://molta-asistente.kabalah314.workers.dev',   /* el Worker con la IA (asistente-molta/codigo/worker) */
-  turnstile:'',                     /* clave pública de Turnstile: se pone al publicar */
+  turnstile:'0x4AAAAAAGy6T6l4FfD5RYUv',   /* clave pública de Turnstile (widget molta-asistente, solo ooox.es) */
   cerrado:['2026-12-25','2026-12-26','2027-01-01','2027-01-06']
  },
 
