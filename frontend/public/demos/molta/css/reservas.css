@@ -7,9 +7,10 @@
 .rp-dias button b{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;margin-left:.4em;border-radius:999px;background:var(--rp-ink,var(--field-ink));color:var(--rp-bg,var(--field));font-size:.8em}
 .rp-res{color:var(--rp-muted,var(--field-muted));font-size:var(--step-small);margin:10px 0 8px}
 .rp-vacio{color:var(--rp-muted,var(--field-muted));padding:24px 0}
-.rp{display:grid;grid-template-columns:44px repeat(var(--cols),minmax(14px,1fr));grid-auto-rows:minmax(42px,auto);column-gap:0;row-gap:5px;position:relative;overflow-x:auto}
+.rp{display:grid;grid-template-columns:44px repeat(var(--cols),minmax(24px,1fr));grid-auto-rows:minmax(42px,auto);column-gap:0;row-gap:5px;position:relative;overflow-x:auto}
 .rp-esq,.rp-h{grid-row:1;font:500 11px/1 var(--font);color:var(--rp-muted,var(--field-muted));padding:0 0 6px;white-space:nowrap;align-self:end}
 .rp-m{grid-column:1;display:grid;align-content:center;justify-items:start;line-height:1}
+.rp-m,.rp-esq{position:sticky;left:0;z-index:2;background:color-mix(in srgb,#fff 3%,var(--field))}
 .rp-m b{font:700 15px/1 var(--font);letter-spacing:-.03em}
 .rp-m small{font-size:10px;color:var(--rp-muted,var(--field-muted))}
 .rp-f{background:var(--rp-surface,var(--field-surface));border-radius:10px;opacity:.7}
