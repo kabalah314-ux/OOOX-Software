@@ -262,7 +262,7 @@ const dict = {
         },
         molta: {
           typeEn: "Web de cafetería · Pedido en mesa, panel y llamadas",
-          short: "Una cafetería de especialidad en Gràcia: una web con tu plato en grande que cambias con el dedo, una carta con QR que manda los pedidos a barra y cocina, tarjeta de sellos y un asistente que atiende el teléfono. Cinco diseños sobre el mismo motor.",
+          short: "Una cafetería de especialidad en Gràcia: una web con tu plato en grande que cambias con el dedo, una carta con QR que manda los pedidos a barra y cocina, tarjeta de sellos y un asistente que atiende el teléfono. Cuatro diseños sobre el mismo motor.",
           route: ["Calle", "QR de mesa", "Barra y cocina", "Tarjeta"],
           facts: [["", "Web y sistema"], ["", "5 diseños"], ["", "2026"], ["", "Pedido en mesa"]],
         },
@@ -558,7 +558,7 @@ dict.en.case.projects = {
     longDescription:
       "This is a demo project: Molta doesn't exist, but everything you see works and can be tried. It's the new level of what I build for bars and cafés. The front page is a picture of the place, and each swipe takes you to the next part. The menu is split into drinks and food and shows every dish on its plate, with what's in it, how filling it is and the allergens, and customers order from the table by scanning its QR code; the order reaches the bar and the kitchen straight away. The venue runs everything from one panel: tables, sold-out items, the bill and the day's summary. The stamp card lives on the phone, with no app and no password, and in the fullest pack an assistant answers the phone, notes down orders and group bookings. The same website comes in four designs (the record, the plate, the sign and the half), and each venue is set up from a sheet with its details.",
     highlights: [
-      "A video front page: from the street to the bar as you scroll",
+      "The menu in full size: pick your dish with a finger",
       "Ordering from the table by QR, straight to the bar and the kitchen",
       "Venue panel: tables, sold-out items, the bill and the day's summary",
       "Stamp card on the phone and an assistant that takes calls",
