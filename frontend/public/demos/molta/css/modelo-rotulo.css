@@ -207,3 +207,9 @@ body[data-hdr="visita"] .top{background:var(--ink);color:#fff;--tb:#fff;--tf:var
   .sh2.sb h4{font-size:clamp(1.5rem,2.1vw,2rem);line-height:1}
   .rows{grid-template-columns:minmax(0,1fr)}
 }
+/* miniaturas fuera en móviles estrechos: chocaban con el texto */
+@media (max-width:480px){[data-pg="carta"] #list .mt{display:none}[data-pg="carta"] #list{padding-left:16px}}
+/* la sobra del nombre gigante no alarga la página */
+[data-pg="index"] .fin{overflow:clip}
+/* carta en el móvil: la foto empieza por debajo de la cabecera, sin tocarla */
+@media (max-width:900px){[data-pg="carta"] .hero{padding-top:0;margin-top:calc(var(--top) + 4px)}}

@@ -2,14 +2,14 @@
 (function(){
  const N=window.NEGOCIO||{},R=document.documentElement;
  /* Modelos de diseño: el mismo motor (carta, pedido, mesa, tarjeta) con distinta puesta en escena.
-    carta: cómo cambia el plato · fases: tramos del recorrido de la portada, de 0 a 1 · video: tramo en que avanza el vídeo
-    fotos: qué fotograma del vídeo hace de foto en la visita y en el cierre (poster = el primero, fin = el último; v- o h- fija la orientación) */
+    carta: cómo cambia el plato · fases: tramos del recorrido de la portada, de 0 a 1 · dur: segundos que dura ese recorrido
+    foto: la imagen del local en la portada (poster = la fachada, fin = el interior) · directa: la portada es una sola pantalla y el primer gesto lleva a la carta
+    fotos: qué imagen del local va en la visita y en el cierre (v- o h- fija la orientación) */
  const MODELOS={
-  disco:{nombre:'El disco',carta:'rodar'},
-  plato:{nombre:'El plato',carta:'arco',fases:[[0,.27],[.25,.55],[.6,.86]],video:[.6,1],fotos:{visita:'poster'}},
-  rotulo:{nombre:'El rótulo',carta:'pasar',pasar:'cortina',pestanas:true,fases:[[0,.1],[.03,.72]],video:[0,1]},
-  pelicula:{nombre:'La película',carta:'pasar',pasar:'fundir',lista:'fija',fases:[[0,.55],[.74,.97]],video:[0,1],fotos:{visita:'fin',cierre:'v-fin',tarjeta:true}},
-  mitad:{nombre:'La mitad',carta:'pasar',pasar:'subir',lista:'fija',marco:true,ori:'v',fases:[[0,.9],[.5,.88]],video:[0,1],fotos:{visita:'v-fin',cierre:'fin'}}
+  disco:{nombre:'El disco',carta:'rodar',foto:'poster',directa:true},
+  plato:{nombre:'El plato',carta:'arco',fases:[[0,.27],[.25,.55],[.6,.86]],foto:'fin',dur:3.2,fotos:{visita:'poster'}},
+  rotulo:{nombre:'El rótulo',carta:'pasar',pasar:'cortina',pestanas:true,fases:[[0,.1],[.03,.94]],foto:'fin',dur:1.9},
+  mitad:{nombre:'La mitad',carta:'pasar',pasar:'subir',lista:'fija',marco:true,ori:'v',fases:[[0,.9],[.5,.88]],foto:'poster',dur:1.4,fotos:{visita:'v-fin',cierre:'fin'}}
  };
  const propio=MODELOS[(N.diseno||{}).modelo]?N.diseno.modelo:'disco';
  let M=new URLSearchParams(location.search).get('modelo');if(!MODELOS[M])M=propio;
@@ -29,7 +29,7 @@
   modelo:M,propio,cfg:MODELOS[M],
   /* la hoja del modelo va después de los estilos de la página, para que mande ella. Escrita al vuelo, el navegador la espera
      antes de seguir; si el alojamiento no deja escribirla así, se cuelga a mano y la página se vuelve a medir cuando llega */
-  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css',hay=()=>document.querySelector('link[href="'+h+'"]');
+  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=20261224',hay=()=>document.querySelector('link[href="'+h+'"]');
    try{if(document.readyState==='loading')document.write('<link rel="stylesheet" href="'+h+'">')}catch(e){}
    if(!hay()){const l=document.createElement('link');l.rel='stylesheet';l.href=h;l.onload=()=>dispatchEvent(new Event('resize'));document.head.appendChild(l)}},
   eur:n=>n.toFixed(2).replace('.',',')+' €',

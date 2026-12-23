@@ -43,7 +43,7 @@ body{letter-spacing:.01em;line-height:1.6}
 
 /* ===== el marco: el vídeo del local, quieto a la izquierda ===== */
 .mframe{position:fixed;z-index:30;left:var(--mf);top:var(--mf);bottom:var(--mf);width:calc(var(--mw) - var(--mf));border-radius:12px;overflow:hidden;background:#161616;transition:opacity .22s ease,visibility 0s}
-.mframe video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mframe #v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 body:not([data-hdr="track"]) .mframe{opacity:0;visibility:hidden;transition:opacity .45s ease .08s,visibility 0s .55s}
 .viaje body .mframe{opacity:1;visibility:visible;transition:opacity .22s ease,visibility 0s}
 
@@ -91,7 +91,7 @@ body[data-hdr="fin"] .top{background:transparent;color:#fff;--tb:#fff;--tf:var(-
 @media (max-width:899px),(max-aspect-ratio:1/1){
   .mframe{display:none}
   body[data-hdr="track"] .top{color:#fff;--tb:#fff;--tf:var(--ink)}
-  [data-pg="index"] .stage video{left:12px;top:12px;width:calc(100% - 24px);height:58%;border-radius:12px}
+  [data-pg="index"] .stage #v{left:12px;top:12px;width:calc(100% - 24px);height:58%;border-radius:12px}
   .hx-name{align-items:flex-start;justify-content:flex-start;padding:calc(58svh + 12px - 6.5vw) 16px 0;scroll-margin-top:19svh;transform-origin:0 0}
   .hx-name2{z-index:2;clip-path:inset(12px 12px calc(42% - 12px) 12px round 12px)}
   [data-pg="index"] .intro{justify-content:flex-end;gap:10px;padding-bottom:calc(18px + var(--sb))}
@@ -247,3 +247,9 @@ body[data-hdr="fin"] .top{background:transparent;color:#fff;--tb:#fff;--tf:var(-
   .lista-fija #sClose,.lista-fija #list{display:none}
   .lista-fija .deck{justify-content:flex-start}
 }
+/* apellido fuera sobre la carta en ordenador: no cabe junto al menú y el pedido */
+@media (min-width:900px){.in-carta .wm small,.hascart .wm small{display:none}}
+/* la sobra del nombre gigante no alarga la página */
+[data-pg="index"] .fin{overflow:clip}
+/* carta en el móvil: la foto empieza por debajo de la cabecera, sin tocarla */
+@media (max-width:899px){[data-pg="carta"] .hero{padding-top:0;margin-top:calc(var(--top) + 4px)}}

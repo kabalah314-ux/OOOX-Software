@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Un local, cinco webs: los modelos de diseño</title>
-<meta name="description" content="Los cinco modelos de diseño de la web del local, con el mismo motor de carta, pedido, mesas y tarjeta.">
+<title>Un local, cuatro webs: los modelos de diseño</title>
+<meta name="description" content="Los cuatro modelos de diseño de la web del local, con el mismo motor de carta, pedido, mesas y tarjeta.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#22160f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/base.css">
 <script src="data/negocio.js"></script>
-<script src="js/local.js"></script>
+<script src="js/local.js?v=20261224"></script>
 <style>
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--top);padding:env(safe-area-inset-top,0px) var(--m) 0}
 .wm{display:flex;align-items:baseline;gap:.45em;min-height:44px;font:700 1.625rem/1 var(--font);letter-spacing:-.05em;text-decoration:none}
@@ -53,24 +53,24 @@ main{padding:0 var(--m)}
 </head>
 <body>
 <header class="top">
-  <a class="wm" href="index.html"><span data-t="nombre">molta</span> <small>cinco diseños</small></a>
+  <a class="wm" href="index.html"><span data-t="nombre">molta</span> <small>cuatro diseños</small></a>
   <a class="btn" href="index.html">Volver a la web</a>
 </header>
 <main>
   <section class="cab" aria-labelledby="t0">
-    <h1 class="disp" id="t0">un local,<br>cinco webs.</h1>
-    <p class="lead">La carta, el pedido, las mesas y la tarjeta de socio funcionan igual en las cinco. Lo que cambia es la puesta en escena: la portada, la letra, el color y cómo se pasa de un plato a otro.</p>
+    <h1 class="disp" id="t0">un local,<br>cuatro webs.</h1>
+    <p class="lead">La carta, el pedido, las mesas y la tarjeta de socio funcionan igual en las cuatro. Lo que cambia es la puesta en escena: la portada, la letra, el color y cómo se pasa de un plato a otro.</p>
   </section>
   <div id="lista"></div>
   <section class="como field" aria-labelledby="t9">
     <h2 class="head" id="t9">cambiar de diseño<br>es una línea.</h2>
     <ol>
       <li><span>Abre <b>data/negocio.js</b>, el archivo del local.</span></li>
-      <li><span>Escribe el modelo: <b>diseno: { modelo: 'plato' }</b>. Vale disco, plato, rotulo, pelicula o mitad.</span></li>
+      <li><span>Escribe el modelo: <b>diseno: { modelo: 'plato' }</b>. Vale disco, plato, rotulo o mitad.</span></li>
       <li><span>Pasa <b>actualizar.mjs</b> y sube la carpeta. La carta, los precios y los socios no se tocan.</span></li>
     </ol>
     <p>Para probar uno sin cambiar nada, añade <b>?modelo=plato</b> al final de la dirección.</p>
-    <p class="muted">Los cinco usan el mismo material del local: el vídeo de entrada en vertical y en horizontal, una foto de cada plato desde arriba y tres fotos del sitio.</p>
+    <p class="muted">Los cuatro usan el mismo material del local: una foto de la fachada y otra del interior (en vertical y en horizontal), una foto de cada plato desde arriba y tres fotos del sitio.</p>
   </section>
 </main>
 <script>
@@ -78,11 +78,10 @@ const N=window.NEGOCIO;LOCAL.pintar();
 /* si el alojamiento bloquea los archivos de fuente, se cargan las mismas incrustadas */
 if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
 const INFO={
- disco:{idea:'El plato es el único motivo: todo lo que gira, se elige o se sella es un disco. Botones redondos y los colores del propio local.',video:'Avanza con el dedo: entras andando desde la calle hasta la barra.',va:'Cafeterías de trato cercano, con una marca redonda y amable.',tipo:'Pilcrow Rounded. Los colores los pone el local.'},
- plato:{idea:'El plato de la casa llega enorme sobre un campo de color, se abre en lo que lleva y, al meterte en él, aparece el local.',video:'Sale al final, a través del plato, y sigue hasta la barra.',va:'Sitios con un producto estrella: brunch, pastelería, café de especialidad.',tipo:'Schibsted Grotesk. Negro, blanco roto y carmesí.'},
- rotulo:{idea:'El nombre ocupa la pantalla de lado a lado y el vídeo se ve por sus letras. Al deslizar, atraviesas una letra y quedas dentro.',video:'Está desde el primer segundo, dentro del rótulo.',va:'Nombres cortos y con fuerza. La carta se enseña en baldosas de color.',tipo:'Cabinet Grotesk. Blanco, tinta y menta.'},
- pelicula:{idea:'El local manda: el vídeo arriba, el nombre debajo como el título de una película. La carta es una hoja de menú impresa.',video:'Ocupa la parte alta y baja como un telón hasta llenar la pantalla.',va:'Locales con un interior bonito: es el que más luce el sitio.',tipo:'Boska, redonda y cursiva. Hueso y verde oliva.'},
- mitad:{idea:'Media pantalla no se mueve: el local se queda en un marco a la izquierda mientras lees a la derecha. Como mirar la carta sentado dentro.',video:'Vive en el marco fijo durante toda la visita.',va:'Cartas largas: se ve entera, sin abrir nada, junto al plato.',tipo:'Bodoni Moda y Jost. Naranja, tinta y blanco.'}
+ disco:{idea:'El plato es el único motivo: todo lo que gira, se elige o se sella es un disco. Botones redondos y los colores del propio local.',foto:'Llena la portada. Al deslizar, sube la carta.',va:'Cafeterías de trato cercano, con una marca redonda y amable.',tipo:'Pilcrow Rounded. Los colores los pone el local.'},
+ plato:{idea:'El plato de la casa llega enorme sobre un campo de color, se abre en lo que lleva y, al meterte en él, aparece el local.',foto:'Sale al final, a través del plato.',va:'Sitios con un producto estrella: brunch, pastelería, café de especialidad.',tipo:'Schibsted Grotesk. Negro, blanco roto y carmesí.'},
+ rotulo:{idea:'El nombre ocupa la pantalla de lado a lado y el local se ve por sus letras. Al deslizar, atraviesas una letra y quedas dentro.',foto:'Está desde el primer segundo, dentro del rótulo.',va:'Nombres cortos y con fuerza. La carta se enseña en baldosas de color.',tipo:'Cabinet Grotesk. Blanco, tinta y menta.'},
+ mitad:{idea:'Media pantalla no se mueve: el local se queda en un marco a la izquierda mientras lees a la derecha. Como mirar la carta sentado dentro.',foto:'Vive en su marco durante la portada.',va:'Cartas largas: se ve entera, sin abrir nada, junto al plato.',tipo:'Bodoni Moda y Jost. Naranja, tinta y blanco.'}
 };
 const e=LOCAL.esc;
 document.getElementById('lista').innerHTML=Object.keys(INFO).map(id=>{const m=LOCAL.MODELOS[id],i=INFO[id],nom=m.nombre.toLowerCase();
@@ -96,7 +95,7 @@ document.getElementById('lista').innerHTML=Object.keys(INFO).map(id=>{const m=LO
    <h2 class="head" id="h-${id}">${e(nom)}.${id===LOCAL.propio?' <span class="aqui">El que usa este local</span>':''}</h2>
    <p class="lead">${e(i.idea)}</p>
    <ul class="mfacts">
-    <li><b>El vídeo del local</b><span>${e(i.video)}</span></li>
+    <li><b>La imagen del local</b><span>${e(i.foto)}</span></li>
     <li><b>A quién le va</b><span>${e(i.va)}</span></li>
     <li><b>Letra y color</b><span>${e(i.tipo)}</span></li>
    </ul>

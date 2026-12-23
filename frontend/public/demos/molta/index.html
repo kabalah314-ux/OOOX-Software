@@ -10,7 +10,7 @@
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css">
 <script src="data/negocio.js?v=20261216"></script>
-<script src="js/local.js"></script>
+<script src="js/local.js?v=20261224"></script>
 <style>
 html{background:var(--field);overflow-x:clip}
 body{overflow-x:clip}
@@ -47,10 +47,10 @@ body[data-hdr="cupones"] .top,body[data-hdr="fin"] .top{background:var(--field);
 @media (min-width:520px){.wm small{display:block}}
 @media (min-width:700px){.top{display:grid;grid-template-columns:1fr auto 1fr}.tact{justify-self:end}.tlinks{display:flex}.navb{display:none}.hascart .cartpill{padding-right:1.05em}.hascart .cartpill #cpT{display:inline}}
 
-/* ===== entrada: el vídeo avanza con el scroll y te deja dentro ===== */
+/* ===== entrada: la imagen del local ===== */
 .track{position:relative;height:420svh}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;background:#0e0f12;color:var(--field-ink)}
-.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage #v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(10,12,16,.5),rgba(10,12,16,0) 20%)} /* taste-skill-ignore: velo neutro bajo la cabecera */
 .scrim.b{background:linear-gradient(rgba(10,12,16,0) 30%,rgba(10,12,16,.56) 58%,rgba(10,12,16,.84))} /* taste-skill-ignore: velo neutro para leer el título sobre el vídeo */
 /* al llegar, el vídeo se queda quieto en su último fotograma: el velo oscurece solo donde va el texto */
@@ -88,17 +88,19 @@ body[data-hdr="cupones"] .top,body[data-hdr="fin"] .top{background:var(--field);
 
 /* ===== secciones: cada una entra y se queda anclada ===== */
 main{position:relative}
+/* portada directa: una sola pantalla; el primer gesto lleva a la carta */
+.directa .track{height:100svh}
+.directa .index,.directa .roller,.directa .veil{display:none}
+.directa .intro{padding-bottom:calc(34px + var(--sb))}
 html.snap{scroll-snap-type:y mandatory}
 .snap0,.snapT{position:absolute;left:0;right:0;bottom:0;height:100svh;pointer-events:none;scroll-snap-align:start;scroll-snap-stop:always}
 .snapT{top:0;bottom:auto}
 #carta,#cupones,#visita,#fin{scroll-snap-align:start;scroll-snap-stop:always}
-/* ===== pila: la sección que llega pasa por encima de la anterior, que se queda atrás, más pequeña y en sombra ===== */
+/* ===== pila: la sección que llega sube como una cortina; la anterior se queda quieta y entera detrás ===== */
 body{background:transparent}            /* detrás de la pila se ve el fondo de la página (el color de campo) */
 :where(.sx){background:var(--bg)}
-.pila-dim{position:absolute;inset:0;z-index:60;background:#000;opacity:0;pointer-events:none}
-.pila-sombra{position:absolute;left:0;right:0;bottom:100%;height:90px;background:linear-gradient(to top,rgba(0,0,0,.24),rgba(0,0,0,0));pointer-events:none} /* taste-skill-ignore: sombra del borde de la sección que sube */
-.atras{border-radius:22px;overflow:clip;scroll-snap-align:none!important}
-@media (max-width:699px){.atras{border-radius:16px}}
+.pila-sombra{position:absolute;left:0;right:0;bottom:100%;height:90px;background:linear-gradient(to top,rgba(0,0,0,.24),rgba(0,0,0,0));opacity:0;pointer-events:none} /* taste-skill-ignore: sombra del borde de la sección que sube */
+.atras{scroll-snap-align:none!important}
 .cartaemb{position:relative;height:100svh;background:var(--bg)}
 .cartaemb iframe{display:block;width:100%;height:100%;border:0;background:var(--bg)}
 .sx{position:relative;min-height:100svh;overflow-x:clip;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--top) + 14px) var(--m) calc(24px + var(--sb))}
@@ -279,7 +281,7 @@ body{background:transparent}            /* detrás de la pila se ve el fondo de 
 <main>
   <section class="track" id="track" aria-label="Entrada a molta">
     <div class="stage" id="stage">
-      <video id="v" muted playsinline preload="auto" aria-hidden="true"></video>
+      <img id="v" alt="" aria-hidden="true" decoding="async" fetchpriority="high">
       <div class="scrim"></div>
       <div class="scrim b" id="scrimB"></div>
       <div class="veil"></div>
@@ -296,7 +298,7 @@ body{background:transparent}            /* detrás de la pila se ve el fondo de 
     <div class="intro" id="intro">
       <h1 class="disp" data-t="textos.entrada.titulo">tostado aquí, <br>sin prisa.</h1>
       <p class="lead" data-t="textos.entrada.lead">Café de especialidad que tostamos en el local y desayunos de temporada en el Carrer de Verdi, Gràcia.</p>
-      <div class="iact"><button class="btn pri" id="skip">Ver la carta</button><span class="small">O desliza y entra andando.</span></div>
+      <div class="iact"><button class="btn pri" id="skip">Ver la carta</button><span class="small">O desliza para verla.</span></div>
     </div>
     <div class="snapT"></div>
     <div class="snap0"></div>
@@ -382,7 +384,7 @@ body{background:transparent}            /* detrás de la pila se ve el fondo de 
       <nav class="fnav" aria-label="Secciones"><a href="#carta" data-go="carta">Carta</a><a href="#cupones" data-go="cupones">Tarjeta</a><a href="#visita" data-go="visita">Visita</a><a href="#resena" data-go="resena">Reseña</a></nav>
       <div class="fgrid">
         <p><span data-t="textos.cierre.linea">Cafè d'especialitat. Carrer de Verdi, 52, Gràcia, Barcelona.</span> <a class="ig" id="igF" href="#" target="_blank" rel="noopener" hidden></a></p>
-        <p class="muted" id="demoP">Esta web es una demo de <a href="https://ooox.es">OOOX</a>: <span data-t="textos.cierre.demo">molta no existe: el local, las fotos, la carta, los precios y los premios son de ejemplo.</span> <span id="aMod" hidden><a href="modelos.html">Ver los cinco diseños</a>.</span></p>
+        <p class="muted" id="demoP">Esta web es una demo de <a href="https://ooox.es">OOOX</a>: <span data-t="textos.cierre.demo">molta no existe: el local, las fotos, la carta, los precios y los premios son de ejemplo.</span> <span id="aMod" hidden><a href="modelos.html">Ver los cuatro diseños</a>.</span></p>
         <div class="fact"><a class="btn pri" id="aPrueba" href="prueba.html" hidden>Probar una mesa</a><button class="btn" id="toTop">Volver a la entrada</button></div>
       </div>
     </div>
@@ -468,14 +470,13 @@ const mm=s=>{const[a,b]=s.split(':');return a*60+ +b};
  const G=[];[1,2,3,4,5,6,0].forEach(d=>{const r=HOURS[d]||[],k=r.length?r.map(x=>x.join(' a ')).join(' y '):'Cerrado',g=G[G.length-1];if(g&&g.k===k)g.d.push(d);else G.push({k,d:[d]})});
  $('#hrs tbody').innerHTML=G.map(g=>{const t=g.d.includes(n.d),a=DAYS[g.d[0]],b=DAYS[g.d[g.d.length-1]].toLowerCase();return`<tr class="${t?'today':''}"><th scope="row">${g.d.length>1?a+' a '+b:a}${t?' (hoy)':''}</th><td>${g.k}</td></tr>`}).join('')})();
 
-/* ===== entrada: el vídeo avanza con el scroll y se para donde acaba el clip (el clip se corta en el fotograma de llegada) ===== */
-const v=$('#v'),intro=$('#intro'),roller=$('#roller'),index=$('#index'),scrimB=$('#scrimB');let dur=7.9,target=0,cur=0,ready=false,auto=0,autoT=0,preTw=null;
+/* ===== entrada: una imagen del local. En disco es toda la portada; en los demás se llega a ella con el primer gesto ===== */
+const v=$('#v'),intro=$('#intro'),roller=$('#roller'),index=$('#index'),scrimB=$('#scrimB');let target=0,cur=0,ready=false,preTw=null;const DIR=!!CF.directa;
+if(DIR){HTML.classList.add('directa');$('#stage').appendChild(intro)}
 $('#hola').innerHTML=LOCAL.esc(TX.entrada.bienvenida||('bienvenido a '+N.nombre+'.')).replace(/\n/g,'<br>');
 /* horizontal en pantallas anchas, vertical en móvil */
 const wide=matchMedia('(min-aspect-ratio:1/1)');let ori='';
-function setOri(){const o=CF.ori||(wide.matches?'h':'v');if(o===ori)return;if(auto||preTw)llega();ori=o;v.poster=`assets/entrada-${o}-poster.jpg`;v.src=`assets/entrada-${o}.mp4`;v.load()}
-const VR=CF.video||[0,1],vt=()=>Math.min(1,Math.max(0,(cur-VR[0])/(VR[1]-VR[0])))*(dur-.05);
-v.addEventListener('loadedmetadata',()=>{dur=v.duration||dur;v.currentTime=vt()});
+function setOri(){const o=CF.ori||(wide.matches?'h':'v');if(o===ori)return;ori=o;v.src=`assets/entrada-${o}-${CF.foto||'poster'}.jpg`}
 wide.addEventListener('change',setOri);setOri();
 /* ===== modelos: cada diseño monta su portada sobre el mismo motor (css/modelo-*.css) ===== */
 const TRK=$('#track'),VARS=[TRK,$('#top')],HX={};let pAnt=-1;
@@ -488,7 +489,7 @@ if(MO!=='disco')(function(){const st=$('#stage'),sc=st.querySelector('.scrim');
  /* el titular grande de cada portada es el h1 de verdad; la frase de la entrada pasa a ser un párrafo */
  const titular=(e,oculta)=>{e.removeAttribute('aria-hidden');const h=intro.querySelector('h1');if(h){const p=document.createElement('p');p.className=h.className;p.innerHTML=h.innerHTML;if(oculta)p.setAttribute('aria-hidden','true');h.replaceWith(p)}return e};
  const nombre=e=>{e.setAttribute('aria-label',N.nombre);[...e.children].forEach(c=>c.setAttribute('aria-hidden','true'));return titular(e)};
- /* fotos de sección: un fotograma del vídeo de entrada hace de foto del local (vertical en pantallas estrechas) */
+ /* fotos de sección: las imágenes del local (vertical en pantallas estrechas) */
  const foto=(sec,cual,alt)=>{const fija=/^[vh]-/.test(cual),o=fija?cual[0]:'h',k=fija?cual.slice(2):cual,p=document.createElement('picture');p.className='sfoto';
   p.innerHTML=(fija?'':'<source media="(max-width:699px),(max-aspect-ratio:1/1)" srcset="assets/entrada-v-'+k+'.jpg">')+'<img src="assets/entrada-'+o+'-'+k+'.jpg" alt="'+LOCAL.esc(alt)+'" width="'+(o==='v'?1080:1920)+'" height="'+(o==='v'?1920:1080)+'" loading="lazy" decoding="async">';
   const s=$(sec);s.insertBefore(p,s.firstChild)},FO=CF.fotos||{};
@@ -509,7 +510,7 @@ if(MO!=='disco')(function(){const st=$('#stage'),sc=st.querySelector('.scrim');
   HX.mask=mk('div','hx-mask','<h1 class="hx-big" id="hxBig"><span class="l">'+letras(a)+'</span>'+(b?(sp.length?'<i class="e"> </i>':'')+'<span class="l">'+letras(b)+'</span>':'')+'</h1>');HX.mask.removeAttribute('aria-hidden');
   const big=nombre($('#hxBig'));
   HX.mide=()=>{if(HX.mask.hidden)return;const W=innerWidth,H=innerHeight,dos=!!b&&(W<700||W<H*.9),mg=W<700?16:28;big.classList.toggle('dos',dos);big.style.setProperty('--z','1');big.style.fontSize='100px';
-   const r0=big.getBoundingClientRect(),fs=Math.min(100*(W-2*mg)/r0.width,100*(H*(dos?.6:.66))/r0.height);big.style.fontSize=fs.toFixed(1)+'px';
+   const r0=big.getBoundingClientRect(),fs=Math.min(100*(W-2*mg)/r0.width,100*(H*(dos?.48:.66))/r0.height);big.style.fontSize=fs.toFixed(1)+'px';
    const r=big.getBoundingClientRect(),k=Math.min(1,560/r.width),cw=Math.ceil(r.width*k),ch=Math.ceil(r.height*k),c=document.createElement('canvas');c.width=cw;c.height=ch;
    const x=c.getContext('2d'),cs=getComputedStyle(big);x.font=cs.fontWeight+' '+(fs*k).toFixed(2)+'px '+cs.fontFamily;x.textBaseline='alphabetic';
    big.querySelectorAll('.l').forEach(l=>{const pr=document.createElement('i');pr.style.cssText='display:inline-block;width:0;height:0';l.appendChild(pr);const by=pr.getBoundingClientRect().bottom-r.top;l.removeChild(pr);
@@ -523,8 +524,8 @@ if(MO!=='disco')(function(){const st=$('#stage'),sc=st.querySelector('.scrim');
    big.style.setProperty('--zx',ox.toFixed(1)+'px');big.style.setProperty('--zy',oy.toFixed(1)+'px');HX.S=Math.max(8,far/Math.max(3,best/k)*1.15);pAnt=-1};
   HX.paso=(p,f)=>{const fin=f[1]>.999;if(HX.mask.hidden!==fin){HX.mask.hidden=fin;if(!fin)HX.mide()}if(!fin)big.style.setProperty('--z',Math.pow(HX.S||30,f[1]).toFixed(4))};
   addEventListener('resize',()=>HX.mide());listas().then(()=>HX.mide());addEventListener('load',()=>HX.mide());HX.mide()}
- /* película y mitad: el nombre letra a letra, dos veces; la copia clara solo se ve sobre el vídeo */
- if(MO==='pelicula'||MO==='mitad'){const h=letras(N.nombre);HX.n1=nombre(mk('h1','hx-name',h));HX.n2=mk('p','hx-name hx-name2',h);
+ /* mitad: el nombre letra a letra, dos veces; la copia clara solo se ve sobre la imagen */
+ if(MO==='mitad'){const h=letras(N.nombre);HX.n1=nombre(mk('h1','hx-name',h));HX.n2=mk('p','hx-name hx-name2',h);
   HX.paso=(p,f)=>{const fuera=f[1]>.995;if(HX.n1.hidden!==fuera){HX.n1.hidden=HX.n2.hidden=fuera;if(!fuera)HX.mide()}};
   /* el nombre encoge si no cabe; si el modelo lo pide (--encaja:1) se ajusta al ancho libre, con el tope que marque su scroll-margin-top */
   HX.mide=()=>[HX.n1,HX.n2].forEach(e=>{e.style.fontSize='';const cs=getComputedStyle(e);let fs=parseFloat(cs.fontSize),n=0;
@@ -532,7 +533,7 @@ if(MO!=='disco')(function(){const st=$('#stage'),sc=st.querySelector('.scrim');
     for(let k=0;k<2;k++){const r=document.createRange();r.selectNodeContents(e);const w=r.getBoundingClientRect().width;if(w>0){fs=Math.min(tope,fs*W/w);e.style.fontSize=fs.toFixed(1)+'px'}}return}
    while(e.scrollWidth>e.clientWidth+1&&fs>40&&n++<60){fs*=.95;e.style.fontSize=fs.toFixed(1)+'px'}});
   addEventListener('resize',()=>HX.mide());listas().then(()=>HX.mide());HX.mide()}
- /* mitad: en pantallas anchas el vídeo vive en un marco fijo que no se mueve en toda la página */
+ /* mitad: en pantallas anchas la imagen vive en un marco fijo que no se mueve en toda la página */
  if(CF.marco){const fr=document.createElement('div');fr.className='mframe';fr.id='mframe';fr.setAttribute('aria-hidden','true');document.body.appendChild(fr);VARS.push(fr);
   const an=matchMedia('(min-width:900px) and (min-aspect-ratio:1/1)'),pon=()=>{if(an.matches){fr.appendChild(v);fr.appendChild(HX.n2)}else{st.insertBefore(v,st.firstChild);st.insertBefore(HX.n2,sc)}HX.mide()};
   an.addEventListener('change',pon);pon()}
@@ -543,13 +544,9 @@ function fases(){if(Math.abs(cur-pAnt)<.0003)return;pAnt=cur;const fs=(CF.fases|
  VARS.forEach(e=>{e.style.setProperty('--p',cur.toFixed(4));fs.forEach((x,k)=>e.style.setProperty('--f'+(k+1),x.toFixed(4)))});if(HX.paso)HX.paso(cur,fs)}
 const tmax=()=>$('#track').offsetHeight-innerHeight;
 let run=0;const setRun=()=>{run=innerWidth-(parseFloat(getComputedStyle(roller).left)||20)+16};setRun();addEventListener('resize',setRun);
-const prog=()=>Math.min(1,Math.max(0,scrollY/tmax()));
+const prog=()=>DIR?0:Math.min(1,Math.max(0,scrollY/tmax()));
 function tick(){
- /* reproduciendo la entrada: el vídeo marca el paso y la página le sigue */
- if(auto&&v.readyState>=2){const k=Math.min(1,v.currentTime/Math.max(.1,dur-.05)),c=VR[0]+(VR[1]-VR[0])*k;target=cur=c;scrollTo(0,c*tmax());
-  if(k>=1||v.ended)llega();else if(v.currentTime<.05&&performance.now()-autoT>3000){auto=0;v.pause();sinVideo()}}
  cur+=(target-cur)*.12;if(Math.abs(target-cur)<.001)cur=target;
- if(v.readyState>=1&&!isNaN(v.duration)){const t=vt();if(Math.abs(v.currentTime-t)>.02)v.currentTime=t}
  fases();
  const o=Math.max(0,1-cur*6.2);intro.style.opacity=o;intro.style.visibility=o<.02?'hidden':'visible';scrimB.style.opacity=ready?0:Math.max(0,1-cur*4);
  roller.style.transform=`translate3d(${(cur*run).toFixed(1)}px,0,0) rotate(${(cur*run*360/(Math.PI*44)).toFixed(1)}deg)`;
@@ -567,34 +564,29 @@ function arrive(){if(ready)return;ready=true;document.body.classList.add('ready'
   gsap.fromTo('#index .lead,#index .ix',{y:30,opacity:0},{y:0,opacity:1,stagger:.06,duration:.7,ease:'power3.out',delay:.5})}}
 function leave(){ready=false;document.body.classList.remove('ready');index.setAttribute('aria-hidden','true');index.inert=true}
 
-/* ===== pila de secciones: la que llega sube por encima; la anterior casi no se mueve, encoge un poco y se oscurece.
-   Va con el scroll (también hacia arriba) y solo mueve transform y opacity, directamente en cada pieza ===== */
+/* ===== pila de secciones: la que llega sube por encima; la anterior se queda quieta y entera (si encoge o se oscurece, asoman franjas de otro color).
+   Va con el scroll (también hacia arriba) y solo mueve transform y opacity ===== */
 let PILA=null,pY=-1,pH=0;
 function pila(){if(!PILA){PILA=[$('.stage'),...SECS.map(id=>document.getElementById(id))];
-  PILA.forEach((el,i)=>{if(i<PILA.length-1){const d=document.createElement('i');d.className='pila-dim';d.setAttribute('aria-hidden','true');el.appendChild(d);el._dim=d}
-   if(i){const s=document.createElement('i');s.className='pila-sombra';s.setAttribute('aria-hidden','true');el.appendChild(s)}})}
+  PILA.forEach((el,i)=>{if(i){const s=document.createElement('i');s.className='pila-sombra';s.setAttribute('aria-hidden','true');el.appendChild(s);el._som=s}})}
  const y=scrollY,vh=innerHeight;if(y===pY&&vh===pH)return;pY=y;pH=vh;
  for(let i=0;i<PILA.length-1;i++){const el=PILA[i],box=i?el:$('#track'),over=y+vh-(topOf(box)+box.offsetHeight),c=RM||over<1.5?0:over>vh-1.5?1:over/vh; /* margen de 1,5 px: con zoom o pantallas de 1,25x el scroll se para en medio píxel y no debe dejar una sección a medio apilar */
-  if(c===el._c)continue;el._c=c;
-  if(!c){el.style.transform='';el.style.transformOrigin='';el.style.visibility=el.style.opacity='';el.classList.remove('atras');el._dim.style.opacity='0';continue}
-  el.classList.add('atras');el.style.transformOrigin=`50% ${Math.round(el.offsetHeight-vh/2)}px`;
-  el.style.transform=`translate3d(0,${over.toFixed(1)}px,0) scale(${(1-.075*c).toFixed(4)})`;
-  el._dim.style.opacity=(c*.62).toFixed(3);el.style.visibility=c>=1?'hidden':'';el.style.opacity=c>=1?'0':'' /* tapada del todo: también sus hijos con visibility:visible (la bienvenida), que si no asoman por el hueco de la siguiente */}}
+  if(c===el._c)continue;el._c=c;PILA[i+1]._som.style.opacity=Math.min(1,c*8,(1-c)*8).toFixed(3); /* la sombra solo existe mientras se mueve */
+  if(!c){el.style.transform='';el.style.visibility=el.style.opacity='';el.classList.remove('atras');continue}
+  el.classList.add('atras');
+  el.style.transform=`translate3d(0,${over.toFixed(1)}px,0)`;
+  el.style.visibility=c>=1?'hidden':'';el.style.opacity=c>=1?'0':'' /* tapada del todo: también sus hijos con visibility:visible (la bienvenida), que si no asoman por el hueco de la siguiente */}}
 /* también justo después de que GSAP mueva la página, en el mismo fotograma: si no, la sección de atrás va un fotograma tarde y tiembla */
 gsap.ticker.add(pila);
 
-/* ===== la entrada se reproduce sola: un gesto hacia abajo y el vídeo te lleva de la calle a la bienvenida ===== */
-function corta(){if(preTw){preTw.kill();preTw=null}if(auto){auto=0;v.pause()}}
-function entrar(){if(gliding||auto)return;if(ready||RM){glide(tmax(),RM?0:.6);return}
+/* ===== un gesto hacia abajo recorre la portada entera y te deja en la bienvenida ===== */
+function corta(){if(preTw){preTw.kill();preTw=null}}
+function entrar(){if(gliding)return;if(ready||RM){glide(tmax(),RM?0:.6);return}
  gliding=true;HTML.classList.remove('snap');HTML.classList.add('viaje');holdUntil=0;
- const c0=prog(),video=()=>{preTw=null;v.currentTime=vt();auto=1;autoT=performance.now();const p=v.play();if(p&&p.catch)p.catch(()=>{if(auto){auto=0;sinVideo()}})};
- /* lo que pasa antes del vídeo (el plato y sus ingredientes) va a su ritmo; luego, el vídeo a velocidad normal */
- if(c0<VR[0]-.002){const tw={y:scrollY};preTw=gsap.to(tw,{y:VR[0]*tmax(),duration:(VR[0]-c0)*3.4,ease:'power1.inOut',onUpdate:()=>scrollTo(0,tw.y),onComplete:video})}else video()}
-/* si el navegador no deja reproducir, el mismo recorrido moviendo la página */
-function sinVideo(){const tw={y:scrollY},k=(1-prog())/Math.max(.05,VR[1]-VR[0]);preTw=gsap.to(tw,{y:tmax(),duration:Math.max(.3,k*(dur-.05)),ease:'none',onUpdate:()=>scrollTo(0,tw.y),onComplete:llega})}
-function llega(){preTw=null;auto=0;v.pause();target=cur=1;scrollTo(0,tmax());gliding=false;HTML.classList.remove('viaje');holdUntil=performance.now()+1200;onScroll();arrive()}
+ const tw={y:scrollY};preTw=gsap.to(tw,{y:tmax(),duration:Math.max(.4,(1-prog())*(CF.dur||1.6)),ease:'power1.inOut',onUpdate:()=>scrollTo(0,tw.y),onComplete:llega})}
+function llega(){preTw=null;target=1;scrollTo(0,tmax());gliding=false;HTML.classList.remove('viaje');holdUntil=performance.now()+350;onScroll()}
 /* hacia arriba desde la bienvenida: vuelve a la calle */
-function salir(){if(gliding||auto||scrollY<4)return;glide(0,1.5)}
+function salir(){if(gliding||scrollY<4)return;glide(0,1.5)}
 
 /* ===== una sección por gesto, anclada arriba ===== */
 const SECS=['carta','cupones','visita','fin'];
@@ -611,7 +603,7 @@ function page(dir){const y=scrollY,S=stops(),to=dir>0?S.find(x=>x>y+4):[...S].re
 let wLock=false,wQ=0;
 function onWheelDy(dy,ev){if(ev)ev.preventDefault();
  clearTimeout(wQ);wQ=setTimeout(()=>{wLock=false;wAcc=0},260);
- if(wLock||gliding||auto)return;if(performance.now()<holdUntil){wAcc=0;return}
+ if(wLock||gliding)return;if(performance.now()<holdUntil){wAcc=0;return}
  /* en la entrada cada gesto es el recorrido entero: abajo, a la bienvenida; arriba, a la calle. Después, una sección por gesto */
  const entrada=scrollY<tmax()-4||(scrollY<=tmax()+4&&dy<0);wAcc+=dy;if(Math.abs(wAcc)<(entrada?12:30))return;
  const d=Math.sign(wAcc);wAcc=0;wLock=true;if(!entrada)page(d);else if(d>0)entrar();else salir()}
@@ -621,7 +613,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();return}const ae=d
  if(e.repeat&&/Arrow|Page| /.test(k)){e.preventDefault();return} /* dejar la tecla pulsada no salta secciones */
  if(k===' '&&ae!==document.body&&ae!==HTML)return; /* la barra sobre un botón o un enlace lo pulsa */
  const d=(k==='ArrowDown'||k==='PageDown'||(k===' '&&!e.shiftKey))?1:(k==='ArrowUp'||k==='PageUp'||(k===' '&&e.shiftKey))?-1:0;if(!d)return;e.preventDefault();
- if(scrollY<tmax()-4||(d<0&&scrollY<=tmax()+4)){if(!gliding&&!auto){if(d>0)entrar();else salir()}return}
+ if(scrollY<tmax()-4||(d<0&&scrollY<=tmax()+4)){if(!gliding){if(d>0)entrar();else salir()}return}
  if(!gliding)page(d)});
 /* dedo: un deslizamiento = una sección (la página no se queda a medias) */
 let ts=null;
@@ -630,7 +622,7 @@ addEventListener('touchmove',e=>{if(!ts||blocked())return;const t=e.touches[0],d
  if(dy>0&&scrollY<=0)return; /* arriba del todo, tirar hacia abajo es cosa del navegador */
  if(Math.abs(dy)>Math.abs(dx)&&e.cancelable)e.preventDefault()},{passive:false});
 addEventListener('touchend',e=>{if(!ts)return;const t=e.changedTouches[0],dx=t.clientX-ts.x,dy=t.clientY-ts.y;ts=null;
- if(blocked()||gliding||auto||Math.abs(dy)<40||Math.abs(dy)<Math.abs(dx)*1.2)return;
+ if(blocked()||gliding||Math.abs(dy)<40||Math.abs(dy)<Math.abs(dx)*1.2)return;
  if(scrollY<tmax()-4||(dy>0&&scrollY<=tmax()+4)){if(dy<0)entrar();else salir();return}
  page(dy<0?1:-1)},{passive:true});
 addEventListener('message',e=>{const m=e.data||{};if(m.ooox==='swipe'&&!blocked()&&!gliding)page(m.dir)});
@@ -671,10 +663,11 @@ if(!RM&&'IntersectionObserver'in window){
  const L=sel=>partir($(sel));
  const lineas=(tl,sel,at)=>{LN[sel]=false;return tl.fromTo(L(sel),{yPercent:108},{yPercent:0,duration:1,ease:'expo.out',stagger:.09},at||0)};
  /* con la pila, la sección ya llega amueblada: el texto está quieto y solo se mueven el titular (por líneas) y la pieza principal de cada sección */
+ const FM=MO==='plato'?'#fin .mark .o img':'#fin .mark'; /* en plato el disco se coloca respecto a la sección: si se mueve .mark, el disco se descoloca y tapa el texto */
  const E=MO!=='disco'?{
   cupones:{ln:'#cT',pre:['#mcw'],run(){lineas(gsap.timeline(),'#cT').fromTo('#mcw',{y:46,opacity:0},{y:0,opacity:1,duration:.9,ease:'expo.out'},.1)}},
   visita:{ln:'#vT',pre:['#visita .vpics img'],run(){lineas(gsap.timeline(),'#vT').fromTo('#visita .vpics img',{y:46,opacity:0},{y:0,opacity:1,duration:.9,ease:'expo.out',stagger:.08},.1)}},
-  fin:{pre:['#fin .mark'],run(){gsap.fromTo('#fin .mark',{y:40,opacity:0},{y:0,opacity:1,duration:.9,ease:'expo.out'})}}}:{
+  fin:{pre:[FM],run(){gsap.fromTo(FM,{y:40,opacity:0},{y:0,opacity:1,duration:.9,ease:'expo.out'})}}}:{
   cupones:{ln:'#cT',pre:['#mcw','#mcHint'],run(){lineas(gsap.timeline(),'#cT')
      .fromTo('#mcw',{y:70,rotation:-7,opacity:0},{y:0,rotation:0,opacity:1,duration:.9,ease:'expo.out'},.1)
      .fromTo('#mcHint',{opacity:0},{opacity:1,duration:.4},.7)}},
@@ -689,7 +682,7 @@ if(!RM&&'IntersectionObserver'in window){
 /* llegar con enlace (#carta, #cupones, #visita, #resena) */
 (function(){let h=location.hash.slice(1);if(!h)return;if(h==='cafes'||h==='comidas')h='carta';history.replaceState(null,'',location.pathname);
  if(h!=='resena'&&!document.getElementById(h)&&h!=='dentro')return;
- v.addEventListener('loadedmetadata',()=>{v.currentTime=v.duration-.05},{once:true});scrollTo(0,tmax());target=cur=1;arrive();
+ scrollTo(0,tmax());if(!DIR){target=cur=1;arrive()}
  if(h==='resena')setTimeout(()=>openPanel('resena'),500);else if(h!=='dentro')setTimeout(()=>{scrollTo(0,yOf(h));onScroll()},120)})();
 
 /* cuando la carta abre una hoja (carta entera, pedido, gracias), la cabecera se aparta */

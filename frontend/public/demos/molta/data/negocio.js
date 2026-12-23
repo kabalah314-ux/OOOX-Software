@@ -27,7 +27,7 @@ window.NEGOCIO={
  /* 0 domingo … 6 sábado. Cada día, sus tramos; un día cerrado es [] */
  horario:{1:[['8:00','17:00']],2:[['8:00','17:00']],3:[['8:00','17:00']],4:[['8:00','17:00']],5:[['8:00','17:00']],6:[['9:00','15:00']],0:[['9:00','15:00']]},
 
- /* diseño de la web: disco · plato · rotulo · pelicula · mitad (se comparan en modelos.html).
+ /* diseño de la web: disco · plato · rotulo · mitad (se comparan en modelos.html).
     Para probar otro sin cambiar nada, añade ?modelo=plato al final de la dirección. Los colores de abajo son los del modelo elegido. */
  diseno:{modelo:'disco',galeria:true},
  /* colores de molta: barro, crema y café (solo los que cambian respecto a css/base.css) */
