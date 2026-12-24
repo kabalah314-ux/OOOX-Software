@@ -264,4 +264,5 @@ html.mazo #visita[data-ap="3"] .vpics{display:none}
 #visita[data-ap] :is(#openLine,.hrs,.btn.pri){min-height:52px}
 @media (max-width:899px){.fnav a{padding-block:5px}}
 @media (max-width:899px) and (min-height:640px){.index .ix{padding-block:.22em}}
+@media (max-width:899px) and (max-height:600px){.hola{font-size:min(1.95rem,8vw);margin-bottom:.22em}.index .ix{font-size:1.65rem;padding-block:.12em}}   /* móvil bajo: que quepa la bienvenida aunque el nombre ocupe dos líneas */
 @media (min-width:900px) and (max-width:1199px){.in-carta .wm{display:none}}   /* tableta tumbada: con el menú y el pedido no cabe el nombre */
