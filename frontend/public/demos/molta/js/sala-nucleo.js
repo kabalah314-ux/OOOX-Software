@@ -27,7 +27,7 @@ const TIPOS=['info','pedido','encargo','reserva','recado','proveedor','queja'];
 /* de data/negocio.js, lo que la sala necesita saber */
 function cfgDe(N){const est={},C=N.carta||{};
  Object.entries(C.estaciones||{}).forEach(([e,secs])=>secs.forEach(s=>{est[s]=e}));
- const P={};(C.productos||[]).forEach(d=>{if(tiene(Object.prototype,d.id))return;P[d.id]={n:d.name,pr:d.price,o:d.price.length>1?(d.opts||C.opciones||['A','B']):null,est:d.est||est[d.sec]||'barra',sec:d.sec}});
+ const P={};(C.productos||[]).forEach(d=>{if(tiene(Object.prototype,d.id))return;const o=d.es||d;P[d.id]={n:o.name,pr:d.price,o:d.price.length>1?(o.opts||C.opciones||['A','B']):null,est:d.est||est[d.sec]||'barra',sec:d.sec}});
  const s=N.sala||{};return{mesas:s.mesas||8,aceptar:s.aceptar||'primera',P,R:resCfg(N)}}
 
 /* ============================================================

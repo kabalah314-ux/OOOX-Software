@@ -30,7 +30,7 @@ function de(N){N=N||{};const demo=N.demo===true,T=N.titular||{},wa=cifras(N.what
 /* el enlace que abre WhatsApp con el mensaje ya escrito */
 const whatsapp=(N,texto)=>'https://wa.me/'+cifras((N||{}).whatsapp)+(texto?'?text='+encodeURIComponent(texto):'');
 /* la línea del pie. La escriben la página y, para quien la lee sin JavaScript, la herramienta que la publica. Vacía en una muestra: lleva su propio aviso */
-const pie=N=>{const P=de(N);if(P.demo)return'';const nom=String(N.nombre||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
- return(P.legal?'<a href="legal.html">Aviso legal y privacidad</a>. ':'')+(N.demo?'Web de prueba de '+nom+', hecha por ':'Web de ')+'<a href="https://ooox.es">OOOX</a>.'};
+const pie=N=>{const P=de(N);if(P.demo)return'';const tr=(s,v)=>g.Idioma?g.Idioma.t(s,v):s.replace('{n}',(v||{}).n),nom=String(N.nombre||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ return(P.legal?'<a href="legal.html">'+tr('Aviso legal y privacidad')+'</a>. ':'')+(N.demo?tr('Web de prueba de {n}, hecha por',{n:nom}):tr('Web de'))+' <a href="https://ooox.es">OOOX</a>.'};
 g.Piezas={de,whatsapp,cifras,enlace,pie};
 })(typeof globalThis!=='undefined'?globalThis:this);

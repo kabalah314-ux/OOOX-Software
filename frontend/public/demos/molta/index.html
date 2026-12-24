@@ -9,10 +9,11 @@
 <!--ficha--><meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="molta, cafè d'especialitat"><meta property="og:title" content="molta, cafè d'especialitat: café tostado aquí y desayunos en Gràcia"><meta property="og:description" content="molta: café de especialidad tostado en el local y desayunos sin prisa en el Carrer de Verdi, Gràcia, Barcelona. Mira la carta, pide desde tu mesa y saca tu tarjeta de la casa."><!--/ficha-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/base.css?v=7a0f023b">
-<script src="data/negocio.js?v=8c3b3db2"></script>
-<script src="js/piezas.js?v=88de2a17"></script>
-<script src="js/local.js?v=44557920" data-portada></script>
+<link rel="stylesheet" href="css/base.css?v=15a7130d">
+<script src="data/negocio.js?v=604c87b6"></script>
+<script src="js/idiomas.js?v=31a6cc0c"></script>
+<script src="js/piezas.js?v=e23cc5da"></script>
+<script src="js/local.js?v=0f5ec3fa" data-portada></script>
 <style>
 html{background:var(--field);overflow-x:clip}
 body{overflow-x:clip}
@@ -321,6 +322,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
     <a href="#resena" data-go="resena" data-si="opinion">Reseña</a>
   </nav>
   <div class="tact">
+    <span id="idiomaH"></span>
     <button class="btn cartpill" id="cartPill" aria-label="Ver tu pedido"><span>Pedido</span><b id="cpN">0</b><span id="cpT"></span></button>
     <button class="navb" id="navOpen" aria-label="Abrir el menú de secciones" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></button>
   </div>
@@ -457,6 +459,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
     <a class="ix" href="#visita" data-go="visita"><span class="iw"><b>visita</b></span></a>
     <a class="ix" href="#resena" data-go="resena" data-si="opinion"><span class="iw"><b>reseña</b></span></a>
   </nav>
+  <div id="idiomaM"></div>
   <p id="navFacts">Carrer de Verdi, 52. Gràcia, Barcelona.</p>
 </div>
 
@@ -476,15 +479,15 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
 </div>
 
 <script src="js/gsap.min.js?v=28033e44"></script>
-<script src="js/horario.js?v=49fd0221"></script>
+<script src="js/horario.js?v=39241fcb"></script>
 <script src="js/mazo.js?v=edb4028b"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HTML=document.documentElement;
 /* ===== el local: todo sale de data/negocio.js ===== */
-const N=window.NEGOCIO,TX=N.textos,eur=LOCAL.eur,HOURS=N.horario,PL=N.carta.productos,DEST=N.destacados||[PL[0].id],MO=LOCAL.modelo,CF=LOCAL.cfg;
-LOCAL.pintar();document.title=N.titulo||N.nombre;{const m=document.querySelector('meta[name="description"]');if(m&&N.descripcion)m.content=N.descripcion}
+const N=window.NEGOCIO,TX=N.textos,eur=LOCAL.eur,HOURS=N.horario,PL=N.carta.productos,DEST=N.destacados||[PL[0].id],MO=LOCAL.modelo,CF=LOCAL.cfg,tr=LOCAL.t;
+LOCAL.pintar();$('#idiomaH').innerHTML=Idioma.selector();$('#idiomaM').innerHTML=Idioma.botones();document.title=N.titulo||N.nombre;{const m=document.querySelector('meta[name="description"]');if(m&&N.descripcion)m.content=N.descripcion}
 $('#ixCarta').textContent=TX.indice.carta.replace('{n}',PL.length);
 $$('#index .ix img').forEach((im,k)=>{if(DEST[k])im.src=LOCAL.plato(DEST[k])});$('#roller img').src=LOCAL.plato(DEST[0]);$('#mark .o img').src=LOCAL.plato(DEST[0],true);
 $('#mkA').textContent=N.marca.antes;$('#mkB').textContent=N.marca.despues;
@@ -501,13 +504,13 @@ function nombreCierre(alto){const m=$('#mark');if(!encaja(m)){m.style.fontSize='
  for(let k=0;k<3;k++){const falta=c.offsetHeight+parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)-f.clientHeight;if(falta<=0)return;const fs=parseFloat(getComputedStyle(m).fontSize),h=m.offsetHeight/fs;m.style.fontSize=Math.max(26,fs-falta/h-1).toFixed(1)+'px'}}
 addEventListener('load',fitMark);addEventListener('resize',fitMark);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitMark);
 const marca=()=>LOCAL.marca($('.wm'));marca();addEventListener('load',marca);addEventListener('resize',marca);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(marca);
-$('#track').setAttribute('aria-label','Entrada a '+N.nombre);$('#cartaF').title='La carta de '+N.nombre;$('#fin').setAttribute('aria-label',N.nombre);
+$('#track').setAttribute('aria-label',tr('Entrada a {n}',{n:N.nombre}));$('#cartaF').title=tr('La carta de {n}',{n:N.nombre});$('#fin').setAttribute('aria-label',N.nombre);
 $$('a.ig').forEach(a=>{if(N.instagram)a.href='https://www.instagram.com/'+N.instagram+'/';else a.hidden=true});if(N.instagram)$('#igF').textContent='@'+N.instagram;
 if(!LOCAL.tiene.demo)$('#demoP').innerHTML=Piezas.pie(N);else $('#aMod').hidden=!(N.diseno&&N.diseno.galeria);
 /* en las muestras con mesas, el cierre lleva a la prueba guiada del pedido en mesa */
 {const a=$('#aPrueba');if(a)a.hidden=!(N.plan&&N.plan!=='basico')}
 /* llamar y escribir: solo si el local ha dado su teléfono o su WhatsApp */
-{const T=LOCAL.tiene;if(T.tel){$('#aTel').href='tel:'+T.tel;$('#aTel').hidden=false}if(T.wa){$('#aWa').href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. ');$('#aWa').hidden=false}if(T.tel||T.wa)$('.vgrid').classList.add('llama')}
+{const T=LOCAL.tiene;if(T.tel){$('#aTel').href='tel:'+T.tel;$('#aTel').hidden=false}if(T.wa){$('#aWa').href=Piezas.whatsapp(N,tr('Hola, {n}. ',{n:N.nombre}));$('#aWa').hidden=false}if(T.tel||T.wa)$('.vgrid').classList.add('llama')}
 const DAYS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 /* si el alojamiento bloquea los archivos de fuente, se cargan las mismas incrustadas */
 if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css?v=a41cc76b';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
@@ -517,16 +520,16 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 function abierto(){const f=Horario.frases(N);$('#openLine').textContent=N.lugar.zona+'. '+f.larga;$('#ixOpen').textContent=f.corta||N.lugar.calle;$('#navFacts').textContent=N.lugar.calle+'. '+f.larga;tabla()}
 abierto();setInterval(abierto,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)abierto()});
 /* la tabla de la semana. Si hoy es festivo, su horario va en una fila aparte, arriba: la semana sigue siendo la de siempre */
-function tabla(){const h=Horario.ahora(),fx=Horario.festivo(N,h.fecha),n={d:fx?-1:h.dia},hm=r=>r.length?r.map(x=>x.join('\u00a0a\u00a0')).join(' y '):'Cerrado',T=$('#hrs tbody');   // los role: al colocarla en filas sueltas, Safari deja de leerla como tabla
+function tabla(){const h=Horario.ahora(),fx=Horario.festivo(N,h.fecha),n={d:fx?-1:h.dia},hm=r=>r.length?r.map(x=>tr('{a} a {b}',{a:x[0],b:x[1]}).replace(/ /g,'\u00a0')).join(' '+tr('y')+' '):tr('Cerrado'),T=$('#hrs tbody');   // los role: al colocarla en filas sueltas, Safari deja de leerla como tabla
  if(!Object.values(HOURS||{}).some(r=>r&&r.length)){T.innerHTML='';return}
  /* días seguidos con el mismo horario van en una sola fila */
  const G=[];[1,2,3,4,5,6,0].forEach(d=>{const r=HOURS[d]||[],k=hm(r),g=G[G.length-1];if(g&&g.k===k)g.d.push(d);else G.push({k,d:[d]})});
- const html=(fx?`<tr role="row" class="today"><th role="rowheader" scope="row">Hoy</th><td role="cell">${hm(fx)}</td></tr>`:'')+G.map(g=>{const t=g.d.includes(n.d),a=DAYS[g.d[0]],b=DAYS[g.d[g.d.length-1]].toLowerCase();return`<tr role="row" class="${t?'today':''}"><th role="rowheader" scope="row">${g.d.length>1?a+' a '+b:a}${t?' (hoy)':''}</th><td role="cell">${g.k}</td></tr>`}).join('');if(T._h!==html){T._h=html;T.innerHTML=html}}
+ const html=(fx?`<tr role="row" class="today"><th role="rowheader" scope="row">${tr('Hoy')}</th><td role="cell">${hm(fx)}</td></tr>`:'')+G.map(g=>{const t=g.d.includes(n.d),a=tr(DAYS[g.d[0]]),b=tr(DAYS[g.d[g.d.length-1]].toLowerCase());return`<tr role="row" class="${t?'today':''}"><th role="rowheader" scope="row">${g.d.length>1?tr('{a} a {b}',{a,b}):a}${t?' '+tr('(hoy)'):''}</th><td role="cell">${g.k}</td></tr>`}).join('');if(T._h!==html){T._h=html;T.innerHTML=html}}
 
 /* ===== entrada: una imagen del local. En disco es toda la portada; en los demás se llega a ella con el primer gesto ===== */
 const v=$('#v'),intro=$('#intro'),roller=$('#roller'),index=$('#index'),scrimB=$('#scrimB');let cur=0,ready=false;const DIR=!!CF.directa;
 if(DIR){HTML.classList.add('directa');$('#stage').appendChild(intro)}
-$('#hola').innerHTML=LOCAL.esc(TX.entrada.bienvenida||('bienvenido a '+N.nombre+'.')).replace(/\n/g,'<br>');
+$('#hola').innerHTML=LOCAL.esc(TX.entrada.bienvenida||tr('bienvenido a {n}.',{n:N.nombre})).replace(/\n/g,'<br>');
 /* horizontal en pantallas anchas, vertical en móvil */
 const wide=matchMedia('(min-aspect-ratio:1/1)');let ori='';
 if(MO==='plato')v.fetchPriority='low';   // en plato lo primero que se ve es el plato; la foto del local sale después
@@ -546,8 +549,8 @@ if(MO!=='disco')(function(){const st=$('#stage'),sc=st.querySelector('.scrim');
  const foto=(sec,cual,alt)=>{const fija=/^[vh]-/.test(cual),o=fija?cual[0]:'h',k=fija?cual.slice(2):cual,p=document.createElement('picture');p.className='sfoto';
   p.innerHTML=(fija?'':'<source media="(max-width:699px),(max-aspect-ratio:1/1)" srcset="assets/entrada-v-'+k+'.jpg">')+'<img src="assets/entrada-'+o+'-'+k+'.jpg" alt="'+LOCAL.esc(alt)+'" width="'+(o==='v'?1080:1920)+'" height="'+(o==='v'?1920:1080)+'" loading="lazy" decoding="async">';
   const s=$(sec);s.insertBefore(p,s.firstChild)},FO=CF.fotos||{};
- if(FO.visita)foto('#visita',FO.visita,(/poster/.test(FO.visita)?'La fachada de ':'El interior de ')+N.nombre);
- if(FO.cierre)foto('#fin',FO.cierre,'El interior de '+N.nombre);
+ if(FO.visita)foto('#visita',FO.visita,tr(/poster/.test(FO.visita)?'La fachada de {n}':'El interior de {n}',{n:N.nombre}));
+ if(FO.cierre)foto('#fin',FO.cierre,tr('El interior de {n}',{n:N.nombre}));
  if(FO.tarjeta&&$('#cupones')&&N.fotos&&N.fotos[0]){const im=document.createElement('img');im.className='cfoto';im.src=N.fotos[0].src;im.alt=N.fotos[0].alt||'';im.width=480;im.height=640;im.loading='lazy';$('#cupones .cgrid').appendChild(im)}
  /* plato: el plato de la casa, enorme; luego lo que lleva; luego el local */
  if(MO==='plato'){
@@ -706,17 +709,19 @@ addEventListener('message',e=>{const m=e.data||{};if(m.ooox==='overlay')document
 addEventListener('message',e=>{const m=e.data||{};if(m.ooox!=='cart')return;$('#cpN').textContent=m.n;$('#cpT').textContent=m.n?m.total:'';document.body.classList.toggle('hascart',m.n>0);marca();if(m.bump){const c=$('#cartPill');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}});
 $('#cartPill').onclick=()=>{closeAll();M.ir(1,{luego:()=>aCarta({ooox:'openCart'})})};
 
+/* al cambiar de idioma se vuelve a la misma sección */
+Idioma.seccion=()=>{const k=M?M.estado().panel:0;return k?SEC[k]:''};
 /* ===== reseña ===== */
 let stars=0;const STAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
-if($('#starsel'))$('#starsel').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" aria-label="${i} ${i>1?'estrellas':'estrella'}" aria-pressed="false">${STAR}</button>`).join('');
+if($('#starsel'))$('#starsel').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" aria-label="${i} ${tr(i>1?'estrellas':'estrella')}" aria-pressed="false">${STAR}</button>`).join('');
 $$('#starsel button').forEach(b=>b.onclick=()=>{stars=+b.dataset.s;$$('#starsel button').forEach(x=>{const on=+x.dataset.s<=stars;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
 /* el mensaje privado sale por el WhatsApp del local, con la nota si la ha puesto. En una muestra sin WhatsApp se explica, no se finge */
-if($('#sendPriv'))$('#sendPriv').onclick=()=>{const t=$('#priv').value.trim();if(!t){toast('Escribe algo y se lo pasamos al equipo.');$('#priv').focus();return}
- if(!LOCAL.tiene.wa){closeAll();toast('En la web de verdad, esto llega al WhatsApp del local.');return}
- const a=document.createElement('a');a.href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. Os escribo sobre mi visita'+(stars?' (nota: '+stars+' de 5)':'')+':\n'+t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();$('#priv').value='';closeAll();toast('Dale a enviar en WhatsApp y le llega al equipo.')};
+if($('#sendPriv'))$('#sendPriv').onclick=()=>{const t=$('#priv').value.trim();if(!t){toast(tr('Escribe algo y se lo pasamos al equipo.'));$('#priv').focus();return}
+ if(!LOCAL.tiene.wa){closeAll();toast(tr('En la web de verdad, esto llega al WhatsApp del local.'));return}
+ const a=document.createElement('a');a.href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. Os escribo sobre mi visita'+(stars?' (nota: '+stars+' de 5)':'')+':\n'+t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();$('#priv').value='';closeAll();toast(tr('Dale a enviar en WhatsApp y le llega al equipo.'))};
 
 /* ===== la tarjeta de la casa (js/tarjeta.js): solo en los locales que la tienen ===== */
-if(LOCAL.tiene.tarjeta){const s=document.createElement('script');s.src='js/tarjeta.js?v=5a09c0e9';document.body.appendChild(s)}
+if(LOCAL.tiene.tarjeta){const s=document.createElement('script');s.src='js/tarjeta.js?v=d2bfce3d';document.body.appendChild(s)}
 </script>
 </body>
 </html>

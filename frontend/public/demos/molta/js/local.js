@@ -1,6 +1,6 @@
 /* Lo común a todas las páginas del local: elige el modelo de diseño y aplica los colores y los textos de data/negocio.js. */
 (function(){
- const N=window.NEGOCIO||{},R=document.documentElement;
+ const N=window.NEGOCIO||{},R=document.documentElement,ID=window.Idioma||{t:(s,v)=>s.replace(/\{(\w+)\}/g,(m,k)=>v&&v[k]!=null?v[k]:m),actual:()=>'es',pagina(){}};   // sin js/idiomas.js (el panel del local), todo en castellano
  /* Modelos de diseño: el mismo motor (carta, pedido, mesa, tarjeta) con distinta puesta en escena.
     carta: cómo cambia el plato · fases: tramos del recorrido de la portada, de 0 a 1 · dur: segundos que dura ese recorrido
     foto: la imagen del local en la portada (poster = la fachada, fin = el interior) · directa: la portada es una sola pantalla y el primer gesto lleva a la carta
@@ -37,18 +37,20 @@
  /* Cloudflare Pages y Vercel quitan el «.html» con una redirección: pidiendo ya la dirección limpia, la carta llega antes */
  const EN_LINEA=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname),PAG=/^(index|carta|sala|prueba|modelos|asistente|legal)\.html/;
  const limpia=u=>EN_LINEA?u.replace(/^index\.html/,'./').replace(PAG,'$1'):u;
- const con=u=>limpia(conModelo(u)),conModelo=u=>{if(M===propio||/[?&]modelo=/.test(u))return u;const k=u.indexOf('#'),a=k<0?u:u.slice(0,k),h=k<0?'':u.slice(k);return a+(a.includes('?')?'&':'?')+'modelo='+M+h};
+ const conIdioma=u=>{if(!ID.hay||ID.hay(N).length<2||/[?&]lang=/.test(u))return u;const k=u.indexOf('#'),a=k<0?u:u.slice(0,k),h=k<0?'':u.slice(k);return a+(a.includes('?')?'&':'?')+'lang='+ID.actual()+h};
+ const con=u=>limpia(conIdioma(conModelo(u))),conModelo=u=>{if(M===propio||/[?&]modelo=/.test(u))return u;const k=u.indexOf('#'),a=k<0?u:u.slice(0,k),h=k<0?'':u.slice(k);return a+(a.includes('?')?'&':'?')+'modelo='+M+h};
  window.LOCAL={
-  N,esc,get,con,MODELOS,tiene,
+  N,esc,get,con,MODELOS,tiene,t:ID.t,idioma:ID.actual(),
   modelo:M,propio,cfg:MODELOS[M],
   /* la hoja del modelo va después de los estilos de la página, para que mande ella. Escrita al vuelo, el navegador la espera
      antes de seguir; si el alojamiento no deja escribirla así, se cuelga a mano y la página se vuelve a medir cuando llega */
-  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=cbccc6e3',hay=()=>document.querySelector('link[href="'+h+'"]');
+  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=ab67a72b',hay=()=>document.querySelector('link[href="'+h+'"]');
    try{if(document.readyState==='loading')document.write('<link rel="stylesheet" href="'+h+'">')}catch(e){}
    if(!hay()){const l=document.createElement('link');l.rel='stylesheet';l.href=h;l.onload=()=>dispatchEvent(new Event('resize'));document.head.appendChild(l)}},
   /* lo que la web escribe encima de la tarjeta, según el color de su fondo: letra clara sobre oscuro y al revés */
   tintas(h){const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)),clara=.2126*v[0]+.7152*v[1]+.0722*v[2]>.3,t=clara?'#1d1512':'#fff6ee',s=clara?'#3a2c25':'#efe6dd';return{tinta:t,suave:s,codigo:'#1d1512',historial:s,regalo:t,regalo_tinta:clara?'#fff6ee':h}},
-  eur:n=>n.toFixed(2).replace('.',',')+' €',
+  /* eur: como lo lee el cliente; eurEs: como lo lee el local, en el mensaje del pedido */
+  eur:n=>ID.actual()==='en'?'€'+n.toFixed(2):LOCAL.eurEs(n),eurEs:n=>n.toFixed(2).replace('.',',')+' €',
   /* la marca de la cabecera, siempre en una línea aunque el nombre sea largo: primero cede el apellido, luego encoge y, si ni así cabe, termina en puntos.
      Si el local tiene un nombre corto de uso (corto:'la montañesa' en negocio.js), se usa ese */
   marca(w){if(!w)return;const n=w.querySelector('[data-t="nombre"]'),s=w.querySelector('small');if(!n)return;if(N.corto&&n.textContent!==N.corto)n.textContent=N.corto;
@@ -57,13 +59,13 @@
    let fs=parseFloat(getComputedStyle(w).fontSize),k=0;while(no()&&k++<9){fs*=.95;w.style.fontSize=fs.toFixed(1)+'px'}if(oculta)w.style.display=d0},
   plato:(id,grande)=>'assets/carta/'+(grande?'disc-':'d-')+id+'.webp',
   /* rellena lo marcado con data-t (texto), data-href (enlace) y data-src (imagen) */
-  pintar(raiz){const r=raiz||document;
+  pintar(raiz){const r=raiz||document;ID.pagina(r===document?document.body:r);
    r.querySelectorAll('[data-si]').forEach(e=>{if(!tiene[e.dataset.si])e.remove()});
    r.querySelectorAll('[data-t]').forEach(e=>{const v=get(e.dataset.t);if(v==null)return;const h=esc(v).replace(/\n/g,' <br>');if(e.innerHTML!==h)e.innerHTML=h});
    r.querySelectorAll('[data-href]').forEach(e=>{const v=get(e.dataset.href);if(v)e.setAttribute('href',v)});
    r.querySelectorAll('[data-src]').forEach(e=>{const v=get(e.dataset.src);if(v&&e.getAttribute('src')!==v)e.setAttribute('src',v)});
    r.querySelectorAll('[data-alt]').forEach(e=>{const v=get(e.dataset.alt);if(v!=null)e.setAttribute('alt',v)});
-   if(M!==propio||EN_LINEA)r.querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(PAG.test(h))a.setAttribute('href',con(h))});
+   if(M!==propio||EN_LINEA||ID.actual()!=='es')r.querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(PAG.test(h))a.setAttribute('href',con(h))});
    if(M!=='disco'&&r===document){const m=document.querySelector('meta[name="theme-color"]'),c=css('--tema');if(m&&c)m.content=c}}
  };
 })();

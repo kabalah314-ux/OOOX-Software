@@ -65,11 +65,15 @@ function revisar(texto,{precios,horasOk}){const t=String(texto||'').trim();const
  return problemas}
 const RESPUESTA_SEGURA='Perdona, no lo he entendido bien. ¿Me dices qué día, a qué hora y cuántas personas sois?';
 
+/* un grupo que no cabe pasa a una persona siempre: lo decide el código, no la IA. Se cuenta como lo diría alguien: «somos 12», «para 15 personas», «we are 14» */
+function grupo(t,max){const s=' '+String(t).toLowerCase()+' ',n=[/\s(?:somos|seremos|seríamos|som|serem|we are|we're|we’re)\s+(?:unos |unas |uns |unes |about )?(\d{1,3})(?=[\s,.;:!?])/,/\s(\d{1,3})\s+(?:personas|persones|people|comensales|comensals|guests)(?=[\s,.;:!?])/].map(r=>+(r.exec(s)||[])[1]||0);return Math.max(...n)>max}
 /* ---------- el bucle ---------- */
 async function turno(conv,texto,op){const pasos=[],paso=p=>{pasos.push(p);op.onPaso&&op.onPaso(p)};
  const limpio=String(texto||'').slice(0,MAX_MSG).trim();if(!limpio)return{texto:'',pasos,fin:false};
  if(conv.filter(m=>m.role==='user').length>=MAX_TURNOS)return{texto:'Hemos hablado mucho 🙂. Reinicia la demo para empezar otra conversación.',pasos,fin:true};
  conv.push({role:'user',content:limpio});
+ const max=((op.motor||{}).cfg||{}).R&&op.motor.cfg.R.max,pasa=motivo=>{const t=PLANTILLA.pasar();conv.push({role:'assistant',content:t});return{texto:t,pasos,fin:false,pasa:motivo}};
+ if(max&&grupo(limpio,max)){paso({tipo:'herramienta',name:'pasar_a_persona',args:{motivo:'grupo grande'}});return pasa('grupo grande')}
  let negada=null; /* hora que el cliente pidió y no estaba libre en este turno */
  for(let v=0;v<MAX_VUELTAS;v++){
   paso({tipo:'pensando'});
@@ -90,7 +94,8 @@ async function turno(conv,texto,op){const pasos=[],paso=p=>{pasos.push(p);op.onP
     conv.push({role:'tool',name:h.name,tool_call_id:ids[i],content:JSON.stringify(res).slice(0,1500)});
     /* las acciones que cambian algo terminan el turno con su plantilla */
     if(res.ok&&res.reserva){const t=PLANTILLA[h.name==='reservar'?'reservar':h.name==='cambiar'?'cambiar':'anular'](res.reserva);conv.push({role:'assistant',content:t});return{texto:t,pasos,fin:false,reserva:res.reserva,accion:h.name}}
-    if(h.name==='pasar_a_persona'){const t=PLANTILLA.pasar();conv.push({role:'assistant',content:t});return{texto:t,pasos,fin:false,pasa:args.motivo||''}}
+    if(h.name==='pasar_a_persona')return pasa(args.motivo||'');
+    if(res.error==='grupo')return pasa('grupo grande');
    }
    continue}
   let t=String(r.texto||'').trim();const prob=revisar(t,op.guardas||guardas(op.motor));

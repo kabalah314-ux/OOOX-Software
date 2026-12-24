@@ -39,14 +39,16 @@ const manda = (o, ms = 60000) => conTope(new Promise(s => { hecho = s; ordenes.m
 let ARRIBA = 0;   // lo que ocupan la hora y la barra de Safari por encima de la página: se mide con un toque
 const foto = n => { try { execFileSync('xcrun', ['simctl', 'io', APARATO, 'screenshot', '--type=jpeg', path.join(SALIDA, n + '.jpg')], { stdio: 'ignore' }) } catch (e) { } };
 const dedo = (x0, y0, x1, y1, ms = 160) => manda({ t: 'arrastra', x0, y0: y0 + ARRIBA, x1, y1: y1 + ARRIBA, v: Math.round(Math.hypot(x1 - x0, y1 - y0) / ms * 1000) });
-/* dónde está algo en la pantalla: [x, y, alto visible, su borde de abajo]. Un selector, o [1, selector] para lo que está dentro de la carta */
-const donde = s => js("(m,q)=>{const C=document.querySelector('#cartaF'),e=(m?C.contentDocument:document).querySelector(q),r=e.getBoundingClientRect(),f=m?C.getBoundingClientRect():{left:0,top:0},V=visualViewport;return[f.left+r.left+r.width/2-V.offsetLeft,f.top+r.top+r.height/2-V.offsetTop,V.height,f.top+r.bottom-V.offsetTop]}", ...(Array.isArray(s) ? s : [0, s]));
+/* dónde está algo en la pantalla: [x, y, alto visible, su borde de abajo]. En iOS 26, con el teclado, Safari cuenta lo que ha subido la página dos veces.
+   Un selector, o [1, selector] para lo que está dentro de la carta */
+const donde = s => js("(m,q)=>{const C=document.querySelector('#cartaF'),e=(m?C.contentDocument:document).querySelector(q),r=e.getBoundingClientRect(),f=m?C.getBoundingClientRect():{left:0,top:0},V=visualViewport,s=scrollY&&Math.abs(V.offsetTop-scrollY)<3?0:V.offsetTop;return[f.left+r.left+r.width/2-V.offsetLeft,f.top+r.top+r.height/2-s,V.height,f.top+r.bottom-s]}", ...(Array.isArray(s) ? s : [0, s]));
 const toque = async s => {
   let b; for (let i = 0; i < 12; i++) { b = await donde(s); if (b[1] > 0 && b[1] < b[2]) break; await espera(400) }   // al cerrarse el teclado, la pantalla tarda un poco en volver
   if (b[1] < 0 || b[1] > b[2]) throw new Error(s + ' no está a la vista (y ' + Math.round(b[1]) + ' de ' + Math.round(b[2]) + ')'); await manda({ t: 'toca', x0: b[0], y0: b[1] + ARRIBA });
 };
+const suelta = () => js("()=>{const a=document.activeElement;if(a&&a.tagName==='IFRAME')a.contentDocument.activeElement.blur();a.blur()}");
 /* escribe con el teclado de la pantalla y comprueba que el campo se ve mientras tanto */
-const escribe = async (s, texto, n) => { const h = await manda({ t: 'escribe', texto }); if (h.mal) { foto(n); throw new Error(h.mal) } foto(n); const b = await donde(s); if (b[1] < 0 || b[3] > b[2] + 1) throw new Error('el teclado tapa ' + s + ': acaba en ' + Math.round(b[3]) + ' y solo se ven ' + Math.round(b[2])) };
+const escribe = async (s, texto, n) => { const h = await manda({ t: 'escribe', texto }); if (h.mal) { foto(n); throw new Error(h.mal) } foto(n); const b = await donde(s); if (b[1] < 0 || b[3] > b[2] + 1) await suelta(), await espera(900); if (b[1] < 0 || b[3] > b[2] + 1) throw new Error('el teclado tapa ' + s + ': acaba en ' + Math.round(b[3]) + ' y solo se ven ' + Math.round(b[2])) };
 const est = () => js("async()=>{let e;for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,50));e=M.estado();if(e.modo==='quieto')return[e.panel,e.fase]}return['atascada en '+e.modo+' '+e.pos.toFixed(2),0]}");
 const lista = () => js("async()=>{for(let i=0;i<200;i++){if(typeof M!=='undefined'&&M&&document.querySelector('#carta.lista'))return 1;await new Promise(r=>setTimeout(r,100))}throw new Error('la página no arranca')}");
 const ve = async u => { await js("u=>{setTimeout(()=>location.href=u,60);return 1}", u); await espera(1500); await lista(); await espera(1500) };
@@ -67,10 +69,10 @@ try {
 } catch (e) { console.log('no se puede empezar: ' + e.message + '\n' + regX.slice(-3000)); foto('sin-empezar'); acaba(2) }
 
 for (const m of ar('modelo') ? [ar('modelo')] : ['disco', 'plato', 'rotulo', 'mitad']) {
-  await ve(WEB + '?modelo=' + m);
+  await ve(WEB + '?lang=es&modelo=' + m); if (bien + mal.length === 0) { await manda({ t: 'arrastra', x0: 200, y0: 560, x1: 200, y1: 300, v: 900 }); await espera(2500); await js("()=>{M.ir(0,{sinAnimar:true})}"); await espera(400) }   // el consejo que Safari enseña la primera vez se come el primer gesto
   const { w, h, dir, agente } = await js("()=>{window.__e=[];addEventListener('error',e=>__e.push(e.message));return{w:innerWidth,h:innerHeight,dir:!!LOCAL.cfg.directa,agente:navigator.userAgent}}"), n = m + ' · ', x = w / 2, sube = ms => dedo(x, h * .72, x, h * .28, ms), baja = ms => dedo(x, h * .3, x, h * .74, ms); if (bien + mal.length === 0) console.log('  pantalla útil ' + w + '×' + h + ' · ' + agente);
   foto(m + '-1-portada');
-  await C(n + 'con el dedo, de arriba abajo y vuelta', async () => { const v = []; if (!dir) { await sube(); await est(); await espera(300); foto(m + '-2-bienvenida') } for (let k = 1; k <= 4; k++) { await sube(); v.push((await est())[0]); await espera(700); foto(m + '-' + (k + 2)) } for (let k = 0; k < 4; k++) { await baja(); v.push((await est())[0]); await espera(250) } return igual(v, [1, 2, 3, 4, 3, 2, 1, 0]) });
+  await C(n + 'con el dedo, de arriba abajo y vuelta', async () => { const v = []; let uno = ''; if (!dir) { await sube(); uno = (await est()).join(' fase '); await espera(300); foto(m + '-2-bienvenida') } for (let k = 1; k <= 4; k++) { await sube(); v.push((await est())[0]); await espera(700); foto(m + '-' + (k + 2)) } for (let k = 0; k < 4; k++) { await baja(); v.push((await est())[0]); await espera(250) } const r = igual(v, [1, 2, 3, 4, 3, 2, 1, 0]); return r === true || (uno && 'tras el primer gesto, panel ' + uno + '; después, ') + r });
   await C(n + 'despacio y corto vuelve a su sitio', async () => { await va(2, 400); await dedo(x, h * .55, x, h * .49, 700); return igual((await est())[0], 2) });
   await C(n + 'tres tirones cortos y rápidos, uno por sección', async () => { await va(1, 400); for (let k = 0; k < 3; k++) await dedo(x, h * .6, x, h * .42, 70); return igual((await est())[0], 4) });
   await C(n + 'de lado sobre la carta cambia de plato y no de sección', async () => { await va(1, 1500); const d = () => js("()=>document.querySelector('#cartaF').contentDocument.querySelector('#dName').textContent"), a = await d(); await dedo(w * .8, h * .3, w * .2, h * .3, 180); await espera(1500); const b = await d(); return a !== b && (await est())[0] === 1 || a + ' → ' + b });

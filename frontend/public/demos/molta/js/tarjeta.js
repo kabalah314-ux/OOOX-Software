@@ -63,11 +63,11 @@ const KEY=N.slug+'_club_v1',TJ=N.tarjeta,F=TJ.frases,MED=TJ.medio||3,PRE=String(
 {const V={tinta:'--card-ink',suave:'--card-soft',codigo:'--card-code',historial:'--card-hist',regalo:'--card-gift',regalo_tinta:'--card-gift-ink'},c={...(TJ.fondo?LOCAL.tintas(TJ.fondo):{}),...(TJ.colores||{})};for(const k in V)if(c[k])$('#mcw').style.setProperty(V[k],c[k])}
 const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||{users:{},cur:null}}catch(e){return{users:{},cur:null}}},set(x){try{localStorage.setItem(KEY,JSON.stringify(x))}catch(e){}}};
 let user=null;
-const memberCard=card3d($('#mcw'),$('#mcard'),()=>{const b=memberCard.flip();$('#mcHint').textContent=b?'Toca otra vez para volver a la cara de delante.':'Toca la tarjeta para darle la vuelta.'});
+const memberCard=card3d($('#mcw'),$('#mcard'),()=>{const b=memberCard.flip();$('#mcHint').textContent=tr(b?'Toca otra vez para volver a la cara de delante.':'Toca la tarjeta para darle la vuelta.')});
 const SX=[10.4,26.1,42,57.9,73.6,89.8];
 const DEMO=(TJ.demo||PL.slice(0,6).map(d=>d.id)).map(id=>PL.find(d=>d.id===id)).filter(Boolean).map(d=>[d.id,d.name,d.price[0]]);
-{const li=$$('#rewards li');li[0].dataset.at=MED;li[0].querySelector('span').innerHTML='<b>'+MED+' sellos</b>'+LOCAL.esc(F.lista_medio);li[1].querySelector('span').innerHTML='<b>6 sellos</b>'+LOCAL.esc(F.lista_final)}
-const Falta=n=>falta(n).replace(/^t/,'T');
+{const li=$$('#rewards li');li[0].dataset.at=MED;li[0].querySelector('span').innerHTML='<b>'+tr('{n} sellos',{n:MED})+'</b>'+LOCAL.esc(F.lista_medio);li[1].querySelector('span').innerHTML='<b>'+tr('{n} sellos',{n:6})+'</b>'+LOCAL.esc(F.lista_final)}
+const Falta=n=>falta(n).replace(/^./,x=>x.toUpperCase());
 const IGIFT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1.5"/><path d="M12 9v11.5M3.5 13h17M12 9C10 4.6 5.8 5 6.3 7.4 6.7 9 12 9 12 9zM12 9c2-4.4 6.2-4 5.7-1.6C17.3 9 12 9 12 9z"/></svg>';
 const stampsOf=u=>u?u.uses.filter(x=>x.id).slice(-u.count):[];
 function drawStamps(){const n=user?user.count:0,ids=stampsOf(user);
@@ -77,40 +77,40 @@ function stampAnim(){const el=$('#mStamps').lastElementChild;if(!el||RM)return;
  setTimeout(()=>{const r=document.createElement('div');r.className='m-rip';r.style.left=el.style.left;$('#mStamps').appendChild(r);
   gsap.fromTo(r,{scale:1,opacity:.9},{scale:1.9,opacity:0,duration:.7,ease:'power2.out',onComplete:()=>r.remove()});
   gsap.fromTo('#mcw',{y:0},{y:4,duration:.08,yoyo:true,repeat:1})},900)}
-const falta=n=>n===1?'te falta 1':'te faltan '+n;
+const falta=n=>n===1?tr('te falta 1'):tr('te faltan {n}',{n});
 function render(){const u=user,c=u?u.count:0,sec=$('#cupones');document.body.classList.toggle('club-on',!!u);
- $('#mName').textContent=u?(u.name||'Socio'):($('#nm').value.trim()||'Tu nombre');$('#mNum').textContent=u?'Socio n.º '+u.num:'Socio n.º ····';
- $('#mLeft').textContent=!u?'Únete y llévate el primer sello':c>=6?F.final_listo:c>=MED?F.medio_ganado+' '+Falta(6-c)+' '+F.falta_final:Falta(MED-c)+' '+F.falta_medio;
+ $('#mName').textContent=u?(u.name||tr('Socio')):($('#nm').value.trim()||tr('Tu nombre'));$('#mNum').textContent=tr('Socio n.º {n}',{n:u?u.num:'····'});
+ $('#mLeft').textContent=!u?tr('Únete y llévate el primer sello'):c>=6?F.final_listo:c>=MED?F.medio_ganado+' '+Falta(6-c)+' '+F.falta_final:Falta(MED-c)+' '+F.falta_medio;
  drawStamps();$('#mCode').textContent=u?u.code:PRE+'-····';drawQr(u?u.code:PRE);
- $('#mHist').innerHTML=u&&u.uses.length?'<b>Lo último</b>'+u.uses.slice(-3).reverse().map(x=>`<span>${x.date} ${x.item}</span>`).join(''):'<span>Aquí verás lo último que te has tomado.</span>';
- $('#cT').innerHTML=u?'hola, '+(u.name||'socio').split(' ')[0].replace(/[<>&]/g,'')+'.':LOCAL.esc(TX.tarjeta.titulo).replace(/\n/g,' <br>');{const ls=partir($('#cT'));if(LN['#cT']&&window.gsap)gsap.set(ls,{yPercent:108})}
- $('#cLead').textContent=!u?TX.tarjeta.lead:c>=6?F.final_completo:c>=MED?`Llevas ${c} de 6 sellos. ${F.medio_tuyo} y ${falta(6-c)} ${F.falta_final_largo}.`:`Llevas ${c} de 6 sellos: ${falta(MED-c)} ${F.falta_medio_largo}.`;
+ $('#mHist').innerHTML=u&&u.uses.length?'<b>'+tr('Lo último')+'</b>'+u.uses.slice(-3).reverse().map(x=>`<span>${x.date} ${x.item}</span>`).join(''):'<span>'+tr('Aquí verás lo último que te has tomado.')+'</span>';
+ $('#cT').innerHTML=u?tr('hola, {n}.',{n:(u.name||tr('socio')).split(' ')[0].replace(/[<>&]/g,'')}):LOCAL.esc(TX.tarjeta.titulo).replace(/\n/g,' <br>');{const ls=partir($('#cT'));if(LN['#cT']&&window.gsap)gsap.set(ls,{yPercent:108})}
+ $('#cLead').textContent=!u?TX.tarjeta.lead:c>=6?F.final_completo:c>=MED?tr('Llevas {c} de 6 sellos. {m} y {f} {q}.',{c,m:F.medio_tuyo,f:falta(6-c),q:F.falta_final_largo}):tr('Llevas {c} de 6 sellos: {f} {q}.',{c,f:falta(MED-c),q:F.falta_medio_largo});
  $$('#rewards li').forEach(li=>li.classList.toggle('got',c>=+li.dataset.at));
  $('#cJoin').hidden=!!u||sec.classList.contains('joining');$('#jform').hidden=!!u||!sec.classList.contains('joining');$('#mon').hidden=!u;
  const h=$('#hist'),us=u?u.uses.slice(-3).reverse():[];h.hidden=!us.length;
- h.innerHTML=us.length?'<h3>Lo último que te has tomado</h3><ul>'+us.map(x=>`<li><img src="${LOCAL.plato(x.id||DEMO[0][0])}" alt="" width="36" height="36"><span>${x.item}</span><time>${x.date}</time></li>`).join('')+'</ul>':''}
+ h.innerHTML=us.length?'<h3>'+tr('Lo último que te has tomado')+'</h3><ul>'+us.map(x=>`<li><img src="${LOCAL.plato(x.id||DEMO[0][0])}" alt="" width="36" height="36"><span>${x.item}</span><time>${x.date}</time></li>`).join('')+'</ul>':''}
 function save(){if(!user)return;const s=store.get();s.users[user.tel]=user;s.cur=user.tel;store.set(s)}
 function useNow(item,id){if(!user)return;const d=new Date(),date=d.getDate()+'/'+(d.getMonth()+1);
  if(user.count>=6){user.count=0;user.rewards=(user.rewards||0)+1;user.uses.push({date,item:F.canje});save();render();toast(F.canje_aviso);return}
- user.count++;user.uses.push({date,item,id});save();memberCard.flip(false);$('#mcHint').textContent='Toca la tarjeta para darle la vuelta.';render();stampAnim();
- toast(user.count>=6?F.aviso_final:user.count===MED?F.aviso_medio:'Sello nuevo en tu tarjeta. '+Falta(user.count<MED?MED-user.count:6-user.count)+' '+(user.count<MED?F.falta_medio_corto:F.falta_final_largo)+'.')}
+ user.count++;user.uses.push({date,item,id});save();memberCard.flip(false);$('#mcHint').textContent=tr('Toca la tarjeta para darle la vuelta.');render();stampAnim();
+ toast(user.count>=6?F.aviso_final:user.count===MED?F.aviso_medio:tr('Sello nuevo en tu tarjeta. {f} {q}.',{f:Falta(user.count<MED?MED-user.count:6-user.count),q:user.count<MED?F.falta_medio_corto:F.falta_final_largo}))}
 /* sincronizado: si la cuenta cambia en otra pestaña (o en el panel del local), la tarjeta se actualiza sola */
 addEventListener('storage',e=>{if(e.key!==KEY||!user)return;const u=store.get().users[user.tel];if(!u)return;const old=user.count;user=u;render();if(u.count>old)stampAnim()});
 $('#joinOpen').onclick=()=>{$('#cupones').classList.add('joining');render();setTimeout(()=>$('#nm').focus(),150)};   // sin preventScroll: en el iPhone, el teclado taparía el campo
-$('#nm').addEventListener('input',e=>{if(!user)$('#mName').textContent=e.target.value.trim()||'Tu nombre'});
-$('#jform').addEventListener('submit',e=>{e.preventDefault();const tel=$('#tel').value.replace(/\D/g,'');if(tel.length<9){toast('Pon tu número de WhatsApp, con sus 9 cifras.');$('#tel').focus();return}
- const s=store.get(),sec=$('#cupones');if(s.users[tel]){user=s.users[tel];sec.classList.remove('joining');save();render();memberCard.spin();toast('Hola de nuevo, '+(user.name||'socio')+'.');return}
- if(!$('#ok').checked){toast('Marca la casilla para crear tu tarjeta.');$('#ok').focus();return}
+$('#nm').addEventListener('input',e=>{if(!user)$('#mName').textContent=e.target.value.trim()||tr('Tu nombre')});
+$('#jform').addEventListener('submit',e=>{e.preventDefault();const tel=$('#tel').value.replace(/\D/g,'');if(tel.length<9){toast(tr('Pon tu número de WhatsApp, con sus 9 cifras.'));$('#tel').focus();return}
+ const s=store.get(),sec=$('#cupones');if(s.users[tel]){user=s.users[tel];sec.classList.remove('joining');save();render();memberCard.spin();toast(tr('Hola de nuevo, {n}.',{n:user.name||tr('socio')}));return}
+ if(!$('#ok').checked){toast(tr('Marca la casilla para crear tu tarjeta.'));$('#ok').focus();return}
  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
  user={tel,name:$('#nm').value.trim(),num:String(1000+Object.keys(s.users).length*7+Math.floor(Math.random()*7)),code:PRE+'-'+[0,1,2,3].map(()=>A[Math.floor(Math.random()*A.length)]).join(''),count:0,rewards:0,uses:[]};
  sec.classList.remove('joining');save();render();memberCard.spin();setTimeout(()=>useNow(F.bienvenida,DEMO[0][0]),1300)});
-$('#logout').onclick=()=>{const s=store.get();s.cur=null;store.set(s);user=null;$('#nm').value='';$('#tel').value='';$('#ok').checked=false;memberCard.flip(false);render();toast('Sesión cerrada en este navegador.')};
+$('#logout').onclick=()=>{const s=store.get();s.cur=null;store.set(s);user=null;$('#nm').value='';$('#tel').value='';$('#ok').checked=false;memberCard.flip(false);render();toast(tr('Sesión cerrada en este navegador.'))};
 /* pago con el móvil en barra (demo de cómo iría con NFC) */
 let nfcT=0;
 if($('#payBtn'))$('#payBtn').onclick=()=>{if(!user)return;const n=$('#nfc'),free=user.count>=6,it=DEMO[user.uses.length%DEMO.length];n.className='nfc field on';n.inert=false;n.removeAttribute('aria-hidden');
- $('#nfcT').textContent='acerca el móvil';$('#nfcS').textContent=free?F.nfc_gratis:it[1]+', '+eur(it[2])+'.';
+ $('#nfcT').textContent=tr('acerca el móvil');$('#nfcS').textContent=free?F.nfc_gratis:it[1]+', '+eur(it[2])+'.';
  requestAnimationFrame(()=>n.classList.add('go'));
- nfcT=setTimeout(()=>{n.classList.add('ok');$('#nfcT').textContent=free?F.nfc_invita:'pago aceptado';$('#nfcS').textContent=free?'Empiezas una tarjeta nueva.':'Se sella en tu tarjeta.';
+ nfcT=setTimeout(()=>{n.classList.add('ok');$('#nfcT').textContent=free?F.nfc_invita:tr('pago aceptado');$('#nfcS').textContent=tr(free?'Empiezas una tarjeta nueva.':'Se sella en tu tarjeta.');
   nfcT=setTimeout(()=>{n.className='nfc field';n.inert=true;n.setAttribute('aria-hidden','true');setTimeout(()=>useNow(it[1],it[0]),400)},1300)},2000)};
 if($('#nfcX'))$('#nfcX').onclick=()=>{clearTimeout(nfcT);const n=$('#nfc');n.className='nfc field';n.inert=true;n.setAttribute('aria-hidden','true')};
 /* al volver: si ya pusiste tu número en este navegador, entras directo */
