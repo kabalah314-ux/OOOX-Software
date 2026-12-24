@@ -282,3 +282,4 @@ html.mazo #visita[data-ap="3"] .llama .hrs{font-size:1rem;line-height:1.35}
 @media (max-width:899px) and (max-height:600px){.hola{font-size:min(1.95rem,8vw);margin-bottom:.22em}.index .ix{font-size:1.65rem;padding-block:.12em}}   /* móvil bajo: que quepa la bienvenida aunque el nombre ocupe dos líneas */
 @media (min-width:900px) and (max-width:1199px){.in-carta .wm{display:none}}   /* tableta tumbada: con el menú y el pedido no cabe el nombre */
 @media (min-width:1200px) and (max-width:1599px){.in-carta .tlinks,.hascart .tlinks{gap:16px}.in-carta .top,.hascart .top{column-gap:10px}.in-carta .wm small,.hascart .wm small{display:none}}   /* media pantalla: con el pedido y el idioma, el nombre tiene que caber entero */
+@media (min-width:900px) and (max-width:1199px){.in-carta .tact .idioma,.hascart .tact .idioma{display:none}}   /* tableta tumbada: junto al pedido no cabe; el idioma se cambia desde las otras secciones */

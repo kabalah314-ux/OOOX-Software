@@ -135,7 +135,7 @@ body[data-hdr="visita"] .top{background:var(--ink);color:#fff;--tb:#fff;--tf:var
 .fgrid p{max-width:30ch;font-size:1rem;line-height:1.45}
 .fgrid .muted{color:var(--muted);font-size:var(--step-small)}
 .fnav{display:grid;justify-items:start;align-content:start;gap:2px;grid-row:1;grid-column:2}
-.fnav a{font-size:1rem;text-decoration:none;line-height:1.6}
+.fnav a{font-size:1rem;text-decoration:none;line-height:1.6;min-width:44px}
 @media (hover:hover) and (pointer:fine){.fnav a:hover{text-decoration:underline}}
 .fgrid>p:first-child{grid-row:1;grid-column:1;color:var(--ink)}
 .fgrid>p:nth-child(2){grid-row:1;grid-column:3}

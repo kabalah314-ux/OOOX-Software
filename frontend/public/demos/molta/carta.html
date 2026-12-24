@@ -9,11 +9,11 @@
 <meta name="theme-color" content="#f4eadc">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/base.css?v=15a7130d">
-<script src="data/negocio.js?v=604c87b6"></script>
-<script src="js/idiomas.js?v=31a6cc0c"></script>
+<link rel="stylesheet" href="css/base.css?v=769ece05">
+<script src="data/negocio.js?v=c00b7304"></script>
+<script src="js/idiomas.js?v=c2a3ed0e"></script>
 <script src="js/piezas.js?v=e23cc5da"></script>
-<script src="js/local.js?v=0f5ec3fa"></script>
+<script src="js/local.js?v=e2651efb"></script>
 <style>
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
@@ -141,7 +141,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .radd.ok{background:var(--ink);color:var(--bg)}
 .row.on .rp{outline:4px solid var(--ink);outline-offset:3px}
 @media (hover:hover) and (pointer:fine){.rmain:hover .rp{transform:rotate(40deg)}}
-.sfoot{padding:26px 0 4px;font-size:var(--step-small);color:var(--muted);max-width:60ch}
+.sfoot{padding:26px 0 4px;font-size:var(--step-small);color:var(--muted);max-width:60ch}.sfoot.dos{padding-top:6px}
 @media (min-width:901px){
   .stabs{justify-content:flex-start;gap:34px}
   .stabs button{font-size:var(--step-body)}
@@ -359,10 +359,12 @@ const fila=k=>{const d=D[k];return `<div class="row" data-i="${k}"><button class
 const sn=s=>tr(s),sc=s=>tr(SHORT[s]||s);
 const bloque=(sec,h)=>{const idx=D.map((x,k)=>k).filter(k=>D[k].sec===sec);
  return `<section class="ssec${h==='h4'?' sb':''}" data-s="${sec}">${h?`<div class="sh2${h==='h4'?' sb':''}"><${h}>${sn(sec)}</${h}><span>${idx.length}</span></div>`:''}<div class="rows">${idx.map(fila).join('')}</div></section>`};
+/* lo que la carta de un bar tiene que decir (Codi de consum, Ley 7/2022 y Ley 1/2025). carta.aqui:{terraza:'no' | 'mismo' | '10 %'}, o false si no se consume en el local */
+const PIE=[tr('Precios con el IVA incluido.')];if(C.aqui){PIE.push(tr('El agua del grifo es gratis: pídela.'),tr('Si te sobra comida, te la ponemos para llevar sin coste.'));const z=C.aqui.terraza;if(z==='mismo')PIE.push(tr('En la terraza, los mismos precios.'));else if(z&&z!=='no')PIE.push(tr('En la terraza, un {x} más.',{x:z}))}
 sheet.innerHTML=`<div class="shd"><h2 id="shT">${tr('la carta')}</h2><button class="rb" id="sClose" aria-label="${tr('Cerrar la carta')}">${I.x}</button></div>
 <nav class="stabs${GR.length?' g':''}" id="stabs" aria-label="${tr('Partes de la carta')}">${PARTES.map(s=>`<button data-s="${s}">${sn(s)}</button>`).join('')}</nav>
 <div class="sbody" id="sBody">${GR.length?GR.map(G=>`<section class="sgrp" data-g="${G[0]}"><div class="sh2 sg"><h3>${sn(G[0])}</h3><span>${D.filter(d=>GOF[d.sec]===G[0]).length}</span></div>${G[1].map(s=>bloque(s,solo(G)?'':'h4')).join('')}</section>`).join(''):SECS.map(s=>bloque(s,'h3')).join('')}
-<p class="sfoot">${LOCAL.esc(C.nota||tr('Si tienes alguna alergia, pregunta siempre en barra.'))}${TI.legal?` <a href="${LOCAL.con('legal.html')}" target="_top">${tr('Aviso legal y privacidad')}</a>`:''}</p></div>`;
+<p class="sfoot">${LOCAL.esc(PIE.join(' '))}</p><p class="sfoot dos">${LOCAL.esc(C.nota||tr('Si tienes alguna alergia, pregunta siempre en barra.'))}${TI.legal?` <a href="${LOCAL.con('legal.html')}" target="_top">${tr('Aviso legal y privacidad')}</a>`:''}</p></div>`;
 sheet.querySelectorAll('.row').forEach(r=>{rowsEl[+r.dataset.i]=r});
 let lastFocus=null;
 function modal(el,on){el.inert=!on;el.setAttribute('aria-hidden',!on);aWeb({ooox:'overlay',on:overlay()});if(on){lastFocus=document.activeElement;setTimeout(()=>{const f=el.querySelector('button,a[href],input');f&&f.focus({preventScroll:true})},60)}else if(lastFocus&&lastFocus.focus){lastFocus.focus({preventScroll:true});lastFocus=null}}
@@ -566,6 +568,8 @@ const kPrice=k=>{const[i,b]=k.split('|');const p=D[i].price;return b==='-'?p[0]:
 const kName=k=>{const[i,b]=k.split('|');return D[i].name+(b==='-'?'':', '+D[i].opts[+b].toLowerCase())};
 /* lo mismo, como lo lee el local: siempre en castellano */
 const kEs=k=>{const[i,b]=k.split('|'),d=D[i].es||D[i];return d.name+(b==='-'?'':', '+(d.opts||D[i].opts)[+b].toLowerCase())};
+/* los alérgenos de lo que hay en el pedido, para que el local los tenga delante al prepararlo */
+const ALP=()=>[...new Set(Object.keys(cart).flatMap(k=>{const d=D[kIdx(k)];return(d.es&&d.es.al)||d.al}))];
 /* un plato que llega del servidor, con el nombre del idioma de quien mira */
 const nomDe=x=>{const d=D.find(d=>d.id===x.p);if(!d)return x.n+(x.o?', '+x.o.toLowerCase():'');const k=x.o&&d.es&&d.es.opts?d.es.opts.indexOf(x.o):-1;return d.name+(x.o?', '+(k>=0?d.opts[k]:x.o).toLowerCase():'')},deEs=n=>{const d=D.find(d=>d.es&&d.es.name===n);return d?d.name:n};
 /* el pedido a medias se guarda mientras dure la pestaña: recargar o cambiar de idioma no lo borra */
@@ -600,7 +604,7 @@ $('#cartBtn').onclick=openCart;$('#closeCart').onclick=closeCart;$('#scrim').onc
 $('#send').onclick=()=>{if(MESA){pedirMesa();return}const{n,s}=totals(),name=$('#nameIn').value.trim();if(!n)return;if(!name){$('#err').hidden=false;$('#nameIn').focus();return}
  if(pick&&!horas().some(x=>x.frase===pick)){chips();aviso(tr('Esa hora ya no se puede. Mira las que quedan.'));return}   // la carta llevaba un rato abierta
  /* el pedido sale escrito por el WhatsApp del local. La web no dice nunca que está recibido: eso lo contesta el local */
- const msg=`Hola, ${N.nombre}. Soy ${name} y quiero pedir para recoger${pick?' '+pick:''}:\n`+Object.entries(cart).map(([k,q])=>`· ${q} × ${kEs(k)}`).join('\n')+`\nTotal: ${LOCAL.eurEs(s)}. Lo pago al recogerlo.`+(LOCAL.idioma==='en'?'\n(Este cliente usa la web en inglés.)':'');
+ const msg=`Hola, ${N.nombre}. Soy ${name} y quiero pedir para recoger${pick?' '+pick:''}:\n`+Object.entries(cart).map(([k,q])=>`· ${q} × ${kEs(k)}`).join('\n')+(ALP().length?`\nAlérgenos de lo que pido: ${ALP().join(', ')}.`:'')+`\nTotal: ${LOCAL.eurEs(s)}. Lo pago al recogerlo.`+(LOCAL.idioma==='en'?'\n(Este cliente usa la web en inglés.)':'');
  $('#thx').textContent=tr('casi está, {n}.',{n:name.split(' ')[0]});$('#tmsg').textContent=msg;$('#waLink').href=Piezas.whatsapp(N,msg);
  $('#tline').textContent=tr(TI.wa?'Tu pedido está escrito en WhatsApp. Dale a enviar y el local te lo confirma por ahí.':'En la web de verdad, aquí se abre el WhatsApp del local con tu pedido ya escrito, y te lo confirman por ahí.');
  closeCart();verEnvio(true);if(TI.wa)$('#waLink').click()};

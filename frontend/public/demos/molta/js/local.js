@@ -27,6 +27,8 @@
  ((N.carta||{}).productos||[]).forEach(d=>{d.al=d.al||[];d.ing=d.ing||[];d.st=d.st||[];d.line=d.line||'';d.desc=d.desc||''});
  {const no=['tarjeta','pago','pedido','mesa','resena','privado','opinion','legal','prueba'].filter(k=>!tiene[k]);if(no.length){const s=document.createElement('style');s.textContent=no.map(k=>'[data-si="'+k+'"]').join(',')+'{display:none!important}';document.head.appendChild(s)}}
  if(!tiene.pedido)R.classList.add('sinpedido');
+ /* el contador del informe del mes, solo en las webs que lo tienen */
+ if(Piezas.enlace(N.contador)&&N.demo!==true&&/^(index|carta)$/.test(R.dataset.pg||''))addEventListener('load',()=>{const s=document.createElement('script');s.src='js/cuenta.js';document.body.appendChild(s)});
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],N);
  const css=k=>getComputedStyle(R).getPropertyValue(k).trim();
@@ -44,7 +46,7 @@
   modelo:M,propio,cfg:MODELOS[M],
   /* la hoja del modelo va después de los estilos de la página, para que mande ella. Escrita al vuelo, el navegador la espera
      antes de seguir; si el alojamiento no deja escribirla así, se cuelga a mano y la página se vuelve a medir cuando llega */
-  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=ab67a72b',hay=()=>document.querySelector('link[href="'+h+'"]');
+  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=150868dd',hay=()=>document.querySelector('link[href="'+h+'"]');
    try{if(document.readyState==='loading')document.write('<link rel="stylesheet" href="'+h+'">')}catch(e){}
    if(!hay()){const l=document.createElement('link');l.rel='stylesheet';l.href=h;l.onload=()=>dispatchEvent(new Event('resize'));document.head.appendChild(l)}},
   /* lo que la web escribe encima de la tarjeta, según el color de su fondo: letra clara sobre oscuro y al revés */

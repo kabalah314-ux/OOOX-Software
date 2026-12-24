@@ -7,6 +7,7 @@
    ============================================================ */
 window.NEGOCIO={
  slug:'molta',                      /* minúsculas, sin espacios: se usa en claves y direcciones */
+ tipo:'CafeOrCoffeeShop',            /* qué es, para Google */
  nombre:'molta',
  apellido:"cafè d'especialitat",    /* la línea pequeña junto al nombre */
  demo:true,                         /* true: enseña los avisos de «esto es una demo» */
@@ -106,6 +107,7 @@ window.NEGOCIO={
  },
 
  carta:{
+  aqui:{terraza:'mismo'},
   iva:10,
   barras:['Intensidad','Dulzor','Cuánto llena'],
   opciones:['Casa','Origen'],       /* nombres de las dos variantes cuando un producto tiene dos precios y no dice otra cosa */

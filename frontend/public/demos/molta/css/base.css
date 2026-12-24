@@ -103,7 +103,7 @@ button,.btn,.rb,[role="button"]{-webkit-user-select:none;user-select:none;-webki
 .fld textarea{padding:16px 22px;min-height:112px;resize:none}
 .fld input::placeholder,.fld textarea::placeholder{color:var(--muted);opacity:1}
 .fld input:focus-visible,.fld textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.chk{display:flex;gap:12px;align-items:flex-start;font-size:var(--step-small);line-height:1.45}
+.chk{display:flex;gap:12px;align-items:flex-start;min-height:44px;font-size:var(--step-small);line-height:1.45}
 .chk input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:var(--ink)}
 
 /* el selector de dos o tres opciones */

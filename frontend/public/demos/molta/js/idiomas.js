@@ -60,6 +60,8 @@ const FRASES={
 /* la carta */
 'Partes de la carta':['Parts de la carta','Menu sections'],'Cerrar la carta':['Tancar la carta','Close the menu'],'Abrir la carta completa':['Obrir la carta completa','Open the full menu'],'Plato anterior':['Plat anterior','Previous dish'],'Plato siguiente':['Plat següent','Next dish'],'Opciones':['Opcions','Options'],
 'Ingredientes':['Ingredients','Ingredients'],'Contiene {x}.':['Conté {x}.','Contains {x}.'],'Sin alérgenos declarados.':['Sense al·lèrgens declarats.','No declared allergens.'],'Si tienes alguna alergia, pregunta siempre en barra.':['Si tens cap al·lèrgia, pregunta sempre a la barra.','If you have an allergy, always ask at the counter.'],
+'Precios con el IVA incluido.':['Preus amb l’IVA inclòs.','Prices include VAT.'],'El agua del grifo es gratis: pídela.':['L’aigua de l’aixeta és gratis: demana-la.','Tap water is free: just ask.'],'Si te sobra comida, te la ponemos para llevar sin coste.':['Si et sobra menjar, te’l posem per emportar sense cost.','If you have leftovers, we’ll pack them for you at no charge.'],
+'En la terraza, los mismos precios.':['A la terrassa, els mateixos preus.','Same prices on the terrace.'],'En la terraza, un {x} más.':['A la terrassa, un {x} més.','{x} extra on the terrace.'],
 '{n} de 5':['{n} de 5','{n} out of 5'],'{s}, {n} de {t}':['{s}, {n} de {t}','{s}, {n} of {t}'],'Agotado por hoy':['Esgotat per avui','Sold out today'],
 'Añadir al pedido':['Afegir a la comanda','Add to order'],'Añadir':['Afegir','Add'],'Añadir {p} al pedido':['Afegir {p} a la comanda','Add {p} to order'],
 'gluten':['gluten','gluten'],'crustáceos':['crustacis','crustaceans'],'huevo':['ou','egg'],'pescado':['peix','fish'],'cacahuetes':['cacauets','peanuts'],'soja':['soja','soy'],'leche':['llet','milk'],'frutos de cáscara':['fruita de closca','tree nuts'],
@@ -115,7 +117,7 @@ function encima(o,t){for(const k in t){if(k==='productos'&&Array.isArray(o[k])){
 let actual='es',propias={};
 const falta=new Set();
 function t(s,v){if(actual==='es')return pon(s,v);const x=propias[s]||(FRASES[s]&&FRASES[s][COL[actual]]);if(x==null)falta.add(s);return pon(x==null?s:x,v)}
-function aplica(N,lang){const C=N.carta||{};(C.productos||[]).forEach(d=>{const o=d.opts||(d.price&&d.price.length>1?C.opciones:null);d.es={name:d.name,opts:o||null}});
+function aplica(N,lang){const C=N.carta||{};(C.productos||[]).forEach(d=>{const o=d.opts||(d.price&&d.price.length>1?C.opciones:null);d.es={name:d.name,opts:o||null,al:(d.al||[]).slice()}});
  actual=hay(N).includes(lang)?lang:'es';propias={};if(actual==='es')return N;const T=(N.traduce||{})[actual]||{},{frases,...resto}=T;propias=frases||{};encima(N,resto);
  (C.productos||[]).forEach(d=>{if(d.opts&&!((T.carta||{}).productos||{})[d.id]?.opts)d.opts=d.opts.map(x=>t(x));d.al=(d.al||[]).map(x=>t(x));if(d.tag&&!(((T.carta||{}).productos||{})[d.id]||{}).tag)d.tag=t(d.tag)});['opciones','barras'].forEach(k=>{if(C[k]&&!(T.carta||{})[k])C[k]=C[k].map(x=>t(x))});return N}
 /* los textos escritos en el HTML: se cambian enteros, sin tocar lo que rellena data-t */
