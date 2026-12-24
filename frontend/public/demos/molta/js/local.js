@@ -14,6 +14,9 @@
  const propio=MODELOS[(N.diseno||{}).modelo]?N.diseno.modelo:'disco';
  let M=new URLSearchParams(location.search).get('modelo');if(!MODELOS[M])M=propio;
  R.dataset.modelo=M;
+ /* en la portada, la imagen que se ve primero se pide ya, sin esperar al resto de la página: el plato en «plato», la foto del local en los demás */
+ if((document.currentScript||{dataset:{}}).dataset.portada!=null){const c=MODELOS[M],l=document.createElement('link'),d=(N.destacados||[])[0]||(((N.carta||{}).productos||[])[0]||{}).id;
+  l.rel='preload';l.as='image';l.fetchPriority='high';l.href=M==='plato'?'assets/carta/disc-'+d+'.webp':'assets/entrada-'+(c.ori||(matchMedia('(min-aspect-ratio:1/1)').matches?'h':'v'))+'-'+(c.foto||'poster')+'.jpg';document.head.appendChild(l)}
  /* los colores propios del local valen para su modelo; al probar otro con ?modelo= manda la paleta de ese modelo */
  if(M===propio)Object.entries(N.color||{}).forEach(([k,v])=>R.style.setProperty('--'+k,v));
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -29,10 +32,18 @@
   modelo:M,propio,cfg:MODELOS[M],
   /* la hoja del modelo va después de los estilos de la página, para que mande ella. Escrita al vuelo, el navegador la espera
      antes de seguir; si el alojamiento no deja escribirla así, se cuelga a mano y la página se vuelve a medir cuando llega */
-  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=20261224',hay=()=>document.querySelector('link[href="'+h+'"]');
+  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=20261224b',hay=()=>document.querySelector('link[href="'+h+'"]');
    try{if(document.readyState==='loading')document.write('<link rel="stylesheet" href="'+h+'">')}catch(e){}
    if(!hay()){const l=document.createElement('link');l.rel='stylesheet';l.href=h;l.onload=()=>dispatchEvent(new Event('resize'));document.head.appendChild(l)}},
+  /* lo que la web escribe encima de la tarjeta, según el color de su fondo: letra clara sobre oscuro y al revés */
+  tintas(h){const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)),clara=.2126*v[0]+.7152*v[1]+.0722*v[2]>.3,t=clara?'#1d1512':'#fff6ee',s=clara?'#3a2c25':'#efe6dd';return{tinta:t,suave:s,codigo:'#1d1512',historial:s,regalo:t,regalo_tinta:clara?'#fff6ee':h}},
   eur:n=>n.toFixed(2).replace('.',',')+' €',
+  /* la marca de la cabecera, siempre en una línea aunque el nombre sea largo: primero cede el apellido, luego encoge y, si ni así cabe, termina en puntos.
+     Si el local tiene un nombre corto de uso (corto:'la montañesa' en negocio.js), se usa ese */
+  marca(w){if(!w)return;const n=w.querySelector('[data-t="nombre"]'),s=w.querySelector('small');if(!n)return;if(N.corto&&n.textContent!==N.corto)n.textContent=N.corto;
+   const d0=w.style.display;w.style.fontSize='';if(s)s.style.display='';const oculta=getComputedStyle(w).display==='none';if(oculta)w.style.display='flex';
+   const no=()=>n.scrollWidth>n.clientWidth+1||(s&&s.scrollWidth>s.clientWidth+1&&getComputedStyle(s).display!=='none');if(no()&&s)s.style.display='none';
+   let fs=parseFloat(getComputedStyle(w).fontSize),k=0;while(no()&&k++<9){fs*=.95;w.style.fontSize=fs.toFixed(1)+'px'}if(oculta)w.style.display=d0},
   plato:(id,grande)=>'assets/carta/'+(grande?'disc-':'d-')+id+'.webp',
   /* rellena lo marcado con data-t (texto), data-href (enlace) y data-src (imagen) */
   pintar(raiz){const r=raiz||document;

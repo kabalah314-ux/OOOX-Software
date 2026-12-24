@@ -21,7 +21,7 @@ body{letter-spacing:-.01em;line-height:1.4}
 /* ===== tipo y formas, en todas las páginas ===== */
 .disp,.head,.big,.hola,.ix b,.wm,.coupon h3,.nfc h2,.shd h2,.sh2 h3,.thanks h2,[data-pg="carta"] .name{font-weight:800;letter-spacing:-.05em;text-transform:lowercase}
 .disp,.head,.big{line-height:.88}
-.big{font-size:var(--step-head)}
+.big{font-size:calc(var(--step-head)*var(--ti,1))}
 .btn{min-height:52px;border-radius:0;font-weight:600;letter-spacing:-.01em}
 .btn.pri,.field .btn.pri{background:var(--accent);color:var(--accent-ink)}
 .rb,.seg,.seg button,.chip,.toast,.fld input,.fld textarea,.mini,.rmain{border-radius:0}
@@ -45,14 +45,13 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 .navb{border-radius:0}
 
 /* ===== portada: tres actos sobre un mismo recorrido ===== */
-[data-pg="index"] .track{height:540svh}
 [data-pg="index"] .stage{background:var(--accent);color:var(--ink);--k:2;--bd:56svh;--bx:50vw;--by:55svh;--ax:79vw;--ay:68svh;--q:calc(1 - var(--f1,0))}
 [data-pg="index"] .stage #v{z-index:5;clip-path:circle(calc(var(--f3,0)*125vmax) at var(--bx) var(--by))}
 [data-pg="index"] .stage .scrim{z-index:6;opacity:var(--f3,0)}
 [data-pg="index"] .stage .scrim.b{display:none}
 [data-pg="index"] .stage:not(.a3) .scrim{visibility:hidden}
 .veil{z-index:6;visibility:hidden;transition:opacity .5s ease,visibility 0s .5s}
-.ready .veil{visibility:visible;transition:opacity .5s ease,visibility 0s}
+.ready .veil{visibility:inherit;transition:opacity .5s ease,visibility 0s}
 .index{z-index:7}
 .roller{display:none}
 /* acto 1: el titular, detrás del plato */
@@ -60,7 +59,7 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 .hx-obj{position:absolute;z-index:3;left:var(--bx);top:var(--by);width:var(--bd);height:var(--bd);margin:calc(var(--bd)/-2) 0 0 calc(var(--bd)/-2);will-change:transform;
   transform:translate3d(calc((var(--ax) - var(--bx))*var(--q)),calc((var(--ay) - var(--by))*var(--q)),0) scale(calc((1 + (var(--k) - 1)*var(--q))*(1 + var(--f3,0)*2.4))) rotate(calc(var(--q)*-140deg + var(--f2,0)*36deg))}
 .hx-obj img{width:100%;height:100%;border-radius:50%}
-[data-pg="index"] .intro{position:fixed;color:var(--ink);justify-content:flex-end;gap:16px}
+[data-pg="index"] .intro{color:var(--ink);justify-content:flex-end;gap:16px}
 [data-pg="index"] .intro .disp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 [data-pg="index"] .intro .lead{max-width:24ch;font-weight:600}
 [data-pg="index"] .intro .btn.pri{background:var(--bg);color:var(--ink)}
@@ -128,7 +127,7 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 @media (min-width:700px) and (min-aspect-ratio:1/1){
   .cgrid{grid-template-columns:minmax(0,1fr) minmax(0,.92fr);grid-template-areas:"card head" "card body";gap:clamp(20px,4svh,36px) clamp(40px,7vw,120px)}
   .ccard{justify-self:end;width:min(84%,64svh)}
-  .cgrid .big,.vgrid .big{font-size:var(--step-head)}
+  .cgrid .big,.vgrid .big{font-size:calc(var(--step-head)*var(--ti,1))}
 }
 @media (max-width:699px),(max-aspect-ratio:1/1){
   [data-pg="index"] #cupones::before{display:none}
@@ -136,6 +135,9 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
   .ccard{--pl:min(72vw,33svh);position:relative;z-index:0;width:min(100%,330px);margin:max(10px,calc((var(--pl) - 196px)/2)) 0 max(10px,calc((var(--pl) - 196px)/2)) auto}
   .ccard::before{content:"";position:absolute;z-index:-1;right:40%;top:50%;width:var(--pl);aspect-ratio:1;transform:translateY(-50%);border-radius:50%;background:var(--dest) center/cover no-repeat}
   #mcHint{display:none}
+  /* apretada: el plato de detrás mide lo que la tarjeta, para no pisar el titular ni el texto */
+  #cupones:is([data-ap="2"],[data-ap="3"]) .ccard{margin:12px 0 12px auto}
+  #cupones:is([data-ap="2"],[data-ap="3"]) .ccard::before{width:auto;height:calc(100% + 20px)}
 }
 
 /* ===== visita: una tarjeta sobre la foto de la fachada ===== */
@@ -147,7 +149,7 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 .vtext{display:grid;gap:18px;padding:30px 30px 0;background:var(--field);color:var(--field-ink)}
 .vhead,.vbody{grid-area:auto;align-self:auto}
 .vhead{gap:8px}
-.vgrid .big{font-size:clamp(1.75rem,1.4rem + 1vw,2.25rem);line-height:.92}
+.vgrid .big{font-size:calc(clamp(1.75rem,1.4rem + 1vw,2.25rem)*var(--ti,1));line-height:.92}
 .vhead .lead,.hrs{font-size:var(--step-body)}
 .vbody{gap:16px;justify-items:stretch}
 .hrs{max-width:none}
@@ -187,6 +189,7 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 }
 @media (max-width:699px),(max-aspect-ratio:1/1){
   .fin{--fp:min(100vw,50svh)}
+  .fin[data-ap="1"]{--fp:min(84vw,40svh)}.fin[data-ap="2"]{--fp:min(70vw,32svh)}.fin[data-ap="3"]{--fp:min(56vw,25svh)}
   .mark .o{left:50%;bottom:auto;top:0;width:var(--fp);height:var(--fp);margin:calc(var(--fp)*-.44) 0 0 calc(var(--fp)*-.644)}
   .fin .in{padding-top:calc(var(--fp)*.56 - var(--top) + 8px)}
   .fnav a{font-size:min(8.6vw,5.4svh)}
@@ -250,3 +253,9 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 .cod i{border-radius:0;font-weight:800}
 .unir .fld input{font-weight:800}
 .err{font-weight:600}
+/* visita apretada (horarios de muchos tramos, direcciones largas): la ficha se ensancha y el texto baja un punto */
+#visita[data-ap] .vtext{gap:12px;padding-top:22px}
+#visita[data-ap] .vbody{gap:10px}
+#visita:is([data-ap="2"],[data-ap="3"]) .hrs{font-size:1rem}
+#visita:is([data-ap="2"],[data-ap="3"]) .vbody>p{font-size:.9375rem;line-height:1.38}
+@media (min-width:700px) and (min-aspect-ratio:1/1){[data-pg="index"] #visita[data-ap] .in{width:480px}}

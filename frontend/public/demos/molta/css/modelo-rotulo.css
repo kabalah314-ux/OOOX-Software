@@ -24,7 +24,7 @@
 /* ===== tipo y formas ===== */
 .disp,.head,.big,.hola,.ix b,.wm,.coupon h3,.nfc h2,.shd h2,.sh2 h3,.thanks h2,[data-pg="carta"] .name{font-weight:800;letter-spacing:-.035em;text-transform:lowercase}
 .disp,.head,.big{line-height:.9}
-.big{font-size:var(--step-head)}
+.big{font-size:calc(var(--step-head)*var(--ti,1))}
 .btn,.rb,.seg,.seg button,.chip,.toast,.fld input,.fld textarea,.mini,.rmain{border-radius:0}
 .btn{min-height:56px;font-weight:500}
 .btn.pri{background:var(--ink);color:var(--bg)}
@@ -48,17 +48,16 @@ body[data-hdr="visita"] .top{background:var(--ink);color:#fff;--tb:#fff;--tf:var
 .cartpill b,.navb{border-radius:0}
 
 /* ===== portada: papel blanco, el vídeo solo se ve por las letras ===== */
-[data-pg="index"] .track{height:470svh}
 [data-pg="index"] .stage{background:#111;color:#fff}
 [data-pg="index"] .stage .scrim{opacity:var(--f2,0)}
-[data-pg="index"] .stage .scrim.b{display:none}
+[data-pg="index"] .stage .scrim.b{background:rgba(17,17,17,.42)} /* taste-skill-ignore: baja la foto mientras se ve por las letras, para que el nombre se lea también con una foto clara */
 .roller{display:none}
 .hx-mask{position:absolute;inset:0;z-index:1;display:grid;place-items:center;overflow:hidden;background:#fff;mix-blend-mode:screen}
 .hx-big{font:800 100px/.8 var(--font);letter-spacing:-.045em;color:#000;white-space:nowrap;text-transform:lowercase;padding:.1em .04em;transform:scale(var(--z,1));transform-origin:var(--zx,50%) var(--zy,50%);animation:rz-abre 1.05s var(--ease-expo) .12s both}
 .hx-big.dos .l{display:block}
 .hx-big.dos .e{display:none}
 @keyframes rz-abre{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(-30% -10% -30% -10%)}}
-[data-pg="index"] .intro{position:fixed;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:end;align-items:end;gap:8px 32px;color:var(--ink);padding-bottom:calc(26px + var(--sb))}
+[data-pg="index"] .intro{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:end;align-items:end;gap:8px 32px;color:var(--ink);padding-bottom:calc(26px + var(--sb))}
 [data-pg="index"] .intro .disp{grid-column:1;font-size:clamp(1.5rem,1rem + 1.7vw,2.5rem);line-height:.95;margin-left:-.02em}
 [data-pg="index"] .intro .disp br{display:none}
 [data-pg="index"] .intro .lead{grid-column:1;font-size:var(--step-body);max-width:44ch}
@@ -69,10 +68,13 @@ body[data-hdr="visita"] .top{background:var(--ink);color:#fff;--tb:#fff;--tf:var
 .ix img{display:none}
 @media (hover:hover) and (pointer:fine){.ix:hover .iw,.ix:focus-visible .iw{transform:translateX(14px)}}
 @media (max-width:699px){
+  .hx-mask{padding:var(--top) 0 calc(196px + var(--sb))}   /* el nombre, centrado en el hueco que deja el texto de abajo */
   [data-pg="index"] .intro{grid-template-columns:minmax(0,1fr);gap:10px}
   [data-pg="index"] .intro .iact{grid-column:1;grid-row:auto;flex-direction:row;align-items:center;margin-top:6px}
   [data-pg="index"] .intro .iact .small{display:none}
 }
+
+@media (max-width:699px) and (max-height:620px){.hx-mask{padding-bottom:calc(128px + var(--sb))}}
 
 /* ===== tarjeta: campo menta, texto pequeño en columnas, la tarjeta grande a un lado ===== */
 .rewards{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 28px;width:100%;max-width:520px}
@@ -92,7 +94,7 @@ body[data-hdr="visita"] .top{background:var(--ink);color:#fff;--tb:#fff;--tf:var
   .chead{align-self:start}
   .cbody{align-self:end;gap:22px}
   .ccard{justify-self:end;align-self:center;width:min(100%,86svh)}
-  .cgrid .big,.vgrid .big{font-size:var(--step-head)}
+  .cgrid .big,.vgrid .big{font-size:calc(var(--step-head)*var(--ti,1))}
 }
 
 /* ===== visita: la dirección hace de titular, de margen a margen, en negativo ===== */
@@ -213,3 +215,8 @@ body[data-hdr="visita"] .top{background:var(--ink);color:#fff;--tb:#fff;--tf:var
 [data-pg="index"] .fin{overflow:clip}
 /* carta en el móvil: la foto empieza por debajo de la cabecera, sin tocarla */
 @media (max-width:900px){[data-pg="carta"] .hero{padding-top:0;margin-top:calc(var(--top) + 4px)}}
+#visita[data-ap="1"] .vpics img{height:min(15svh,26vw)}
+#visita:is([data-ap="2"],[data-ap="3"]) .vpics img{height:min(12svh,20vw)}
+@media (min-width:700px) and (min-aspect-ratio:1/1){#visita[data-ap="1"] .vpics img{height:min(19svh,12vw)}#visita:is([data-ap="2"],[data-ap="3"]) .vpics img{height:min(14svh,9vw)}}
+@media (max-width:699px){.fnav a{padding-block:5px;line-height:1.5}}
+@media (max-width:699px) and (min-height:600px){.index .ix{padding-block:.16em}}
