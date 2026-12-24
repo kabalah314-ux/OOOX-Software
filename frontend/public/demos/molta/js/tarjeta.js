@@ -95,7 +95,7 @@ function useNow(item,id){if(!user)return;const d=new Date(),date=d.getDate()+'/'
  toast(user.count>=6?F.aviso_final:user.count===MED?F.aviso_medio:'Sello nuevo en tu tarjeta. '+Falta(user.count<MED?MED-user.count:6-user.count)+' '+(user.count<MED?F.falta_medio_corto:F.falta_final_largo)+'.')}
 /* sincronizado: si la cuenta cambia en otra pestaña (o en el panel del local), la tarjeta se actualiza sola */
 addEventListener('storage',e=>{if(e.key!==KEY||!user)return;const u=store.get().users[user.tel];if(!u)return;const old=user.count;user=u;render();if(u.count>old)stampAnim()});
-$('#joinOpen').onclick=()=>{$('#cupones').classList.add('joining');render();setTimeout(()=>$('#nm').focus({preventScroll:true}),150)};
+$('#joinOpen').onclick=()=>{$('#cupones').classList.add('joining');render();setTimeout(()=>$('#nm').focus(),150)};   // sin preventScroll: en el iPhone, el teclado taparía el campo
 $('#nm').addEventListener('input',e=>{if(!user)$('#mName').textContent=e.target.value.trim()||'Tu nombre'});
 $('#jform').addEventListener('submit',e=>{e.preventDefault();const tel=$('#tel').value.replace(/\D/g,'');if(tel.length<9){toast('Pon tu número de WhatsApp, con sus 9 cifras.');$('#tel').focus();return}
  const s=store.get(),sec=$('#cupones');if(s.users[tel]){user=s.users[tel];sec.classList.remove('joining');save();render();memberCard.spin();toast('Hola de nuevo, '+(user.name||'socio')+'.');return}

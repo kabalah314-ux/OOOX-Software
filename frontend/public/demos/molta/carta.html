@@ -271,7 +271,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
   <div class="items" id="items"></div>
   <div class="df" id="df">
     <fieldset class="pick" id="pickF"><legend id="pickL">Hora de recogida</legend><div class="chips" id="chips"></div></fieldset>
-    <label class="fld" id="nameL"><span>Nombre para el pedido</span><input id="nameIn" autocomplete="given-name" maxlength="24" enterkeyhint="done"></label>
+    <label class="fld" id="nameL"><span>Nombre para el pedido</span><input id="nameIn" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="24" enterkeyhint="done"></label>
     <table class="tot">
       <tr><th scope="row">Subtotal</th><td id="sub">0,00 €</td></tr>
       <tr><th scope="row" id="ivaL">IVA incluido (10 %)</th><td id="iva">0,00 €</td></tr>
@@ -315,7 +315,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 <script src="js/horario.js?v=49fd0221"></script>
 <script src="js/sala-nucleo.js?v=43638f38"></script>
 <script src="js/sala.js?v=2b85861f"></script>
-<script src="js/mazo.js?v=e1aa2647"></script>
+<script src="js/mazo.js?v=edb4028b"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const EMB=new URLSearchParams(location.search).has('embed');if(EMB)document.documentElement.classList.add('emb');

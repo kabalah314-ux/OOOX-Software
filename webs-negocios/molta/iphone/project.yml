@@ -1,0 +1,21 @@
+# El «dedo» de Apple (XCUITest): una app vacía y una prueba que toca Safari desde el sistema. El proyecto de Xcode lo escribe XcodeGen.
+name: Dedo
+options:
+  bundleIdPrefix: es.ooox
+  deploymentTarget: { iOS: "17.0" }
+settings:
+  base: { GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0", CODE_SIGN_IDENTITY: "-" }
+targets:
+  Caja:
+    type: application
+    platform: iOS
+    sources: [Caja]
+  Dedo:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Dedo]
+    dependencies: [{ target: Caja }]
+schemes:
+  Dedo:
+    build: { targets: { Caja: all, Dedo: [test] } }
+    test: { targets: [Dedo] }

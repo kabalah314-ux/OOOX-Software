@@ -1,54 +1,89 @@
-// La web en un iPhone simulado con el Safari de Apple: gestos de verdad (los mismos toques que hace un dedo), teclado y barras puestas.
-// Solo corre en un Mac con Xcode; en GitHub, con una máquina macos (.github/workflows/iphone.yml del repositorio público, que no gasta minutos).
-//   node iphone.mjs https://molta-base.ooox-software.pages.dev/demos/molta/ [--salida carpeta]
+// La web en un iPhone simulado, con el Safari de Apple y el dedo con el que Apple prueba sus apps (XCUITest): toca la pantalla desde el sistema, como una persona.
+// El robot de Safari (safaridriver) no vale para esto: tras un arrastre, a la página no le llega que el dedo se ha levantado (visto el 24-12-2026).
+// Solo corre en un Mac con Xcode y el simulador encendido; en GitHub, con una máquina macos (.github/workflows/iphone-molta.yml del repositorio público, que no gasta minutos).
+//   node iphone.mjs <carpeta de la web> --aparato <id del simulador> [--salida carpeta] [--modelo plato]
 import { spawn, execFileSync } from 'node:child_process';
+import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const URLW = process.argv[2], i = process.argv.indexOf('--salida'), SALIDA = path.resolve(i > 0 ? process.argv[i + 1] : 'iphone'); fs.mkdirSync(SALIDA, { recursive: true });
-const espera = ms => new Promise(r => setTimeout(r, ms)), W = 'http://localhost:4777', drv = spawn('safaridriver', ['-p', '4777', '--diagnose'], { stdio: 'inherit' }); drv.on('error', e => console.log('safaridriver no arranca: ' + e.message)); drv.on('exit', c => console.log('safaridriver ha terminado con ' + c));
-for (let n = 0; n < 40; n++) { try { const r = await fetch(W + '/status'); console.log('safaridriver contesta', (await r.text()).slice(0, 120)); break } catch (e) { await espera(500) } }
-const pide = async (m, r, b) => { const x = await fetch(W + r, { method: m, headers: { 'content-type': 'application/json' }, ...(b ? { body: JSON.stringify(b) } : {}) }), j = await x.json(); if (j.value && j.value.error) throw new Error(j.value.error + ': ' + String(j.value.message).slice(0, 200)); return j.value };
-let S; for (let n = 0; n < 3 && !S; n++) try { S = await pide('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } } }) } catch (e) { console.log('sesión: ' + e.message + (e.cause ? ' (' + (e.cause.code || e.cause.message) + ')' : '')); await espera(15000) }
-if (!S) { drv.kill(); process.exit(2) }
-const R = '/session/' + S.sessionId; console.log('Aparato:', JSON.stringify(S.capabilities));
-const js = (f, ...a) => pide('POST', R + '/execute/async', { script: 'const cb=arguments[arguments.length-1],a=[...arguments].slice(0,-1);Promise.resolve().then(()=>(' + f + ')(...a)).then(v=>cb({v}),e=>cb({e:String(e)}))', args: a }).then(r => { if (r.e) throw new Error(r.e); return r.v });
-const foto = n => { try { execFileSync('xcrun', ['simctl', 'io', 'booted', 'screenshot', '--type=jpeg', path.join(SALIDA, n + '.jpg')], { stdio: 'ignore' }) } catch (e) { } };
-const dedo = (x0, y0, x1, y1, ms = 160) => pide('POST', R + '/actions', { actions: [{ type: 'pointer', id: 'dedo', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, x: Math.round(x0), y: Math.round(y0) }, { type: 'pointerDown', button: 0 }, { type: 'pointerMove', duration: ms, x: Math.round(x1), y: Math.round(y1) }, { type: 'pointerUp', button: 0 }] }] });
-const toque = async sel => { const b = await js("s=>{const [m,q]=s,d=m?document.querySelector('#cartaF').contentDocument:document,e=d.querySelector(q),r=e.getBoundingClientRect(),f=m?document.querySelector('#cartaF').getBoundingClientRect():{left:0,top:0};return[f.left+r.left+r.width/2,f.top+r.top+r.height/2]}", Array.isArray(sel) ? sel : [0, sel]); await dedo(b[0], b[1], b[0], b[1], 40) };
-const est = () => js("async()=>{for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,50));const e=M.estado();if(e.modo==='quieto')return[e.panel,e.fase]}return['atascada',0]}");
-let bien = 0; const mal = [], C = async (n, f) => { let r; try { r = await f() } catch (e) { r = e.message } if (r === true) { bien++; console.log('  bien  ' + n) } else { mal.push(n + ' → ' + (typeof r === 'string' ? r : JSON.stringify(r))); console.log('  MAL   ' + mal[mal.length - 1]) } };
-/* la sonda: antes de culpar a la web o al robot, qué llega de verdad. Fotogramas por segundo y, por cada forma de mover el dedo, los avisos que recibe la página y lo que hace el mazo */
-const sonda = async () => {
-  const fps = () => js("()=>new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;requestAnimationFrame(f)};requestAnimationFrame(f);setTimeout(()=>r(n+' fotogramas en '+Math.round(performance.now()-t)+' ms, '+document.visibilityState),1000)})");
-  console.log('  sonda · quieta: ' + await fps());
-  await js("()=>{window.__t=[];const t0=performance.now();for(const n of['touchstart','touchmove','touchend','touchcancel','pointerdown','pointerup','pointercancel','click','contextmenu'])document.addEventListener(n,e=>{const q=(e.changedTouches||[e])[0];__t.push(n+' '+Math.round(q.clientX)+','+Math.round(q.clientY)+' a '+Math.round(performance.now()-t0)+' ('+Math.round(e.timeStamp-t0)+')')},{capture:true,passive:true});return 1}");
-  const w = await js("()=>innerWidth"), h = await js("()=>innerHeight"), x = Math.round(w / 2), a = Math.round(h * .72), b = Math.round(h * .28), P = (y, d = 0) => ({ type: 'pointerMove', duration: d, x, y }), D = { type: 'pointerDown', button: 0 }, U = { type: 'pointerUp', button: 0 }, Q = d => ({ type: 'pause', duration: d });
-  const FORMAS = { 'un tramo de 160 ms': [P(a), D, P(b, 160), U], 'diez tramos de 16 ms': [P(a), D, ...Array.from({ length: 10 }, (_, k) => P(Math.round(a + (b - a) * (k + 1) / 10), 16)), U], 'con una pausa antes de moverse': [P(a), D, Q(50), P(b, 200), U], 'toque de 40 ms': [P(a), D, Q(40), U] };
-  for (const [n, act] of Object.entries(FORMAS)) {
-    await js("()=>{M.ir(1,{sinAnimar:true});__t.length=0;return 1}"); await espera(400); const t0 = Date.now(); let err = ''; try { await pide('POST', R + '/actions', { actions: [{ type: 'pointer', id: 'dedo', parameters: { pointerType: 'touch' }, actions: act }] }) } catch (e) { err = ' · ERROR ' + e.message } const tarda = Date.now() - t0;
-    const v = []; for (let k = 0; k < 8; k++) { v.push(await js("()=>{const e=M.estado();return e.modo+' '+e.pos.toFixed(2)}")); await espera(250) }
-    const t = await js("()=>__t"); console.log('  sonda · ' + n + ' (' + tarda + ' ms)' + err + '\n     avisos ' + t.length + ': ' + (t.length > 9 ? [...t.slice(0, 5), '…', ...t.slice(-4)] : t).join(' | ') + '\n     mazo: ' + v.join(' → ')); await pide('DELETE', R + '/actions').catch(() => { });
-  }
-  console.log('  sonda · después: ' + await fps());
+const ar = n => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : '' }, SITIO = path.resolve(process.argv[2]), APARATO = ar('aparato') || 'booted', SALIDA = path.resolve(ar('salida') || 'iphone'); fs.mkdirSync(SALIDA, { recursive: true });
+const espera = ms => new Promise(r => setTimeout(r, ms)), XC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'iphone'), WEB = 'http://localhost:8099/';
+
+/* ---------- el servidor: la web, los recados para la página (__js) y las órdenes para el dedo (__orden) ---------- */
+const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2' };
+const OIDO = "<script>top===self&&(async()=>{for(;;)try{const r=await fetch('/__js');if(r.status!==200)continue;const{id,c,a}=await r.json();let o;try{o={v:await(0,eval)('('+c+')')(...a)}}catch(e){o={e:String(e)}}await fetch('/__js?id='+id,{method:'POST',body:JSON.stringify(o)})}catch(e){await new Promise(r=>setTimeout(r,300))}})()</script>";
+/* una cola: lo que se mete espera a que alguien lo pida, y quien pide espera a que haya algo (20 s como mucho) */
+const cola = () => {
+  const C = [], E = [], quita = r => { const i = E.indexOf(r); if (i >= 0) E.splice(i, 1) };
+  const da = () => { while (C.length && E.length) { const r = E.shift(); if (r.destroyed || r.writableEnded) continue; r.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(JSON.stringify(C.shift())) } };
+  return { mete: x => { C.push(x); da() }, pide: r => { E.push(r); setTimeout(() => { if (r.destroyed || r.writableEnded) return; quita(r); r.writeHead(204); r.end() }, 20000); r.on('close', () => quita(r)); da() } };
 };
+const recados = cola(), ordenes = cola(), espJS = new Map(); let nJ = 0, hecho = null;
+http.createServer((q, r) => {
+  const u = new URL(q.url, WEB);
+  if (u.pathname === '/__js') { if (q.method !== 'POST') return recados.pide(r); let b = ''; q.on('data', d => b += d); q.on('end', () => { const f = espJS.get(+u.searchParams.get('id')); r.end('{}'); if (f) f(JSON.parse(b)) }); return }
+  if (u.pathname === '/__orden') return ordenes.pide(r);
+  if (u.pathname === '/__hecho') { r.setHeader('content-type', 'application/json'); r.end('{}'); const f = hecho; hecho = null; if (f) f(); return }
+  let f = path.join(SITIO, decodeURIComponent(u.pathname)); if (u.pathname.endsWith('/')) f = path.join(f, 'index.html'); else if (!fs.existsSync(f) && fs.existsSync(f + '.html')) f += '.html';
+  if (!f.startsWith(SITIO) || !fs.existsSync(f)) { r.writeHead(404); return r.end() }
+  let c = fs.readFileSync(f); if (f.endsWith('.html')) c = c.toString().replace('</head>', () => OIDO + '</head>'); r.writeHead(200, { 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(c);
+}).listen(8099);
+const conTope = (p, ms, que) => { let t; return Promise.race([p, new Promise((_, n) => { t = setTimeout(() => n(new Error(que)), ms) })]).finally(() => clearTimeout(t)) };
+const js = async (f, ...a) => { const id = ++nJ, r = await conTope(new Promise(s => { espJS.set(id, s); recados.mete({ id, c: f, a }) }), 30000, 'la página no contesta'); espJS.delete(id); if (r.e) throw new Error(r.e); return r.v };
+const manda = (o, ms = 60000) => conTope(new Promise(s => { hecho = s; ordenes.mete(o) }), ms, 'el dedo no contesta');
+
+/* ---------- las manos ---------- */
+let ARRIBA = 0;   // lo que ocupan la hora y la barra de Safari por encima de la página: se mide con un toque
+const foto = n => { try { execFileSync('xcrun', ['simctl', 'io', APARATO, 'screenshot', '--type=jpeg', path.join(SALIDA, n + '.jpg')], { stdio: 'ignore' }) } catch (e) { } };
+const dedo = (x0, y0, x1, y1, ms = 160) => manda({ t: 'arrastra', x0, y0: y0 + ARRIBA, x1, y1: y1 + ARRIBA, v: Math.round(Math.hypot(x1 - x0, y1 - y0) / ms * 1000) });
+/* dónde está algo en la pantalla: [x, y, alto visible, su borde de abajo]. Un selector, o [1, selector] para lo que está dentro de la carta */
+const donde = s => js("(m,q)=>{const C=document.querySelector('#cartaF'),e=(m?C.contentDocument:document).querySelector(q),r=e.getBoundingClientRect(),f=m?C.getBoundingClientRect():{left:0,top:0},V=visualViewport;return[f.left+r.left+r.width/2-V.offsetLeft,f.top+r.top+r.height/2-V.offsetTop,V.height,f.top+r.bottom-V.offsetTop]}", ...(Array.isArray(s) ? s : [0, s]));
+const toque = async s => {
+  let b; for (let i = 0; i < 12; i++) { b = await donde(s); if (b[1] > 0 && b[1] < b[2]) break; await espera(400) }   // al cerrarse el teclado, la pantalla tarda un poco en volver
+  if (b[1] < 0 || b[1] > b[2]) throw new Error(s + ' no está a la vista (y ' + Math.round(b[1]) + ' de ' + Math.round(b[2]) + ')'); await manda({ t: 'toca', x0: b[0], y0: b[1] + ARRIBA });
+};
+/* escribe con el teclado de la pantalla y comprueba que el campo se ve mientras tanto */
+const escribe = async (s, texto, n) => { await manda({ t: 'escribe', texto }); foto(n); const b = await donde(s); if (b[1] < 0 || b[3] > b[2] + 1) throw new Error('el teclado tapa ' + s + ': acaba en ' + Math.round(b[3]) + ' y solo se ven ' + Math.round(b[2])) };
+const est = () => js("async()=>{let e;for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,50));e=M.estado();if(e.modo==='quieto')return[e.panel,e.fase]}return['atascada en '+e.modo+' '+e.pos.toFixed(2),0]}");
+const lista = () => js("async()=>{for(let i=0;i<200;i++){if(typeof M!=='undefined'&&M&&document.querySelector('#carta.lista'))return 1;await new Promise(r=>setTimeout(r,100))}throw new Error('la página no arranca')}");
+const ve = async u => { await js("u=>{setTimeout(()=>location.href=u,60);return 1}", u); await espera(1500); await lista(); await espera(1500) };
+const va = async (k, ms) => { await js("k=>{M.ir(k,{sinAnimar:true})}", k); await espera(ms) };
+let bien = 0; const mal = [], C = async (n, f) => { let r; try { r = await f() } catch (e) { r = e.message } if (r === true) { bien++; console.log('  bien  ' + n) } else { mal.push(n + ' → ' + (typeof r === 'string' ? r : JSON.stringify(r))); console.log('  MAL   ' + mal[mal.length - 1]); foto('MAL-' + n.replace(/[^\wáéíóúñ]+/gi, '-').slice(0, 60)) } };
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b) || JSON.stringify(a) + ' y tenía que ser ' + JSON.stringify(b);
 
-for (const m of ['disco', 'plato', 'rotulo', 'mitad']) {
-  await pide('POST', R + '/url', { url: URLW + '?modelo=' + m }); await js("async()=>{for(let i=0;i<200;i++){if(typeof M!=='undefined'&&M&&document.querySelector('#carta.lista'))return;await new Promise(r=>setTimeout(r,100))}throw new Error('no arranca')}"); await espera(1500);
-  const { w, h, dir, errores } = await js("()=>{window.__e=[];addEventListener('error',e=>__e.push(e.message));return{w:innerWidth,h:innerHeight,dir:!!LOCAL.cfg.directa}}"), n = m + ' · ', x = w / 2, sube = ms => dedo(x, h * .72, x, h * .28, ms), baja = ms => dedo(x, h * .3, x, h * .74, ms); if (m === 'disco') console.log('  pantalla útil ' + w + '×' + h);
-  if (m === 'disco') await sonda().catch(e => console.log('  sonda · ' + e.message)), await js("()=>{M.ir(0,{sinAnimar:true});return 1}"), await espera(500);
+/* ---------- empezar ---------- */
+const xc = spawn('xcodebuild', ['test-without-building', '-project', path.join(XC, 'Dedo.xcodeproj'), '-scheme', 'Dedo', '-destination', 'id=' + APARATO, '-derivedDataPath', path.join(XC, 'build')], { stdio: ['ignore', 'pipe', 'pipe'] }); let regX = ''; for (const s of [xc.stdout, xc.stderr]) s.on('data', d => { regX += d }); xc.on('exit', c => console.log('el dedo ha terminado con ' + c));
+const acaba = c => { fs.writeFileSync(path.join(SALIDA, 'dedo.log'), regX); xc.kill(); process.exit(c) };
+const DONDE = "()=>new Promise(r=>addEventListener('touchstart',e=>{e.stopImmediatePropagation();e.preventDefault();const t=e.changedTouches[0];r([t.clientX,t.clientY])},{capture:true,once:true,passive:false}))";
+try {
+  /* recién encendido, Safari puede tardar un minuto en abrir la primera página: se insiste */
+  for (let i = 1; ; i++) try { execFileSync('xcrun', ['simctl', 'openurl', APARATO, WEB]); await espera(3000); await lista(); break } catch (e) { if (i > 5) throw e; console.log('  Safari todavía no abre la página (' + i + ')') }
+  await manda({ t: 'nada' }, 300000);   // Xcode tarda en instalar la prueba: se espera a que el dedo pida su primera orden
+  const p = js(DONDE); await espera(500); await manda({ t: 'toca', x0: 200, y0: 400 }); const a = await p;
+  ARRIBA = 400 - a[1]; console.log('  el dedo toca donde debe: x ' + a[0] + ', y ' + a[1] + '. La página empieza a ' + ARRIBA + ' px');
+} catch (e) { console.log('no se puede empezar: ' + e.message + '\n' + regX.slice(-3000)); foto('sin-empezar'); acaba(2) }
+
+for (const m of ar('modelo') ? [ar('modelo')] : ['disco', 'plato', 'rotulo', 'mitad']) {
+  await ve(WEB + '?modelo=' + m);
+  const { w, h, dir, agente } = await js("()=>{window.__e=[];addEventListener('error',e=>__e.push(e.message));return{w:innerWidth,h:innerHeight,dir:!!LOCAL.cfg.directa,agente:navigator.userAgent}}"), n = m + ' · ', x = w / 2, sube = ms => dedo(x, h * .72, x, h * .28, ms), baja = ms => dedo(x, h * .3, x, h * .74, ms); if (bien + mal.length === 0) console.log('  pantalla útil ' + w + '×' + h + ' · ' + agente);
   foto(m + '-1-portada');
   await C(n + 'con el dedo, de arriba abajo y vuelta', async () => { const v = []; if (!dir) { await sube(); await est(); await espera(300); foto(m + '-2-bienvenida') } for (let k = 1; k <= 4; k++) { await sube(); v.push((await est())[0]); await espera(700); foto(m + '-' + (k + 2)) } for (let k = 0; k < 4; k++) { await baja(); v.push((await est())[0]); await espera(250) } return igual(v, [1, 2, 3, 4, 3, 2, 1, 0]) });
-  await C(n + 'despacio y corto vuelve a su sitio', async () => { await js("()=>M.ir(2,{sinAnimar:true})"); await dedo(x, h * .55, x, h * .49, 700); return igual((await est())[0], 2) });
-  await C(n + 'tirones rápidos seguidos', async () => { await js("()=>M.ir(1,{sinAnimar:true})"); await espera(400); for (let k = 0; k < 3; k++) await sube(110); return igual((await est())[0], 4) });
-  await C(n + 'de lado sobre la carta cambia de plato y no de sección', async () => { await js("()=>M.ir(1,{sinAnimar:true})"); await espera(1500); const d = () => js("()=>document.querySelector('#cartaF').contentDocument.querySelector('#dName').textContent"), a = await d(); await dedo(w * .8, h * .3, w * .2, h * .3, 180); await espera(1500); const b = await d(); return a !== b && (await est())[0] === 1 || a + ' → ' + b });
+  await C(n + 'despacio y corto vuelve a su sitio', async () => { await va(2, 400); await dedo(x, h * .55, x, h * .49, 700); return igual((await est())[0], 2) });
+  await C(n + 'tres tirones cortos y rápidos, uno por sección', async () => { await va(1, 400); for (let k = 0; k < 3; k++) await dedo(x, h * .6, x, h * .42, 70); return igual((await est())[0], 4) });
+  await C(n + 'de lado sobre la carta cambia de plato y no de sección', async () => { await va(1, 1500); const d = () => js("()=>document.querySelector('#cartaF').contentDocument.querySelector('#dName').textContent"), a = await d(); await dedo(w * .8, h * .3, w * .2, h * .3, 180); await espera(1500); const b = await d(); return a !== b && (await est())[0] === 1 || a + ' → ' + b });
   await C(n + 'la página no se mueve por detrás ni deja huecos', async () => igual(await js("()=>[scrollX,scrollY,document.querySelector('main').scrollTop,Math.round(document.querySelector('main').getBoundingClientRect().height-innerHeight)]"), [0, 0, 0, 0]));
   await C(n + 'menú: abrir y elegir visita', async () => { await toque('#navOpen'); await espera(700); await toque('#navsheet a[data-go="visita"]'); return igual((await est())[0], 3) });
-  await C(n + 'añadir un plato, escribir el nombre con el teclado y ver el pedido', async () => { await js("()=>M.ir(1,{sinAnimar:true})"); await espera(1200); await toque([1, '#addBtn']); await espera(1500); await toque('#cartPill'); await espera(1000); await toque([1, '#nameIn']); await espera(1200); if (m === 'disco') foto('disco-teclado'); await js("()=>{const d=document.querySelector('#cartaF').contentDocument,i=d.querySelector('#nameIn');i.value='Prueba';i.dispatchEvent(new Event('input',{bubbles:true}));i.blur()}"); await espera(900); await toque([1, '#send']); await espera(1200); foto(m + '-pedido'); const t = await js("()=>document.querySelector('#cartaF').contentDocument.querySelector('#thanks').innerText"); await toque([1, '#back']); await espera(600); return /Soy Prueba/.test(t) && /Total/.test(t) || t.slice(0, 120) });
+  await C(n + 'añadir un plato, escribir el nombre con el teclado y ver el pedido', async () => {
+    await va(1, 1200); await toque([1, '#addBtn']); await espera(1500); await toque('#cartPill'); await espera(1000); await toque([1, '#nameIn']); await espera(1200); await escribe([1, '#nameIn'], 'Prueba', m + '-teclado');
+    const s = await js("()=>{const i=document.querySelector('#cartaF').contentDocument.querySelector('#nameIn'),r=[i.value,+visualViewport.scale.toFixed(2)];i.blur();return r}"); await espera(900); if (s[0] !== 'Prueba' || s[1] !== 1) return 'el teclado deja «' + s[0] + '» y la página ampliada a ' + s[1];
+    await toque([1, '#send']); await espera(1200); foto(m + '-pedido'); const t = await js("()=>document.querySelector('#cartaF').contentDocument.querySelector('#thanks').innerText"); await toque([1, '#back']); await espera(600); return /Soy Prueba/.test(t) && /Total/.test(t) || 'el pedido dice: ' + t.slice(0, 120) });
   await C(n + 'después del teclado, todo vuelve a su sitio y se sigue navegando', async () => { const p = await js("()=>[scrollY,Math.round(document.querySelector('main').getBoundingClientRect().top)]"); await sube(); return igual([p, (await est())[0]], [[0, 0], 2]) });
-  await C(n + 'la tarjeta: alta con el teclado', async () => { await toque('#joinOpen'); await espera(800); await toque('#nm'); await espera(900); await js("()=>{document.querySelector('#nm').value='Prueba';document.querySelector('#tel').value='612345678';document.querySelector('#ok').checked=true;document.activeElement.blur()}"); await espera(900); await toque('#getCode'); await espera(2800); foto(m + '-tarjeta'); return igual(await js("()=>{const r=[document.querySelector('#mName').textContent,user.count,scrollY];localStorage.clear();return r}"), ['Prueba', 1, 0]) });
+  await C(n + 'la tarjeta: alta con el teclado', async () => {
+    await va(2, 900); await toque('#joinOpen'); await espera(1200); for (const [q, t] of [['#nm', 'Prueba'], ['#tel', '612345678']]) { if (q !== '#nm') { await toque(q); await espera(1200) } await escribe(q, t, m + '-tarjeta-teclado-' + q.slice(1)); await js("()=>{document.activeElement.blur()}"); await espera(900) }
+    await toque('#ok'); await espera(300); await toque('#getCode'); await espera(2800); foto(m + '-tarjeta'); return igual(await js("()=>{const r=[document.querySelector('#mName').textContent,user&&user.count,scrollY];localStorage.clear();return r}"), ['Prueba', 1, 0]) });
   await C(n + 'sin errores', async () => igual(await js("()=>window.__e||[]"), []));
 }
-const fin = `iPhone: ${bien} bien, ${mal.length} mal`; console.log('\n' + fin); fs.writeFileSync(path.join(SALIDA, 'RESULTADO-iphone.md'), '# ' + fin + '\n\n' + JSON.stringify(S.capabilities) + '\n\n' + (mal.length ? mal.map(x => '- ' + x).join('\n') : 'Sin fallos.') + '\n');
-await pide('DELETE', R).catch(() => { }); drv.kill(); process.exit(mal.length ? 1 : 0);
+const fin = `iPhone: ${bien} bien, ${mal.length} mal`; console.log('\n' + fin); fs.writeFileSync(path.join(SALIDA, 'RESULTADO-iphone.md'), '# ' + fin + '\n\n' + (mal.length ? mal.map(x => '- ' + x).join('\n') : 'Sin fallos.') + '\n');
+await manda({ t: 'fin' }).catch(() => { }); acaba(mal.length ? 1 : 0);

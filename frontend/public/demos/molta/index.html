@@ -369,7 +369,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
           <form class="coupon" id="jform" hidden novalidate>
             <h3>tu tarjeta, gratis</h3>
             <div class="perf" aria-hidden="true"></div>
-            <label class="fld"><span>Tu nombre, como saldrá en la tarjeta</span><input id="nm" type="text" autocomplete="given-name" maxlength="18"></label>
+            <label class="fld"><span>Tu nombre, como saldrá en la tarjeta</span><input id="nm" type="text" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" maxlength="18"></label>
             <label class="fld"><span>Tu WhatsApp. Si ya eres socio, basta con esto</span><input id="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="send" placeholder="612 345 678"></label>
             <label class="chk"><input type="checkbox" id="ok"><span data-t="textos.tarjeta.consentimiento">Quiero mi tarjeta de la casa, con mi nombre y mi número.</span></label>
             <button class="btn pri wide" id="getCode" type="submit">Crear mi tarjeta</button>
@@ -477,7 +477,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
 
 <script src="js/gsap.min.js?v=28033e44"></script>
 <script src="js/horario.js?v=49fd0221"></script>
-<script src="js/mazo.js?v=e1aa2647"></script>
+<script src="js/mazo.js?v=edb4028b"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -716,7 +716,7 @@ if($('#sendPriv'))$('#sendPriv').onclick=()=>{const t=$('#priv').value.trim();if
  const a=document.createElement('a');a.href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. Os escribo sobre mi visita'+(stars?' (nota: '+stars+' de 5)':'')+':\n'+t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();$('#priv').value='';closeAll();toast('Dale a enviar en WhatsApp y le llega al equipo.')};
 
 /* ===== la tarjeta de la casa (js/tarjeta.js): solo en los locales que la tienen ===== */
-if(LOCAL.tiene.tarjeta){const s=document.createElement('script');s.src='js/tarjeta.js?v=37807015';document.body.appendChild(s)}
+if(LOCAL.tiene.tarjeta){const s=document.createElement('script');s.src='js/tarjeta.js?v=fa48ece9';document.body.appendChild(s)}
 </script>
 </body>
 </html>

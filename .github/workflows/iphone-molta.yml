@@ -1,4 +1,4 @@
-# Molta en un iPhone simulado con el Safari de Apple. Prueba la dirección de prueba de esta rama (Cloudflare Pages), no la web en vivo.
+# Molta en un iPhone simulado, con el Safari de Apple y el dedo con el que Apple prueba sus apps. Prueba los archivos de esta rama, sin publicar nada.
 # El guion es el mismo de la fábrica de webs (codigo/plantilla-local/pruebas/iphone.mjs). El repositorio es público: los Mac de GitHub no cuestan nada.
 name: Molta en un iPhone
 on:
@@ -7,6 +7,7 @@ on:
     paths:
       - 'frontend/public/demos/molta/**'
       - 'webs-negocios/molta/iphone.mjs'
+      - 'webs-negocios/molta/iphone/**'
       - '.github/workflows/iphone-molta.yml'
   workflow_dispatch:
 permissions:
@@ -16,33 +17,35 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    name: Safari de iPhone
-    runs-on: macos-15
-    timeout-minutes: 40
-    env:
-      WEB: https://molta-base.ooox-software.pages.dev/demos/molta/
+    name: Safari de iPhone (${{ matrix.mac }})
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-26] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
             frontend/public/demos/molta
             webs-negocios/molta
-      - name: Esperar a que la dirección de prueba tenga esta versión
-        run: |
-          mia=$(grep -oE 'negocio\.js\?v=\w+' frontend/public/demos/molta/index.html | head -1); mio=$(grep -oE 'local\.js\?v=\w+' frontend/public/demos/molta/index.html | head -1); echo "busco $mia y $mio"
-          for i in $(seq 60); do h=$(curl -s "$WEB"); if echo "$h" | grep -qF "$mia" && echo "$h" | grep -qF "$mio"; then echo "lista"; exit 0; fi; sleep 10; done; echo "no llega"; exit 1
       - name: Encender el iPhone
         run: |
-          sudo safaridriver --enable
-          xcrun simctl list runtimes | grep iOS
-          id=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]|iPhone 2' | grep -oE '[0-9A-F-]{36}' | head -1)
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          id=$(xcrun simctl list devices available | grep -E 'iPhone 1[5-9]|iPhone 2' | grep -oE '[0-9A-F-]{36}' | head -1); echo "APARATO=$id" >> "$GITHUB_ENV"
           xcrun simctl list devices available | grep "$id"
           xcrun simctl boot "$id" && xcrun simctl bootstatus "$id" -b
+      - name: Preparar el dedo
+        timeout-minutes: 32
+        working-directory: webs-negocios/molta/iphone
+        run: |
+          set -o pipefail
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+          xcodebuild build-for-testing -project Dedo.xcodeproj -scheme Dedo -destination "id=$APARATO" -derivedDataPath build COMPILER_INDEX_STORE_ENABLE=NO ONLY_ACTIVE_ARCH=YES | grep -E 'error|warning: |SUCCEEDED|FAILED|Compiling|Build description' | cut -c1-300
       - name: Usar la web con el dedo
-        run: node webs-negocios/molta/iphone.mjs "$WEB" --salida "$RUNNER_TEMP/iphone"
+        run: node webs-negocios/molta/iphone.mjs frontend/public/demos/molta --aparato "$APARATO" --salida "$RUNNER_TEMP/iphone"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone
+          name: iphone-${{ matrix.mac }}
           path: ${{ runner.temp }}/iphone
           retention-days: 14

@@ -181,10 +181,12 @@ function Mazo(o){
  /* si el foco entra en otra sección (tabulador, lector de pantalla), se va a ella */
  raiz.addEventListener('focusin',e=>{if(modo==='dedo')return;const k=PN.findIndex(p=>p.contains(e.target));if(k<0||TODAS[L[lim(meta,0,ult())]].k===k)return;ir(k,{fase:!k&&PORT&&PORT.final&&PORT.final.contains(e.target)?1:0})});
 
- /* la página nunca se desplaza: si el navegador la mueve (al cerrar el teclado, al enfocar algo), vuelve a su sitio */
- const escribe=()=>/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'');
+ /* la página nunca se desplaza: si el navegador la mueve (al cerrar el teclado, al enfocar algo), vuelve a su sitio.
+    Mientras se escribe manda el navegador, que la sube para que el teclado no tape el campo. También si el campo está dentro de un marco (la carta) */
+ const escribe=()=>{let a=document.activeElement;try{while(a&&a.tagName==='IFRAME')a=a.contentDocument.activeElement}catch(e){}return!!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio)$/.test(a.type)};
  const recoloca=()=>{if(raiz.scrollTop)raiz.scrollTop=0;if(raiz.scrollLeft)raiz.scrollLeft=0;if(!lupa()&&!escribe()&&(scrollX||scrollY))scrollTo(0,0)};
  addEventListener('scroll',recoloca,{passive:true});raiz.addEventListener('scroll',recoloca,{passive:true});addEventListener('focusout',()=>setTimeout(recoloca,80));
+ if(G.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(recoloca,80));   // el teclado se cierra: lo que pasa dentro de un marco no avisa aquí
  const remide=()=>{mide();pinta()};
  addEventListener('resize',remide);addEventListener('orientationchange',()=>setTimeout(remide,250));addEventListener('load',remide);
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(remide);
