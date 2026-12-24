@@ -6,9 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const URLW = process.argv[2], i = process.argv.indexOf('--salida'), SALIDA = path.resolve(i > 0 ? process.argv[i + 1] : 'iphone'); fs.mkdirSync(SALIDA, { recursive: true });
-const espera = ms => new Promise(r => setTimeout(r, ms)), W = 'http://127.0.0.1:4777', drv = spawn('safaridriver', ['-p', '4777'], { stdio: 'inherit' }); await espera(3000);
+const espera = ms => new Promise(r => setTimeout(r, ms)), W = 'http://localhost:4777', drv = spawn('safaridriver', ['-p', '4777', '--diagnose'], { stdio: 'inherit' }); drv.on('error', e => console.log('safaridriver no arranca: ' + e.message)); drv.on('exit', c => console.log('safaridriver ha terminado con ' + c));
+for (let n = 0; n < 40; n++) { try { const r = await fetch(W + '/status'); console.log('safaridriver contesta', (await r.text()).slice(0, 120)); break } catch (e) { await espera(500) } }
 const pide = async (m, r, b) => { const x = await fetch(W + r, { method: m, headers: { 'content-type': 'application/json' }, ...(b ? { body: JSON.stringify(b) } : {}) }), j = await x.json(); if (j.value && j.value.error) throw new Error(j.value.error + ': ' + String(j.value.message).slice(0, 200)); return j.value };
-let S; for (let n = 0; n < 3 && !S; n++) try { S = await pide('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } } }) } catch (e) { console.log('sesión: ' + e.message); await espera(15000) }
+let S; for (let n = 0; n < 3 && !S; n++) try { S = await pide('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceType': 'iPhone' } } }) } catch (e) { console.log('sesión: ' + e.message + (e.cause ? ' (' + (e.cause.code || e.cause.message) + ')' : '')); await espera(15000) }
 if (!S) { drv.kill(); process.exit(2) }
 const R = '/session/' + S.sessionId; console.log('Aparato:', JSON.stringify(S.capabilities));
 const js = (f, ...a) => pide('POST', R + '/execute/async', { script: 'const cb=arguments[arguments.length-1],a=[...arguments].slice(0,-1);Promise.resolve().then(()=>(' + f + ')(...a)).then(v=>cb({v}),e=>cb({e:String(e)}))', args: a }).then(r => { if (r.e) throw new Error(r.e); return r.v });

@@ -8,6 +8,8 @@
    ============================================================ */
 (function(g){
 'use strict';
+/* cuántos días se mira hacia delante para saber cuándo abre: hay quien cierra dos meses */
+const LEJOS=120;
 const D=1440,DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],
  MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const min=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(String(s||'').trim());return m&&+m[2]<60&&m[1]*60+ +m[2]<=D?m[1]*60+ +m[2]:null};
@@ -28,7 +30,7 @@ function estado(N,t){const n=ahora(t);
  if(hoy||noche){let fin=hoy?hoy[1]:noche[1]-D;
   for(let i=0;i<8;i++){const d=Math.floor(fin/D),r=tramos(N,suma(n.fecha,d)).find(([a])=>a===fin-d*D);if(!r)break;fin=d*D+r[1]}   // un tramo pegado al siguiente (abierto 24 horas) es el mismo
   return{abierto:true,hasta:hora(fin),siempre:fin-n.min>=D,ahora:n}}
- for(let k=0;k<=30;k++){const f=suma(n.fecha,k),s=tramos(N,f).find(([a])=>k>0||a>n.min);if(s)return{abierto:false,abre:{dentro:k,dia:DIAS[diaDe(f)],fecha:f,hora:hora(s[0])},ahora:n}}
+ for(let k=0;k<=LEJOS;k++){const f=suma(n.fecha,k),s=tramos(N,f).find(([a])=>k>0||a>n.min);if(s)return{abierto:false,abre:{dentro:k,dia:DIAS[diaDe(f)],fecha:f,hora:hora(s[0])},ahora:n}}
  return{abierto:false,abre:null,ahora:n}}
 
 const cuando=a=>a.dentro===0?'hoy':a.dentro===1?'mañana':a.dentro<7?'el '+a.dia:'el '+ +a.fecha.slice(8)+' de '+MESES[+a.fecha.slice(5,7)-1];
@@ -37,13 +39,14 @@ const enTexto=r=>r.map(([a,b])=>'de '+hora(a)+' a '+hora(b)).join(' y ');
 function frases(N,t){const e=estado(N,t),a=e.abre;let larga='',corta='';
  if(e.abierto){larga=e.siempre?'Abierto las 24 horas.':'Ahora mismo está abierto, hasta las '+e.hasta+'.';corta=e.siempre?'abierto las 24 horas':'abierto hasta las '+e.hasta}
  else if(a){larga=a.dentro===0?'Abre hoy a las '+a.hora+'.':'Ahora está cerrado: abre '+cuando(a)+' a las '+a.hora+'.';corta='abre '+cuando(a)+' a las '+a.hora}
+ else if(Object.values(N.horario||{}).flat().some(r=>Array.isArray(r)&&min(r[0])!=null&&min(r[1])!=null)){larga='Ahora está cerrado.';corta='ahora cerrado'}
  const m=suma(e.ahora.fecha,1),x=festivo(N,m);if(x&&(e.abierto||(a&&a.dentro===0)))larga+=x.length?' Mañana, horario especial: '+enTexto(tramos(N,m))+'.':' Mañana, cerrado.';
  return{larga,corta,estado:e}}
 
 /* a qué horas se puede recoger un pedido hecho ahora: solo con el local abierto. prepara: minutos que hacen falta;
    abre: primera hora del día para recoger, si no es la de abrir. Devuelve [{chip, frase}]; vacío si no hay horario */
 function recogida(N,t,o){o=Object.assign({prepara:10,paso:15,cuantas:4,abre:''},o);const n=ahora(t),out=[],techo=m=>Math.ceil(m/o.paso)*o.paso;
- for(let k=-1;k<=30&&!out.length;k++){const f=suma(n.fecha,k),ya=n.min-k*D;   // ya: el minuto de ahora contado desde las 0:00 de ese día
+ for(let k=-1;k<=LEJOS&&!out.length;k++){const f=suma(n.fecha,k),ya=n.min-k*D;   // ya: el minuto de ahora contado desde las 0:00 de ese día
   tramos(N,f).forEach(([a,b],i)=>{if(out.length>=o.cuantas||ya+o.prepara>b)return;
    const ini=i===0&&min(o.abre)>a?min(o.abre):a+o.prepara;let m;   // ini: desde cuándo se puede recoger ese día
    if(ya+o.prepara>=ini){out.push({chip:'En '+o.prepara+' minutos',frase:'en '+o.prepara+' minutos'});m=techo(ya+o.prepara+1)}else m=techo(ini);

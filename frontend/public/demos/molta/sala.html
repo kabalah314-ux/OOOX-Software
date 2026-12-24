@@ -10,9 +10,9 @@
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css?v=7a0f023b">
 <link rel="stylesheet" href="css/reservas.css?v=1a41f1bd">
-<script src="data/negocio.js?v=b41aa5b4"></script>
-<script src="js/piezas.js?v=40517819"></script>
-<script src="js/local.js?v=1a262a02"></script>
+<script src="data/negocio.js?v=8c3b3db2"></script>
+<script src="js/piezas.js?v=88de2a17"></script>
+<script src="js/local.js?v=7261b599"></script>
 <style>
 /* El panel del local: lo que ven el camarero, la cocina, la barra y el dueño. Mismo sistema que la web, sobre el fondo azul. */
 html,body{min-height:100%}
@@ -147,8 +147,8 @@ main{padding:10px var(--m) calc(40px + var(--sb))}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="js/gsap.min.js?v=28033e44"></script>
-<script src="js/sala-nucleo.js?v=2707a713"></script>
-<script src="js/sala.js?v=d8dbb309"></script>
+<script src="js/sala-nucleo.js?v=43638f38"></script>
+<script src="js/sala.js?v=2b85861f"></script>
 <script src="js/reservas-panel.js?v=1351217c"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -158,7 +158,7 @@ if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"
 const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)};
 const VISTAS=['sala','cocina','barra','reservas','llamadas','carta','dia'],NOM={cocina:'cocina',barra:'barra'};
-const ULTRA=N.plan==='ultra'||!!N.demo;$('#t-llamadas').hidden=!ULTRA;$('#t-reservas').hidden=!N.reservas;
+const ULTRA=N.plan==='ultra'||!!N.demo;$('#t-llamadas').hidden=!ULTRA;$('#t-reservas').hidden=!N.reservas||!LOCAL.tiene.demo;   // las reservas aún no tienen servidor: en un local de verdad no podría entrar ninguna
 let diaRes='';
 const TEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5z"/></svg>';
 const TIPO={info:'Solo quería información',pedido:'Pedido para recoger',encargo:'Encargo',reserva:'Reserva',recado:'Recado',proveedor:'Proveedor',queja:'Queja'};
@@ -204,10 +204,10 @@ const P={
   <div>${PanelReservas.html(S,SALA.cfg,diaRes,{nuevas:[...nuevasRes]})}</div>
   ${LOCAL.tiene.prueba?`<div class="fila"><a class="btn" href="${LOCAL.con('asistente.html')}">Probar el asistente de reservas</a></div>`:''}`},
  llamadas(S){const L=(S.llamadas||[]).slice().reverse(),n=L.filter(c=>!c.ok).length;
-  return `<div class="vhd"><h1 class="head">${n?(n===1?'una llamada por ver.':n+' llamadas por ver.'):'teléfono al día.'}</h1><p>El asistente coge el teléfono cuando no podéis, contesta lo que sabe y deja aquí lo que hay que hacer: pedidos para recoger, encargos, recados y proveedores.</p></div>
+  return `<div class="vhd"><h1 class="head">${n?(n===1?'una llamada por ver.':n+' llamadas por ver.'):'teléfono al día.'}</h1><p>El asistente coge el teléfono cuando no podéis, contesta lo que sabe y deja aquí lo que hay que hacer: pedidos para recoger, encargos, recados y proveedores. Se borran solas a los 30 días.</p></div>
   <div class="cola">${L.length?L.map(c=>`<article class="co ${c.urgente||(c.tipo==='pedido'&&!c.ok)?'pide':''} ${c.ok?'hecha':''}" data-k="c${c.id}"><span class="nd">${TEL}</span><h3>${TIPO[c.tipo]||'Recado'}${c.quien?', '+esc(c.quien):''}</h3>
    <p>${c.l?lin(c.l).join('<br>')+'<br>Total '+eur(c.total)+(c.hora?', para las '+esc(c.hora):'')+(c.texto?'<br>':''):''}${esc(c.texto)}</p><small>${hhmm(c.t)}${c.de?', '+esc(c.de):''}${c.min?', '+c.min+' min':''}${c.urgente?', urgente':''}</small>
-   <div class="acts">${c.ok?'':`<button class="btn pri" data-a="llamadaOk" data-id="${c.id}">Hecho</button>`}${c.de?`<a class="btn" href="tel:${c.de.replace(/[^0-9+]/g,'')}">Llamar</a>`:''}</div></article>`).join(''):'<p class="nada">Todavía no ha entrado ninguna llamada.</p>'}</div>
+   <div class="acts">${c.ok?'':`<button class="btn pri" data-a="llamadaOk" data-id="${c.id}">Hecho</button>`}${c.de?`<a class="btn" href="tel:${c.de.replace(/[^0-9+]/g,'')}">Llamar</a>`:''}${c.ok?`<button class="btn" data-a="llamadaBorra" data-id="${c.id}">Borrar</button>`:''}</div></article>`).join(''):'<p class="nada">Todavía no ha entrado ninguna llamada.</p>'}</div>
   ${SALA.remoto?'':'<div class="fila"><button class="btn" data-a="simular">Simular tres llamadas</button></div>'}`},
  carta(S){const secs=[...new Set(D.map(d=>d.sec))],n=S.agotados.length,gof={};(N.carta.grupos||[]).forEach(([g,ss])=>(ss||[]).forEach(s=>{gof[s]=g}));
   return `<div class="vhd"><h1 class="head">${n?(n===1?'un agotado.':n+' agotados.'):'hay de todo.'}</h1><p>Toca un plato cuando se acabe: desaparece de la carta de todos los móviles en el momento. Tócalo otra vez cuando vuelva.</p></div>
@@ -223,10 +223,10 @@ const P={
 /* con servidor: sin conexión se dice en grande (un pedido que no entra es un cliente enfadado) y sin clave se pide */
 let corteT=0;function pintaRed(){const r=SALA.red(),c=$('#corte');if(r==='cortada'){if(c.hidden){clearTimeout(corteT);corteT=setTimeout(()=>{if(SALA.red()==='cortada'){c.hidden=false;pita()}},2500)}}else{clearTimeout(corteT);c.hidden=true}
  c.textContent='Sin conexión: los pedidos nuevos no están entrando. Mira la wifi; se reintenta solo.'}
-function pideClave(){const mal=SALA.red()==='clave';if($('#fClave')&&$('#fClave').dataset.mal===String(mal))return;$('#tabs').hidden=true;
- $('#main').innerHTML=`<form class="clave" id="fClave" data-mal="${mal}" novalidate><h1 class="head">la clave del local.</h1><p>${mal?'Esa clave no es la de este local. Pídesela al encargado.':'Se pone una sola vez en cada móvil o tablet del equipo.'}</p><label class="fld"><span>Clave</span><input id="iClave" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false"></label><button class="btn pri">Entrar</button></form>`;
+function pideClave(){const mal=SALA.red();if($('#fClave')&&$('#fClave').dataset.mal===mal)return;$('#tabs').hidden=true;
+ $('#main').innerHTML=`<form class="clave" id="fClave" data-mal="${mal}" novalidate><h1 class="head">la clave del local.</h1><p>${mal==='clave'?'Esa clave no es la de este local. Pídesela al encargado.':mal==='bloqueado'?'Demasiadas claves equivocadas. Espera 10 minutos y prueba otra vez.':'Se pone una sola vez en cada móvil o tablet del equipo.'}</p><label class="fld"><span>Clave</span><input id="iClave" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false"></label><button class="btn pri">Entrar</button></form>`;
  $('#fClave').onsubmit=e=>{e.preventDefault();const v=$('#iClave').value.trim();if(!v){$('#iClave').focus();return}$('#main').innerHTML='<p class="nada">Entrando…</p>';SALA.entrar(v)};$('#iClave').focus()}
-function pinta(){pintaRed();if(!SALA.conClave()){if(SALA.red()==='clave'||(SALA.red()==='bien'))pideClave();else if(!$('#fClave'))$('#main').innerHTML='<p class="nada">Conectando con el local…</p>';return}$('#tabs').hidden=false;
+function pinta(){pintaRed();if(!SALA.conClave()){if(/^(clave|bloqueado|bien)$/.test(SALA.red()))pideClave();else if(!$('#fClave'))$('#main').innerHTML='<p class="nada">Conectando con el local…</p>';return}$('#tabs').hidden=false;
  const S=SALA.estado(),m=$('#main');
  /* avisos en las pestañas */
  const c=cola(S).length,nc=ticketsDe(S,'cocina').filter(x=>x.k.e==='nuevo').length,nb=ticketsDe(S,'barra').filter(x=>x.k.e==='nuevo').length;
@@ -263,9 +263,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
    rechazar:()=>SALA.rechazar(id),atender:()=>SALA.atender(id),
    servido:()=>SALA.ticket(id,d.est,'servido'),ticket:()=>SALA.ticket(id,d.est,d.e),
    agotar:()=>SALA.agotar(d.p,b.getAttribute('aria-pressed')!=='true'),
-   cerrar:()=>SALA.cerrar(mesa).then(()=>{cierraHoja();toast('Mesa '+mesa+' cerrada y libre.')}),
+   cerrar:()=>SALA.cerrar(mesa).then(r=>{if(r.error&&r.error!=='mesa')return;cierraHoja();toast('Mesa '+mesa+' cerrada y libre.')}),   // «mesa»: otra tablet ya la había cerrado
    abrir:()=>SALA.abrir(mesa),ver:()=>abreHoja(mesa),cierraHoja,
-   llamadaOk:()=>SALA.llamadaOk(id),salir:()=>SALA.salir(),
+   llamadaOk:()=>SALA.llamadaOk(id),llamadaBorra:()=>SALA.llamadaBorra(id),salir:()=>SALA.salir(),
    diaRes:()=>{diaRes=d.f;nuevasRes.clear();pinta()},
    simular:()=>{const a=D[0],b=D.find(d=>SALA.cfg.P[d.id].est==='cocina')||D[D.length-1];SALA.llamada({que:'pedido',quien:'Marta',hora:'10:30',de:'612 345 678',min:1.4,l:[{p:a.id,q:2},{p:b.id,q:1}]})
     .then(()=>SALA.llamada({que:'encargo',quien:'Jordi',de:'633 221 100',min:2.1,texto:'Quiere una docena de '+b.name.toLowerCase()+' para el viernes a primera hora. Pide que le confirméis si se puede y el precio.'}))
@@ -279,7 +279,7 @@ let ac=null;addEventListener('pointerdown',()=>{if(!ac){try{ac=new (window.Audio
 function pita(){if(!ac)return;try{[0,.16].forEach((t,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=i?880:660;g.gain.setValueAtTime(.0001,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.18,ac.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t+.22);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.24)})}catch(e){}}
 
 /* si una acción no llega al servidor, se dice: antes el botón no hacía nada y nadie se enteraba */
-['aceptar','rechazar','ticket','agotar','atender','abrir','cerrar','llamadaOk'].forEach(k=>{const f=SALA[k];SALA[k]=(...x)=>f(...x).then(r=>{if(r&&r.error==='red')toast('No ha llegado: no hay conexión. Prueba otra vez.');return r})});
+['aceptar','rechazar','ticket','agotar','atender','abrir','cerrar','llamadaOk','llamadaBorra'].forEach(k=>{const f=SALA[k];SALA[k]=(...x)=>f(...x).then(r=>{if(r&&r.error&&!/^(agotado|mesa)$/.test(r.error))toast(r.error==='red'?'No ha llegado: no hay conexión. Prueba otra vez.':/^(pedido|ticket|aviso|llamada|no_encontrada)$/.test(r.error)?'Eso ya lo ha hecho otra pantalla.':'No se ha podido hacer. Prueba otra vez.');return r})});
 SALA.on(pinta);pinta();setInterval(()=>{if(!document.hidden&&!hojaMesa&&vista!=='carta'&&SALA.conClave())pinta()},20000);
 </script>
 </body>

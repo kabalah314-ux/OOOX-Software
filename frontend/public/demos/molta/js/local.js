@@ -23,7 +23,9 @@
  if(M===propio)Object.entries(N.color||{}).forEach(([k,v])=>R.style.setProperty('--'+k,v));
  /* qué piezas tiene este local (js/piezas.js). Lo marcado con data-si="pieza" no se enseña si falta, y pintar() lo quita */
  const tiene=Piezas.de(N);
- {const no=['tarjeta','pago','pedido','mesa','resena','privado','opinion','prueba'].filter(k=>!tiene[k]);if(no.length){const s=document.createElement('style');s.textContent=no.map(k=>'[data-si="'+k+'"]').join(',')+'{display:none!important}';document.head.appendChild(s)}}
+ /* a un producto le puede faltar un dato: la carta entera no se para por eso */
+ ((N.carta||{}).productos||[]).forEach(d=>{d.al=d.al||[];d.ing=d.ing||[];d.st=d.st||[];d.line=d.line||'';d.desc=d.desc||''});
+ {const no=['tarjeta','pago','pedido','mesa','resena','privado','opinion','legal','prueba'].filter(k=>!tiene[k]);if(no.length){const s=document.createElement('style');s.textContent=no.map(k=>'[data-si="'+k+'"]').join(',')+'{display:none!important}';document.head.appendChild(s)}}
  if(!tiene.pedido)R.classList.add('sinpedido');
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],N);

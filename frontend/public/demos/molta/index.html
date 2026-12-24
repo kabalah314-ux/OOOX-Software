@@ -10,9 +10,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css?v=7a0f023b">
-<script src="data/negocio.js?v=b41aa5b4"></script>
-<script src="js/piezas.js?v=40517819"></script>
-<script src="js/local.js?v=1a262a02" data-portada></script>
+<script src="data/negocio.js?v=8c3b3db2"></script>
+<script src="js/piezas.js?v=88de2a17"></script>
+<script src="js/local.js?v=7261b599" data-portada></script>
 <style>
 html{background:var(--field);overflow-x:clip}
 body{overflow-x:clip}
@@ -366,7 +366,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
             <div class="perf" aria-hidden="true"></div>
             <label class="fld"><span>Tu nombre, como saldrá en la tarjeta</span><input id="nm" type="text" autocomplete="given-name" maxlength="18"></label>
             <label class="fld"><span>Tu WhatsApp. Si ya eres socio, basta con esto</span><input id="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="send" placeholder="612 345 678"></label>
-            <label class="chk"><input type="checkbox" id="ok"><span data-t="textos.tarjeta.consentimiento">Quiero mi tarjeta y alguna novedad de molta por WhatsApp. Me doy de baja cuando quiera.</span></label>
+            <label class="chk"><input type="checkbox" id="ok"><span data-t="textos.tarjeta.consentimiento">Quiero mi tarjeta de la casa, con mi nombre y mi número.</span></label>
             <button class="btn pri wide" id="getCode" type="submit">Crear mi tarjeta</button>
           </form>
           <div class="mon" id="mon" hidden>
@@ -426,7 +426,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
       <div class="fgrid">
         <p><span data-t="textos.cierre.linea">Cafè d'especialitat. Carrer de Verdi, 52, Gràcia, Barcelona.</span> <a class="ig" id="igF" href="#" target="_blank" rel="noopener" hidden></a></p>
         <p class="muted" id="demoP">Esta web es una demo de <a href="https://ooox.es">OOOX</a>: <span data-t="textos.cierre.demo">molta no existe: el local, las fotos, la carta, los precios y los premios son de ejemplo.</span> <span id="aMod" hidden><a href="modelos.html">Ver los cuatro diseños</a>.</span></p>
-        <div class="fact"><a class="btn pri" id="aPrueba" href="prueba.html" hidden>Probar una mesa</a><button class="btn" id="toTop">Volver a la entrada</button></div>
+        <div class="fact"><a class="btn pri" id="aPrueba" data-si="prueba" href="prueba.html" hidden>Probar una mesa</a><button class="btn" id="toTop">Volver a la entrada</button></div>
       </div>
     </div>
   </footer>
@@ -436,8 +436,8 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
 <section class="sheet" id="p-resena" role="dialog" aria-modal="true" aria-labelledby="rT" aria-hidden="true" inert>
   <div class="shd"><h2 class="head" id="rT">¿qué tal<br>tu visita?</h2><button class="rb" data-close aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sbody">
-    <p>Diez segundos. Lo leemos todo.</p>
-    <div class="stars" id="starsel" role="group" aria-label="Tu nota, de una a cinco estrellas"></div>
+    <p data-si="privado">Diez segundos. Lo leemos todo.</p>
+    <div class="stars" id="starsel" data-si="privado" role="group" aria-label="Tu nota, de una a cinco estrellas"></div>
     <a class="btn pri wide" id="gReview" data-si="resena" data-href="lugar.resena" href="https://www.google.com/maps/search/?api=1&amp;query=Carrer+de+Verdi+Barcelona" target="_blank" rel="noopener">Escribir la reseña en Google</a>
     <label class="fld" data-si="privado"><span>¿Algo que mejorar? Esto solo lo lee el equipo.</span><textarea id="priv"></textarea></label>
     <button class="btn wide" id="sendPriv" data-si="privado" data-t="textos.resena.privado">Enviar solo a molta</button>
@@ -471,7 +471,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
 </div>
 
 <script src="js/gsap.min.js?v=28033e44"></script>
-<script src="js/horario.js?v=506a7ab6"></script>
+<script src="js/horario.js?v=49fd0221"></script>
 <script src="js/mazo.js?v=e1aa2647"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -498,9 +498,9 @@ addEventListener('load',fitMark);addEventListener('resize',fitMark);if(document.
 const marca=()=>LOCAL.marca($('.wm'));marca();addEventListener('load',marca);addEventListener('resize',marca);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(marca);
 $('#track').setAttribute('aria-label','Entrada a '+N.nombre);$('#cartaF').title='La carta de '+N.nombre;$('#fin').setAttribute('aria-label',N.nombre);
 $$('a.ig').forEach(a=>{if(N.instagram)a.href='https://www.instagram.com/'+N.instagram+'/';else a.hidden=true});if(N.instagram)$('#igF').textContent='@'+N.instagram;
-if(!N.demo)$('#demoP').innerHTML='<a href="legal.html">Aviso legal y privacidad</a>. Web de <a href="https://ooox.es">OOOX</a>.';else $('#aMod').hidden=!(N.diseno&&N.diseno.galeria);
+if(!LOCAL.tiene.demo)$('#demoP').innerHTML=Piezas.pie(N);else $('#aMod').hidden=!(N.diseno&&N.diseno.galeria);
 /* en las muestras con mesas, el cierre lleva a la prueba guiada del pedido en mesa */
-$('#aPrueba').hidden=!(N.demo&&N.plan&&N.plan!=='basico');
+{const a=$('#aPrueba');if(a)a.hidden=!(N.plan&&N.plan!=='basico')}
 /* llamar y escribir: solo si el local ha dado su teléfono o su WhatsApp */
 {const T=LOCAL.tiene;if(T.tel){$('#aTel').href='tel:'+T.tel;$('#aTel').hidden=false}if(T.wa){$('#aWa').href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. ');$('#aWa').hidden=false}}
 const DAYS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
@@ -509,12 +509,14 @@ if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)};
 
 /* ===== abierto ahora: madrugadas, festivos y turnos partidos, en js/horario.js. Se repasa cada minuto y al volver a la página ===== */
-function abierto(){const f=Horario.frases(N);$('#openLine').textContent=N.lugar.zona+'. '+f.larga;$('#ixOpen').textContent=f.corta||N.lugar.calle;$('#navFacts').textContent=N.lugar.calle+'. '+f.larga}
+function abierto(){const f=Horario.frases(N);$('#openLine').textContent=N.lugar.zona+'. '+f.larga;$('#ixOpen').textContent=f.corta||N.lugar.calle;$('#navFacts').textContent=N.lugar.calle+'. '+f.larga;tabla()}
 abierto();setInterval(abierto,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)abierto()});
-(function(){const n={d:Horario.ahora().dia};
+/* la tabla de la semana. Si hoy es festivo, su horario va en una fila aparte, arriba: la semana sigue siendo la de siempre */
+function tabla(){const h=Horario.ahora(),fx=Horario.festivo(N,h.fecha),n={d:fx?-1:h.dia},hm=r=>r.length?r.map(x=>x.join('\u00a0a\u00a0')).join(' y '):'Cerrado',T=$('#hrs tbody');
+ if(!Object.values(HOURS||{}).some(r=>r&&r.length)){T.innerHTML='';return}
  /* días seguidos con el mismo horario van en una sola fila */
- const G=[];[1,2,3,4,5,6,0].forEach(d=>{const r=HOURS[d]||[],k=r.length?r.map(x=>x.join('\u00a0a\u00a0')).join(' y '):'Cerrado',g=G[G.length-1];if(g&&g.k===k)g.d.push(d);else G.push({k,d:[d]})});
- $('#hrs tbody').innerHTML=G.map(g=>{const t=g.d.includes(n.d),a=DAYS[g.d[0]],b=DAYS[g.d[g.d.length-1]].toLowerCase();return`<tr class="${t?'today':''}"><th scope="row">${g.d.length>1?a+' a '+b:a}${t?' (hoy)':''}</th><td>${g.k}</td></tr>`}).join('')})();
+ const G=[];[1,2,3,4,5,6,0].forEach(d=>{const r=HOURS[d]||[],k=hm(r),g=G[G.length-1];if(g&&g.k===k)g.d.push(d);else G.push({k,d:[d]})});
+ const html=(fx?`<tr class="today"><th scope="row">Hoy</th><td>${hm(fx)}</td></tr>`:'')+G.map(g=>{const t=g.d.includes(n.d),a=DAYS[g.d[0]],b=DAYS[g.d[g.d.length-1]].toLowerCase();return`<tr class="${t?'today':''}"><th scope="row">${g.d.length>1?a+' a '+b:a}${t?' (hoy)':''}</th><td>${g.k}</td></tr>`}).join('');if(T._h!==html){T._h=html;T.innerHTML=html}}
 
 /* ===== entrada: una imagen del local. En disco es toda la portada; en los demás se llega a ella con el primer gesto ===== */
 const v=$('#v'),intro=$('#intro'),roller=$('#roller'),index=$('#index'),scrimB=$('#scrimB');let cur=0,ready=false;const DIR=!!CF.directa;
@@ -701,7 +703,7 @@ $('#cartPill').onclick=()=>{closeAll();M.ir(1,{luego:()=>aCarta({ooox:'openCart'
 
 /* ===== reseña ===== */
 let stars=0;const STAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
-$('#starsel').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" aria-label="${i} ${i>1?'estrellas':'estrella'}" aria-pressed="false">${STAR}</button>`).join('');
+if($('#starsel'))$('#starsel').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" aria-label="${i} ${i>1?'estrellas':'estrella'}" aria-pressed="false">${STAR}</button>`).join('');
 $$('#starsel button').forEach(b=>b.onclick=()=>{stars=+b.dataset.s;$$('#starsel button').forEach(x=>{const on=+x.dataset.s<=stars;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
 /* el mensaje privado sale por el WhatsApp del local, con la nota si la ha puesto. En una muestra sin WhatsApp se explica, no se finge */
 if($('#sendPriv'))$('#sendPriv').onclick=()=>{const t=$('#priv').value.trim();if(!t){toast('Escribe algo y se lo pasamos al equipo.');$('#priv').focus();return}

@@ -39,7 +39,7 @@ window.NEGOCIO={
  textos:{
   entrada:{titulo:'tostado aquí,\nsin prisa.',lead:'Café de especialidad que tostamos en el local y desayunos de temporada en el Carrer de Verdi, Gràcia.',bienvenida:'bienvenido a molta.',saludo:'Bon dia. ¿Qué te apetece?'},
   indice:{carta:'{n} cosas ricas',tarjeta:'al sexto, invita molta',resena:'cuéntanos qué tal'},
-  tarjeta:{titulo:'al sexto café,\ninvita molta.',lead:'Tu tarjeta de la casa se sella sola con cada café que pides.',consentimiento:'Quiero mi tarjeta y alguna novedad de molta por WhatsApp. Me doy de baja cuando quiera.'},
+  tarjeta:{titulo:'al sexto café,\ninvita molta.',lead:'Tu tarjeta de la casa se sella sola con cada café que pides.',consentimiento:'Quiero mi tarjeta de la casa, con mi nombre y mi número.'},
   visita:{titulo:'carrer de\nverdi, 52.'},
   cierre:{linea:"Cafè d'especialitat. Carrer de Verdi, 52, Gràcia, Barcelona.",demo:'molta no existe: el local, las fotos, la carta, los precios y los premios son de ejemplo.'},
   resena:{privado:'Enviar solo a molta',gracias:'Gracias. Le llega al equipo de molta.'}

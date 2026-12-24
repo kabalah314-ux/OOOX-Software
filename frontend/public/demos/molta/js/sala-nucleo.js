@@ -20,7 +20,7 @@ const ORDEN=['nuevo','marcha','listo','servido'];
 
 const tiene=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 /* topes para que nadie llene la sala desde casa */
-const TOPE={pendMesa:3,pendMovil:2,intentos:10,castigo:3e5,olvido:12*36e5,dias:92};
+const TOPE={pendMesa:3,pendMovil:2,sinEmpezar:6,porMesa:60,intentos:10,castigo:3e5,olvido:12*36e5,dias:92,guarda:30};   // guarda: días que se conservan las llamadas y las reservas pasadas
 function nuevo(t){return{v:0,np:0,n:0,ns:0,na:0,nl:0,nr:0,dia:DIA(t||Date.now()),mesas:{},pedidos:[],avisos:[],agotados:[],cerradas:[],fallos:{},llamadas:[],reservas:[],historial:[]}}
 const TIPOS=['info','pedido','encargo','reserva','recado','proveedor','queja'];
 
@@ -122,7 +122,8 @@ function anularReserva(S,cfg,a,t){const r=buscar(S,a);if(!r)return{error:'no_enc
 /* las reservas de un día, para el panel */
 function reservasDe(S,f){return(S.reservas||[]).filter(r=>!f||r.fecha===f).sort((x,y)=>x.fecha<y.fecha?-1:x.fecha>y.fecha?1:x.min-y.min).map(reservaPublica)}
 
-function lineas(S,cfg,l){const out=[];(Array.isArray(l)?l:[]).slice(0,40).forEach(x=>{const d=x&&typeof x.p==='string'&&tiene(cfg.P,x.p)?cfg.P[x.p]:null;if(!d||S.agotados.includes(x.p))return;
+/* fuera: aquí se apuntan los nombres de lo que se ha quitado por estar agotado, para poder decirlo */
+function lineas(S,cfg,l,fuera){const out=[];(Array.isArray(l)?l:[]).slice(0,40).forEach(x=>{const d=x&&typeof x.p==='string'&&tiene(cfg.P,x.p)?cfg.P[x.p]:null;if(!d)return;if(S.agotados.includes(x.p)){if(fuera&&!fuera.includes(d.n))fuera.push(d.n);return}
  const q=Math.max(1,Math.min(20,x.q|0)),oi=d.pr.length>1?Math.max(0,Math.min(d.pr.length-1,x.o|0)):0;
  out.push({p:x.p,n:d.n,o:d.o?d.o[oi]:null,q,pr:d.pr[oi],est:d.est})});return out}
 function codigo(S){let c;do{c=String(1000+Math.floor(Math.random()*9000))}while(Object.values(S.mesas).some(m=>m.cod===c));return c}
@@ -142,28 +143,35 @@ function cierra(S,mesa,t){const m=tiene(S.mesas,mesa)?S.mesas[mesa]:null;if(!m||
  S.avisos.forEach(x=>{if(x.mesa===mesa)x.ok=true});Object.keys(S.fallos).forEach(k=>{if(k==='m:'+mesa||k.startsWith('d:'+mesa+':'))delete S.fallos[k]});
  S.mesas[mesa]={e:'libre',disp:[],ult:{ses:m.ses||0,t,disp:m.disp||[]}};return true}
 
+/* el cambio de día: cierra las mesas olvidadas, pasa las cifras al historial y borra lo que ya no hace falta guardar.
+   Lo llama cada acción y, con servidor, también una alarma cada mañana. Devuelve true si ha cambiado algo (y sube la versión) */
+function pasaDia(S,t){S.llamadas=S.llamadas||[];S.nl=S.nl||0;S.reservas=S.reservas||[];S.nr=S.nr||0;S.historial=S.historial||[];
+ if(S.dia===DIA(t))return false;let toca=false;
+ /* una mesa que alguien olvidó cerrar anoche no puede juntar dos días: a las 12 horas se cierra sola y cuenta en su noche */
+ Object.keys(S.mesas).forEach(n=>{const m=S.mesas[n];if(abierta(m)&&t-(m.t0||0)>TOPE.olvido&&cierra(S,+n,t))toca=true});
+ if(!Object.values(S.mesas).some(abierta)){const h=S.historial,q=resumen(S);if(q.mesas||q.llamadas)h.push({dia:S.dia,mesas:q.mesas,total:Math.round(q.total*100)/100,min:Math.round(q.min*10)/10,top:q.top.slice(0,3).map(x=>({n:x.n,q:x.q}))});
+  /* llamadas y reservas llevan nombres y teléfonos: a los 30 días se borran */
+  const v=S.v,nl=S.nl,nr=S.nr,ll=S.llamadas.filter(c=>t-c.t<TOPE.guarda*864e5),rs=S.reservas.filter(r=>r.fecha>=sumar(DIA(t),-TOPE.guarda));
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,nuevo(t));S.v=v;S.llamadas=ll;S.nl=nl;S.reservas=rs;S.nr=nr;S.historial=h.slice(-TOPE.dias);toca=true}
+ if(toca)S.v++;return toca}
+
 /* aplica una acción. actor = {rol:'cliente'|'sala'|'agente', disp:'id del móvil'}. Devuelve {ok} o {error} */
 function aplicar(S,cfg,a,actor,t){t=t||Date.now();a=a||{};actor=actor||{};
  const sala=actor.rol==='sala',disp=String(actor.disp||'').replace(/[^\w-]/g,'').slice(0,40);
- S.llamadas=S.llamadas||[];S.nl=S.nl||0;
- /* al cambiar de día se limpia la sala, pero las llamadas se conservan (el dueño las repasa al día siguiente) */
- S.reservas=S.reservas||[];S.nr=S.nr||0;S.historial=S.historial||[];
- if(S.dia!==DIA(t)){
-  /* una mesa que alguien olvidó cerrar anoche no puede juntar dos días: a las 12 horas se cierra sola y cuenta en su noche */
-  Object.keys(S.mesas).forEach(n=>{const m=S.mesas[n];if(abierta(m)&&t-(m.t0||0)>TOPE.olvido)cierra(S,+n,t)});
-  if(!Object.values(S.mesas).some(abierta)){const h=S.historial,q=resumen(S);if(q.mesas||q.llamadas)h.push({dia:S.dia,mesas:q.mesas,total:Math.round(q.total*100)/100,min:Math.round(q.min*10)/10,top:q.top.slice(0,3).map(x=>({n:x.n,q:x.q}))});
-   const v=S.v,ll=S.llamadas,nl=S.nl,rs=S.reservas,nr=S.nr;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,nuevo(t));S.v=v;S.llamadas=ll;S.nl=nl;S.reservas=rs;S.nr=nr;S.historial=h.slice(-TOPE.dias)}}
+ pasaDia(S,t);
  const mesaOk=n=>Number.isInteger(n)&&n>=1&&n<=cfg.mesas;
  const M=n=>S.mesas[n]||(S.mesas[n]={e:'libre',disp:[]});
  const soloSala=()=>sala?null:{error:'permiso'};
  const r={ok:true};let e;
  switch(a.tipo){
-  case'pedir':{if(!mesaOk(a.mesa))return{error:'mesa'};if(!llaveOk(cfg,a,sala))return{error:'llave'};if(!disp)return{error:'movil'};const m=M(a.mesa),l=lineas(S,cfg,a.l);if(!l.length)return{error:'vacio'};
+  case'pedir':{if(!mesaOk(a.mesa))return{error:'mesa'};if(!llaveOk(cfg,a,sala))return{error:'llave'};if(!disp)return{error:'movil'};const m=M(a.mesa),fuera=[],l=lineas(S,cfg,a.l,fuera);if(!l.length)return{error:'vacio'};
    const ab=abierta(m),mi=ab&&m.disp.includes(disp);if(ab&&!mi)return{error:'codigo'};
    const esp=S.pedidos.filter(p=>p.e==='pendiente'&&p.mesa===a.mesa);if(esp.length>=TOPE.pendMesa||esp.filter(p=>p.disp===disp).length>=TOPE.pendMovil)return{error:'espera'};
-   const directo=mi&&cfg.aceptar!=='todas',p={id:++S.np,mesa:a.mesa,ses:ab?m.ses:0,e:directo?'aceptado':'pendiente',t,disp,l};
+   /* una mesa con seis comandas sin empezar, o con sesenta en total, no es una mesa con hambre: lo siguiente lo acepta el camarero */
+   const suyas=mi?S.pedidos.filter(p=>p.e==='aceptado'&&p.mesa===a.mesa&&p.ses===m.ses):[],muchas=suyas.length>=TOPE.porMesa||suyas.filter(p=>Object.values(p.tk||{}).some(k=>k.e==='nuevo')).length>=TOPE.sinEmpezar;
+   const directo=mi&&cfg.aceptar!=='todas'&&!muchas,p={id:++S.np,mesa:a.mesa,ses:ab?m.ses:0,e:directo?'aceptado':'pendiente',t,disp,l};
    if(directo){tickets(S,p,t);reabrir(S,m,a.mesa)}else if(!ab)m.e='pide';
-   S.pedidos.push(p);r.id=p.id;break}
+   S.pedidos.push(p);r.id=p.id;if(fuera.length)r.fuera=fuera;break}
   case'unirse':{if(!mesaOk(a.mesa))return{error:'mesa'};if(!llaveOk(cfg,a,sala))return{error:'llave'};if(!disp)return{error:'movil'};const m=M(a.mesa);if(!abierta(m))return{error:'cerrada'};
    if(m.disp.includes(disp))break;
    /* 5 códigos malos por móvil y 10 por mesa cada 5 minutos. El de la mesa es el que vale: el nombre del móvil lo elige quien ataca */
@@ -182,12 +190,12 @@ function aplicar(S,cfg,a,actor,t){t=t||Date.now();a=a||{};actor=actor||{};
    p.e='rechazado';const m=M(p.mesa);if(m.e==='pide'&&!S.pedidos.some(x=>x.mesa===p.mesa&&x.e==='pendiente'))m.e='libre';break}
   case'ticket':{if((e=soloSala()))return e;const p=S.pedidos.find(x=>x.id===a.id),k=p&&p.tk&&p.tk[a.est];if(!k)return{error:'ticket'};
    if(!ORDEN.includes(a.e))return{error:'estado'};k.e=a.e;if(a.e==='marcha'&&!k.t1)k.t1=t;if(a.e==='listo'){k.t1=k.t1||t;k.t2=t}if(a.e==='servido')k.t3=t;break}
-  case'agotar':{if((e=soloSala()))return e;if(!cfg.P[a.p])return{error:'producto'};const i=S.agotados.indexOf(a.p);
+  case'agotar':{if((e=soloSala()))return e;if(!tiene(cfg.P,a.p))return{error:'producto'};const i=S.agotados.indexOf(a.p);
    if(a.on&&i<0)S.agotados.push(a.p);if(!a.on&&i>=0)S.agotados.splice(i,1);break}
   case'atender':{if((e=soloSala()))return e;const x=S.avisos.find(x=>x.id===a.id);if(!x)return{error:'aviso'};x.ok=true;break}
   case'abrir':{if((e=soloSala()))return e;if(!mesaOk(a.mesa))return{error:'mesa'};abrir(S,a.mesa,t);break}
-  case'nota':{if((e=soloSala()))return e;if(!mesaOk(a.mesa))return{error:'mesa'};const l=lineas(S,cfg,a.l);if(!l.length)return{error:'vacio'};
-   const m=abrir(S,a.mesa,t),p={id:++S.np,mesa:a.mesa,ses:m.ses,e:'aceptado',t,disp:'',l};tickets(S,p,t);reabrir(S,m,a.mesa);S.pedidos.push(p);r.id=p.id;break}
+  case'nota':{if((e=soloSala()))return e;if(!mesaOk(a.mesa))return{error:'mesa'};const fuera=[],l=lineas(S,cfg,a.l,fuera);if(!l.length)return{error:'vacio'};
+   const m=abrir(S,a.mesa,t),p={id:++S.np,mesa:a.mesa,ses:m.ses,e:'aceptado',t,disp:'',l};tickets(S,p,t);reabrir(S,m,a.mesa);S.pedidos.push(p);r.id=p.id;if(fuera.length)r.fuera=fuera;break}
   case'cerrar':{if((e=soloSala()))return e;if(!mesaOk(a.mesa)||!cierra(S,a.mesa,t))return{error:'mesa'};break}
   /* lo que apunta el asistente de llamadas (rol 'agente') o el propio local a mano */
   case'llamada':{if(!sala&&actor.rol!=='agente')return{error:'permiso'};
@@ -197,6 +205,8 @@ function aplicar(S,cfg,a,actor,t){t=t||Date.now();a=a||{};actor=actor||{};
   /* reservas: el asistente (rol 'agente') o el local */
   case'reservar':case'cambiarReserva':case'anularReserva':{if(!sala&&actor.rol!=='agente')return{error:'permiso'};
    const x=(a.tipo==='reservar'?reservar:a.tipo==='cambiarReserva'?cambiarReserva:anularReserva)(S,cfg,a,t);if(x.error)return x;Object.assign(r,x);break}
+  /* borrar una a petición de la persona (o porque ya no hace falta) */
+  case'llamadaBorra':case'reservaBorra':{if((e=soloSala()))return e;const k=a.tipo==='llamadaBorra'?'llamadas':'reservas',i=S[k].findIndex(x=>x.id===a.id);if(i<0)return{error:'no_encontrada'};S[k].splice(i,1);break}
   case'llamadaOk':{if((e=soloSala()))return e;const c=S.llamadas.find(x=>x.id===a.id);if(!c)return{error:'llamada'};c.ok=true;break}
   case'reiniciar':{if((e=soloSala()))return e;const v=S.v;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,nuevo(t));S.v=v;break}
   default:return{error:'accion'}
@@ -230,5 +240,5 @@ function resumen(S){const c=S.cerradas,total=c.reduce((s,x)=>s+x.total,0),tiempo
 /* lo que el asistente de llamadas puede consultar del día: qué se ha agotado */
 function publico(S,cfg){return{agotados:S.agotados.map(p=>cfg.P[p]&&cfg.P[p].n).filter(Boolean)}}
 
-g.SalaNucleo={nuevo,cfgDe,aplicar,vistaCliente,cuentaDe,resumen,publico,abierta,ORDEN,TIPOS,disponibilidad,reservasDe,fechaDe,madrid,tramosDe,DIA};
+g.SalaNucleo={nuevo,cfgDe,aplicar,vistaCliente,cuentaDe,resumen,publico,abierta,ORDEN,TIPOS,disponibilidad,reservasDe,fechaDe,madrid,tramosDe,DIA,pasaDia};
 })(typeof globalThis!=='undefined'?globalThis:this);

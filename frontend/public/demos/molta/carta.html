@@ -10,9 +10,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css?v=7a0f023b">
-<script src="data/negocio.js?v=b41aa5b4"></script>
-<script src="js/piezas.js?v=40517819"></script>
-<script src="js/local.js?v=1a262a02"></script>
+<script src="data/negocio.js?v=8c3b3db2"></script>
+<script src="js/piezas.js?v=88de2a17"></script>
+<script src="js/local.js?v=7261b599"></script>
 <style>
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
@@ -279,7 +279,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
     </table>
     <p class="err" id="err" role="alert" hidden>Escribe tu nombre para que te llamemos en barra.</p>
     <button class="btn pri wide" id="send">Enviar pedido</button>
-    <p class="note" id="noteP">Pagas en barra al recogerlo.</p>
+    <p class="note"><span id="noteP">Pagas en barra al recogerlo.</span> </p>
   </div>
 </aside>
 
@@ -312,9 +312,9 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 <div class="toast" id="ctoast" role="status" aria-live="polite"></div>
 
 <script src="js/gsap.min.js?v=28033e44"></script>
-<script src="js/horario.js?v=506a7ab6"></script>
-<script src="js/sala-nucleo.js?v=2707a713"></script>
-<script src="js/sala.js?v=d8dbb309"></script>
+<script src="js/horario.js?v=49fd0221"></script>
+<script src="js/sala-nucleo.js?v=43638f38"></script>
+<script src="js/sala.js?v=2b85861f"></script>
 <script src="js/mazo.js?v=e1aa2647"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -359,7 +359,7 @@ const bloque=(sec,h)=>{const idx=D.map((x,k)=>k).filter(k=>D[k].sec===sec);
 sheet.innerHTML=`<div class="shd"><h2 id="shT">la carta</h2><button class="rb" id="sClose" aria-label="Cerrar la carta">${I.x}</button></div>
 <nav class="stabs${GR.length?' g':''}" id="stabs" aria-label="Partes de la carta">${PARTES.map(s=>`<button data-s="${s}">${s}</button>`).join('')}</nav>
 <div class="sbody" id="sBody">${GR.length?GR.map(G=>`<section class="sgrp" data-g="${G[0]}"><div class="sh2 sg"><h3>${G[0]}</h3><span>${D.filter(d=>GOF[d.sec]===G[0]).length}</span></div>${G[1].map(s=>bloque(s,solo(G)?'':'h4')).join('')}</section>`).join(''):SECS.map(s=>bloque(s,'h3')).join('')}
-<p class="sfoot">${LOCAL.esc(C.nota||'Si tienes alguna alergia, pregunta siempre en barra.')}</p></div>`;
+<p class="sfoot">${LOCAL.esc(C.nota||'Si tienes alguna alergia, pregunta siempre en barra.')}${TI.legal?` <a href="${LOCAL.con('legal.html')}" target="_top">Aviso legal y privacidad</a>`:''}</p></div>`;
 sheet.querySelectorAll('.row').forEach(r=>{rowsEl[+r.dataset.i]=r});
 let lastFocus=null;
 function modal(el,on){el.inert=!on;el.setAttribute('aria-hidden',!on);aWeb({ooox:'overlay',on:overlay()});if(on){lastFocus=document.activeElement;setTimeout(()=>{const f=el.querySelector('button,a[href],input');f&&f.focus({preventScroll:true})},60)}else if(lastFocus&&lastFocus.focus){lastFocus.focus({preventScroll:true});lastFocus=null}}
@@ -438,7 +438,7 @@ function fitName(){const el=$('#dName'),box=$('#nameb');el.style.fontSize='';con
 function fill(i){const d=D[i];
  $('#dName').textContent=d.name;$('#dLine').textContent=d.line;$('#dDesc').textContent=d.desc;
  $('#dIng').innerHTML='<caption class="vh">Ingredientes</caption>'+d.ing.map(([a,b])=>`<tr><th scope="row">${b}</th><td>${a}</td></tr>`).join('');
- $('#stats').innerHTML=SL.map((l,k)=>`<div><dt>${l}</dt><dd aria-label="${d.st[k]} de 5">${[1,2,3,4,5].map(j=>`<i class="${j<=d.st[k]?'on':''}"></i>`).join('')}</dd></div>`).join('');
+ $('#stats').innerHTML=SL.map((l,k)=>`<div><dt>${l}</dt><dd aria-label="${d.st[k]||0} de 5">${[1,2,3,4,5].map(j=>`<i class="${j<=d.st[k]?'on':''}"></i>`).join('')}</dd></div>`).join('');
  $('#dAlg').textContent=notes(d)||'Sin alérgenos declarados.';
  if(i!==fill.last)blend=0;fill.last=i;
  const bl=$('#blend');bl.hidden=!d.opts;bl.innerHTML=d.opts?d.opts.map((o,k)=>`<button data-b="${k}" aria-pressed="${k===blend}">${o}</button>`).join(''):'';
@@ -622,7 +622,7 @@ function pintaMesa(){const v=SALA.mesa(MESA);setOut(v.agotados);if(!MESA)return;
  if((rech||cerr)&&!mvOpen){abrirMesa();return}if(!mvOpen)return;
  const pend=v.tk.filter(k=>k.e!=='servido'),listo=pend.length&&pend.every(k=>k.e==='listo');
  let h,l,pasos=0,cod=false,b=[];
- if(cerr){h='gracias.';l='Mesa cerrada. Si te ha gustado, cuéntalo: nos ayuda mucho.';b=['mvRes','mvTar','mvVol']}
+ if(cerr){h='gracias.';l=TI.opinion?'Mesa cerrada. Si te ha gustado, cuéntalo: nos ayuda mucho.':'Mesa cerrada. Hasta la próxima.';b=[TI.opinion&&'mvRes',TI.tarjeta&&'mvTar','mvVol'].filter(Boolean)}
  else if(rech){h='no ha podido ser.';l='El camarero no ha aceptado el pedido. Acércate a la barra o prueba otra vez.';b=['mvVol']}
  else if(v.e==='pide'){h='pedido enviado.';l=`Mesa ${MESA}. En cuanto el camarero lo confirme, sale a cocina y a barra.`;pasos=1;b=['mvCam']}
  else if(v.e==='cuenta'){h='cuenta pedida.';l=`Son ${eur(v.total)}. El camarero viene a cobrar con el datáfono.`;pasos=3;b=['mvMas']}
@@ -638,7 +638,7 @@ function pintaMesa(){const v=SALA.mesa(MESA);setOut(v.agotados);if(!MESA)return;
  const cam=$('#mvCam');cam.disabled=!!v.avisos.camarero;cam.textContent=v.avisos.camarero?'Camarero avisado':'Llamar al camarero'}
 function pedirMesa(){const l=Object.entries(cart).map(([k,q])=>{const[i,b]=k.split('|');return{p:D[i].id,o:b==='-'?0:+b,q}});if(!l.length)return;
  (STAFF?SALA.nota(MESA,l):SALA.pedir(MESA,l)).then(r=>{if(r.error){if(r.error==='codigo'){closeCart();soloVer=false;abrirUnir();return}aviso({vacio:'Eso se acaba de agotar. Elige otra cosa.',espera:'Ya hay pedidos esperando en esta mesa. En cuanto el camarero los acepte, podrás pedir más.',llave:'Escanea otra vez el código QR de tu mesa para pedir.',despacio:'Demasiado rápido: espera un momento.'}[r.error]||'No se ha podido enviar: puede que no haya conexión. Prueba otra vez.');return}
-  Object.keys(cart).forEach(k=>delete cart[k]);renderCart();closeCart();if(STAFF)aviso('Anotado en la mesa '+MESA+'. Sale a cocina y a barra.');else{visto.rech=SALA.mesa(MESA).rechazado||visto.rech;abrirMesa()}})}
+  Object.keys(cart).forEach(k=>delete cart[k]);renderCart();closeCart();if(STAFF)aviso(r.fuera?'Anotado, menos '+join(r.fuera)+': se ha agotado.':'Anotado en la mesa '+MESA+'. Sale a cocina y a barra.');else{visto.rech=SALA.mesa(MESA).rechazado||visto.rech;abrirMesa();if(r.fuera)aviso('Se acaba de agotar: '+join(r.fuera)+'. No va en tu pedido.')}})}
 $('#mvMas').onclick=cerrarMesa;
 $('#mvVol').onclick=()=>{const v=SALA.mesa(MESA);if(v.rechazado)visto.rech=v.rechazado;if(v.cerrada)visto.cerr=v.cerrada;guardaVisto();cerrarMesa()};
 $('#mvRes').onclick=$('#mvTar').onclick=()=>{const v=SALA.mesa(MESA);if(v.cerrada)visto.cerr=v.cerrada;guardaVisto()};
