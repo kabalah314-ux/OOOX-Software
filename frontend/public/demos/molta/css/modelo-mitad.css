@@ -92,6 +92,7 @@ body[data-hdr="fin"] .top{background:transparent;color:#fff;--tb:#fff;--tf:var(-
   .mframe{display:none}
   body[data-hdr="track"] .top{color:#fff;--tb:#fff;--tf:var(--ink)}
   [data-pg="index"] .stage #v{left:12px;top:12px;width:calc(100% - 24px);height:58%;border-radius:12px}
+  [data-pg="index"] .stage .scrim:not(.b){display:block;inset:12px 12px auto;height:120px;border-radius:12px 12px 0 0;background:linear-gradient(rgba(10,12,16,.72),rgba(10,12,16,.5) 45%,rgba(10,12,16,0))}   /* el nombre y el menú van encima de la foto */
   .hx-name.dos{flex-direction:column;scroll-margin-top:11svh}
   .hx-name.dos .esp{display:none}
   .hx-name{align-items:flex-start;justify-content:flex-start;padding:calc(58svh + 12px - 6.5vw) 16px 0;scroll-margin-top:19svh;transform-origin:0 0}
@@ -167,7 +168,7 @@ body[data-hdr="fin"] .top{background:transparent;color:#fff;--tb:#fff;--tf:var(-
 /* ===== cierre: el nombre sobre la última foto ===== */
 [data-pg="index"] .fin{background:var(--ink);color:#fff;overflow:hidden}
 .fin .sfoto{position:absolute;inset:0}
-.fin .sfoto img{width:100%;height:100%;object-fit:cover;filter:brightness(.56)}
+.fin .sfoto img{width:100%;height:100%;object-fit:cover;filter:brightness(.42)}
 .fin .in{position:relative;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;align-content:stretch;gap:14px 32px;padding-top:6px}
 .fgrid{display:contents}
 .fnav{display:grid;justify-items:start;grid-row:1;grid-column:1;gap:2px}
@@ -263,3 +264,4 @@ html.mazo #visita[data-ap="3"] .vpics{display:none}
 #visita[data-ap] :is(#openLine,.hrs,.btn.pri){min-height:52px}
 @media (max-width:899px){.fnav a{padding-block:5px}}
 @media (max-width:899px) and (min-height:640px){.index .ix{padding-block:.22em}}
+@media (min-width:900px) and (max-width:1199px){.in-carta .wm{display:none}}   /* tableta tumbada: con el menú y el pedido no cabe el nombre */

@@ -259,3 +259,5 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 #visita:is([data-ap="2"],[data-ap="3"]) .hrs{font-size:1rem}
 #visita:is([data-ap="2"],[data-ap="3"]) .vbody>p{font-size:.9375rem;line-height:1.38}
 @media (min-width:700px) and (min-aspect-ratio:1/1){[data-pg="index"] #visita[data-ap] .in{width:480px}}
+#mcHint{text-align:right}   /* a la derecha de la tarjeta: a la izquierda cae encima del plato y no se lee */
+@media (max-width:1199px){#mcHint{display:none}}

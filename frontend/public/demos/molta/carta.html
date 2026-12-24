@@ -55,7 +55,12 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .mt{display:flex;flex:none;padding-left:10px}
 .mt img{width:36px;height:36px;border-radius:50%;margin-left:-10px;border:2px solid var(--ring);background:var(--ring);transition:border-color var(--t-hover) ease}
 .mx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.1}
-.mx b{font-weight:500}
+.mx b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* si el botón es estrecho, ceden las fotos antes que el texto */
+.mini{container-type:inline-size}
+.mt img{flex:none;max-width:none}
+@container (max-width:226px){.mt img:nth-child(n+3){display:none}}
+@container (max-width:186px){.mt img:nth-child(n+2){display:none}}
 .mx small{font-size:var(--step-small);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color var(--t-hover) ease}
 .mini>svg{width:20px;height:20px;flex:none}
 @media (hover:hover) and (pointer:fine){.mini:hover{--ring:var(--ink);background:var(--ink);color:var(--bg)}.mini:hover .mx small{color:var(--bg)}}
@@ -430,6 +435,8 @@ function fill(i){const d=D[i];
  if(i!==fill.last)blend=0;fill.last=i;
  const bl=$('#blend');bl.hidden=!d.opts;bl.innerHTML=d.opts?d.opts.map((o,k)=>`<button data-b="${k}" aria-pressed="${k===blend}">${o}</button>`).join(''):'';
  const out=OUT.has(d.id);$('#addBtn').disabled=out;$('#addT').textContent=out?'Agotado por hoy':d.opts&&innerWidth<=900?'Añadir':'Añadir al pedido';$('#dPrice').textContent=out?'':eur(priceOf(i));
+ if(!out&&$('#addBtn').scrollWidth>$('#addBtn').clientWidth+1)$('#addT').textContent='Añadir';   // el precio no se sale nunca del botón
+
  const idx=D.map((x,k)=>k).filter(k=>D[k].sec===d.sec),nx=[];{let k=i;for(let n=0;n<(innerWidth>480?3:2);n++){k=libre(k,1);nx.push(k)}}
  $('#list').innerHTML=`<span class="mt">${nx.map(k=>`<img src="${T(k)}" alt="" width="36" height="36">`).join('')}</span><span class="mx"><b>${GR.length?GOF[d.sec]:'La carta'}</b><small>${SHORT[d.sec]||d.sec}, ${idx.indexOf(i)+1} de ${idx.length}</small></span>${I.up}`;
  rowsEl.forEach((r,k)=>r&&r.classList.toggle('on',k===i));
