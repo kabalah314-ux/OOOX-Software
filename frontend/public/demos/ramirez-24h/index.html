@@ -788,6 +788,7 @@ html.snap{scroll-snap-type:none}
 <script src="js/oficio-vigia.js" data-pagina="web" data-negocio="ramirez"></script>
 <script src="js/oficio-visitas.js" data-paso="web"></script>
 <script src="assets/gsap.min.js"></script>
+<script src="js/mazo.js"></script>
 <script>
 (function(){'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -1041,13 +1042,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();return}const ae=d
    ignora: va una pantalla más allá desde donde iba (dos gestos, dos pantallas). Antes, durante 1 s no se hacía caso a nada y el
    scroll rápido se atascaba. Sin «snap» del navegador: la posición la pone solo la web, exacta, así no hay re-encajes ni temblores.
    La entrada, igual: el primer gesto solo la salta. ===== */
-let wLast=0,wAbs=0,wIni=0;
-addEventListener('wheel',e=>{if(SHOT||blocked())return;const ax=Math.abs(e.deltaX),ay=Math.abs(e.deltaY);if(ax>ay)return;e.preventDefault();
- const now=performance.now(),dy=e.deltaMode===1?e.deltaY*16:e.deltaY,a=Math.abs(dy),gap=now-wLast;
- /* un gesto nuevo: tras una pausa, o un empujón claro en medio de la inercia del trackpad */
- const nuevo=gap>200||(a>wAbs*2.2&&a>24&&now-wIni>160);wLast=now;wAbs=nuevo?a:Math.max(a,wAbs*.9);
- if(!nuevo||a<2)return;wIni=now;
- if(now<holdUntil)return;if(!acabada){llega(true);return}page(Math.sign(dy))},{passive:false});
+/* la rueda y el panel táctil: el mismo detector que las webs de OOOX Local (js/mazo.js). Antes, girando la rueda sin pausa, la página pasaba una pantalla y se quedaba parada (24-12-2026) */
+const rd=Mazo.Rueda();
+addEventListener('wheel',e=>{if(SHOT||blocked()||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();
+ const d=rd(e.deltaMode===1?e.deltaY*18:e.deltaY,e.timeStamp,false);if(!d||performance.now()<holdUntil)return;if(!acabada){llega(true);return}page(d)},{passive:false});
 let ts=null;
 addEventListener('touchstart',e=>{if(blocked()||e.touches.length>1){ts=null;return}const q=e.touches[0];ts={x:q.clientX,y:q.clientY,eje:null}},{passive:true});
 addEventListener('touchmove',e=>{if(SHOT||!ts||blocked())return;const q=e.touches[0],dx=q.clientX-ts.x,dy=q.clientY-ts.y;
