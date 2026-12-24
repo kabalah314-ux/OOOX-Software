@@ -18,11 +18,26 @@ const dedo = (x0, y0, x1, y1, ms = 160) => pide('POST', R + '/actions', { action
 const toque = async sel => { const b = await js("s=>{const [m,q]=s,d=m?document.querySelector('#cartaF').contentDocument:document,e=d.querySelector(q),r=e.getBoundingClientRect(),f=m?document.querySelector('#cartaF').getBoundingClientRect():{left:0,top:0};return[f.left+r.left+r.width/2,f.top+r.top+r.height/2]}", Array.isArray(sel) ? sel : [0, sel]); await dedo(b[0], b[1], b[0], b[1], 40) };
 const est = () => js("async()=>{for(let i=0;i<120;i++){await new Promise(r=>setTimeout(r,50));const e=M.estado();if(e.modo==='quieto')return[e.panel,e.fase]}return['atascada',0]}");
 let bien = 0; const mal = [], C = async (n, f) => { let r; try { r = await f() } catch (e) { r = e.message } if (r === true) { bien++; console.log('  bien  ' + n) } else { mal.push(n + ' → ' + (typeof r === 'string' ? r : JSON.stringify(r))); console.log('  MAL   ' + mal[mal.length - 1]) } };
+/* la sonda: antes de culpar a la web o al robot, qué llega de verdad. Fotogramas por segundo y, por cada forma de mover el dedo, los avisos que recibe la página y lo que hace el mazo */
+const sonda = async () => {
+  const fps = () => js("()=>new Promise(r=>{let n=0,t=performance.now();const f=()=>{n++;requestAnimationFrame(f)};requestAnimationFrame(f);setTimeout(()=>r(n+' fotogramas en '+Math.round(performance.now()-t)+' ms, '+document.visibilityState),1000)})");
+  console.log('  sonda · quieta: ' + await fps());
+  await js("()=>{window.__t=[];const t0=performance.now();for(const n of['touchstart','touchmove','touchend','touchcancel','pointerdown','pointerup','pointercancel','click','contextmenu'])document.addEventListener(n,e=>{const q=(e.changedTouches||[e])[0];__t.push(n+' '+Math.round(q.clientX)+','+Math.round(q.clientY)+' a '+Math.round(performance.now()-t0)+' ('+Math.round(e.timeStamp-t0)+')')},{capture:true,passive:true});return 1}");
+  const w = await js("()=>innerWidth"), h = await js("()=>innerHeight"), x = Math.round(w / 2), a = Math.round(h * .72), b = Math.round(h * .28), P = (y, d = 0) => ({ type: 'pointerMove', duration: d, x, y }), D = { type: 'pointerDown', button: 0 }, U = { type: 'pointerUp', button: 0 }, Q = d => ({ type: 'pause', duration: d });
+  const FORMAS = { 'un tramo de 160 ms': [P(a), D, P(b, 160), U], 'diez tramos de 16 ms': [P(a), D, ...Array.from({ length: 10 }, (_, k) => P(Math.round(a + (b - a) * (k + 1) / 10), 16)), U], 'con una pausa antes de moverse': [P(a), D, Q(50), P(b, 200), U], 'toque de 40 ms': [P(a), D, Q(40), U] };
+  for (const [n, act] of Object.entries(FORMAS)) {
+    await js("()=>{M.ir(1,{sinAnimar:true});__t.length=0;return 1}"); await espera(400); const t0 = Date.now(); let err = ''; try { await pide('POST', R + '/actions', { actions: [{ type: 'pointer', id: 'dedo', parameters: { pointerType: 'touch' }, actions: act }] }) } catch (e) { err = ' · ERROR ' + e.message } const tarda = Date.now() - t0;
+    const v = []; for (let k = 0; k < 8; k++) { v.push(await js("()=>{const e=M.estado();return e.modo+' '+e.pos.toFixed(2)}")); await espera(250) }
+    const t = await js("()=>__t"); console.log('  sonda · ' + n + ' (' + tarda + ' ms)' + err + '\n     avisos ' + t.length + ': ' + (t.length > 9 ? [...t.slice(0, 5), '…', ...t.slice(-4)] : t).join(' | ') + '\n     mazo: ' + v.join(' → ')); await pide('DELETE', R + '/actions').catch(() => { });
+  }
+  console.log('  sonda · después: ' + await fps());
+};
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b) || JSON.stringify(a) + ' y tenía que ser ' + JSON.stringify(b);
 
 for (const m of ['disco', 'plato', 'rotulo', 'mitad']) {
   await pide('POST', R + '/url', { url: URLW + '?modelo=' + m }); await js("async()=>{for(let i=0;i<200;i++){if(typeof M!=='undefined'&&M&&document.querySelector('#carta.lista'))return;await new Promise(r=>setTimeout(r,100))}throw new Error('no arranca')}"); await espera(1500);
   const { w, h, dir, errores } = await js("()=>{window.__e=[];addEventListener('error',e=>__e.push(e.message));return{w:innerWidth,h:innerHeight,dir:!!LOCAL.cfg.directa}}"), n = m + ' · ', x = w / 2, sube = ms => dedo(x, h * .72, x, h * .28, ms), baja = ms => dedo(x, h * .3, x, h * .74, ms); if (m === 'disco') console.log('  pantalla útil ' + w + '×' + h);
+  if (m === 'disco') await sonda().catch(e => console.log('  sonda · ' + e.message)), await js("()=>{M.ir(0,{sinAnimar:true});return 1}"), await espera(500);
   foto(m + '-1-portada');
   await C(n + 'con el dedo, de arriba abajo y vuelta', async () => { const v = []; if (!dir) { await sube(); await est(); await espera(300); foto(m + '-2-bienvenida') } for (let k = 1; k <= 4; k++) { await sube(); v.push((await est())[0]); await espera(700); foto(m + '-' + (k + 2)) } for (let k = 0; k < 4; k++) { await baja(); v.push((await est())[0]); await espera(250) } return igual(v, [1, 2, 3, 4, 3, 2, 1, 0]) });
   await C(n + 'despacio y corto vuelve a su sitio', async () => { await js("()=>M.ir(2,{sinAnimar:true})"); await dedo(x, h * .55, x, h * .49, 700); return igual((await est())[0], 2) });

@@ -215,6 +215,7 @@ body[data-hdr="visita"] .top{background:var(--ink);color:#fff;--tb:#fff;--tf:var
 [data-pg="index"] .fin{overflow:clip}
 /* carta en el móvil: la foto empieza por debajo de la cabecera, sin tocarla */
 @media (max-width:900px){[data-pg="carta"] .hero{padding-top:0;margin-top:calc(var(--top) + 4px)}}
+html.mazo #visita:is([data-ap="1"],[data-ap="2"]) .vpics{width:auto;height:auto;aspect-ratio:auto}
 #visita[data-ap="1"] .vpics img{height:min(15svh,26vw)}
 #visita:is([data-ap="2"],[data-ap="3"]) .vpics img{height:min(12svh,20vw)}
 @media (min-width:700px) and (min-aspect-ratio:1/1){#visita[data-ap="1"] .vpics img{height:min(19svh,12vw)}#visita:is([data-ap="2"],[data-ap="3"]) .vpics img{height:min(14svh,9vw)}}

@@ -152,7 +152,7 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 .vgrid .big{font-size:calc(clamp(1.75rem,1.4rem + 1vw,2.25rem)*var(--ti,1));line-height:.92}
 .vhead .lead,.hrs{font-size:var(--step-body)}
 .vbody{gap:16px;justify-items:stretch}
-.hrs{max-width:none}
+.hrs{max-width:none;display:block}.hrs tbody{display:grid}.hrs tr{display:flex;justify-content:space-between;gap:12px}.hrs th{padding-right:0}
 .vbody>p{font-size:1rem;line-height:1.45;color:var(--field-ink);max-width:none}
 .vtext .cact{margin:6px -30px 0;gap:0}
 .vtext .cact .btn{flex:1;min-height:56px}
@@ -166,6 +166,7 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
   [data-pg="index"] #visita .in{width:min(520px,100%)}
   .vtext{padding:24px 22px 0;gap:14px}
   .vtext .cact{margin:4px -22px 0}
+  .llama .vtext .cact{width:auto}.llama .vtext .cact .btn{flex:1 1 40%}
 }
 
 /* ===== cierre: el plato a un lado, el menú en grande al otro ===== */
@@ -263,6 +264,6 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 #visita[data-ap="3"] .hrs{font-size:.9375rem;line-height:1.3}
 #visita[data-ap="3"] .vbody>p{font-size:.875rem;line-height:1.34}
 #visita[data-ap="3"] .vtext .cact .btn{min-height:48px}
-@media (min-width:700px) and (min-aspect-ratio:1/1){[data-pg="index"] #visita[data-ap] .in{width:480px}}
+@media (min-width:700px) and (min-aspect-ratio:1/1){[data-pg="index"] #visita[data-ap] .in{width:480px}#visita[data-ap] .llama .vtext .cact .btn{flex:1 1 0;padding-inline:.4em;font-size:1rem}}
 #mcHint{text-align:right}   /* a la derecha de la tarjeta: a la izquierda cae encima del plato y no se lee */
 @media (max-width:1199px){#mcHint{display:none}}

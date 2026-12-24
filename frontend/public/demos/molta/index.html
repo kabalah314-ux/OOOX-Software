@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/base.css?v=7a0f023b">
 <script src="data/negocio.js?v=8c3b3db2"></script>
 <script src="js/piezas.js?v=88de2a17"></script>
-<script src="js/local.js?v=7261b599" data-portada></script>
+<script src="js/local.js?v=44557920" data-portada></script>
 <style>
 html{background:var(--field);overflow-x:clip}
 body{overflow-x:clip}
@@ -126,6 +126,7 @@ html.mazo .club-on #cupones:is([data-ap="2"],[data-ap="3"]) .rewards,html.mazo #
 html.mazo #visita[data-ap] .vgrid{row-gap:10px}
 html.mazo #visita[data-ap] .vbody{row-gap:10px}
 html.mazo #visita:is([data-ap="2"],[data-ap="3"]) .hrs{font-size:var(--step-body);line-height:1.4}
+html.mazo #visita:is([data-ap="2"],[data-ap="3"]) .llama .cact .btn{min-height:46px}
 html.mazo #fin[data-ap] .in{min-height:calc(100svh - var(--top) - 20px - var(--sb));row-gap:12px}
 html.mazo #fin[data-ap] .fgrid{row-gap:9px}
 html.mazo #fin[data-ap] .fact{gap:8px}
@@ -256,6 +257,10 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
 .hrs td{text-align:right;padding:2px 0}
 .hrs tr.today th,.hrs tr.today td{font-weight:700}
 .credit{font-size:var(--step-small);color:var(--muted)}
+@media (max-width:699px){
+  .hrs{display:block}.hrs tbody{display:grid}.hrs tr{display:flex;justify-content:space-between;gap:12px}.hrs th{padding-right:0}   /* cada día va a su aire: el nombre largo de hoy no parte en dos las horas de los demás */
+  .llama .cact{width:100%;gap:8px}.llama .cact .btn{flex:1 1 40%;padding-inline:.6em}   /* con teléfono y WhatsApp: de dos en dos */
+}
 @media (min-width:700px){
   .vhead .lead{font-size:var(--step-lead)}
   .hrs{max-width:520px;font-size:var(--step-lead)}
@@ -406,7 +411,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
           <p class="lead" id="openLine">Gràcia, Barcelona.</p>
         </div>
         <div class="vbody">
-          <table class="hrs" id="hrs"><caption>Horario de la semana</caption><tbody></tbody></table>
+          <table class="hrs" id="hrs" role="table"><caption>Horario de la semana</caption><tbody role="rowgroup"></tbody></table>
           <p data-t="lugar.como">Metro Fontana (L3) o Joanic (L4). Reserva por chat o por teléfono con nuestro asistente, o entra y pide en barra o desde tu mesa con el QR.</p>
           <div class="cact"><a class="btn pri" data-href="lugar.mapa" href="https://www.google.com/maps/search/?api=1&amp;query=Carrer+de+Verdi+Barcelona" target="_blank" rel="noopener">Cómo llegar</a><a class="btn" id="aTel" href="tel:" hidden>Llamar</a><a class="btn" id="aWa" href="https://wa.me/" target="_blank" rel="noopener" hidden>WhatsApp</a><a class="btn ig" href="#" target="_blank" rel="noopener" hidden>Instagram</a></div>
         </div>
@@ -502,7 +507,7 @@ if(!LOCAL.tiene.demo)$('#demoP').innerHTML=Piezas.pie(N);else $('#aMod').hidden=
 /* en las muestras con mesas, el cierre lleva a la prueba guiada del pedido en mesa */
 {const a=$('#aPrueba');if(a)a.hidden=!(N.plan&&N.plan!=='basico')}
 /* llamar y escribir: solo si el local ha dado su teléfono o su WhatsApp */
-{const T=LOCAL.tiene;if(T.tel){$('#aTel').href='tel:'+T.tel;$('#aTel').hidden=false}if(T.wa){$('#aWa').href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. ');$('#aWa').hidden=false}}
+{const T=LOCAL.tiene;if(T.tel){$('#aTel').href='tel:'+T.tel;$('#aTel').hidden=false}if(T.wa){$('#aWa').href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. ');$('#aWa').hidden=false}if(T.tel||T.wa)$('.vgrid').classList.add('llama')}
 const DAYS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 /* si el alojamiento bloquea los archivos de fuente, se cargan las mismas incrustadas */
 if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css?v=a41cc76b';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
@@ -512,11 +517,11 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 function abierto(){const f=Horario.frases(N);$('#openLine').textContent=N.lugar.zona+'. '+f.larga;$('#ixOpen').textContent=f.corta||N.lugar.calle;$('#navFacts').textContent=N.lugar.calle+'. '+f.larga;tabla()}
 abierto();setInterval(abierto,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)abierto()});
 /* la tabla de la semana. Si hoy es festivo, su horario va en una fila aparte, arriba: la semana sigue siendo la de siempre */
-function tabla(){const h=Horario.ahora(),fx=Horario.festivo(N,h.fecha),n={d:fx?-1:h.dia},hm=r=>r.length?r.map(x=>x.join('\u00a0a\u00a0')).join(' y '):'Cerrado',T=$('#hrs tbody');
+function tabla(){const h=Horario.ahora(),fx=Horario.festivo(N,h.fecha),n={d:fx?-1:h.dia},hm=r=>r.length?r.map(x=>x.join('\u00a0a\u00a0')).join(' y '):'Cerrado',T=$('#hrs tbody');   // los role: al colocarla en filas sueltas, Safari deja de leerla como tabla
  if(!Object.values(HOURS||{}).some(r=>r&&r.length)){T.innerHTML='';return}
  /* días seguidos con el mismo horario van en una sola fila */
  const G=[];[1,2,3,4,5,6,0].forEach(d=>{const r=HOURS[d]||[],k=hm(r),g=G[G.length-1];if(g&&g.k===k)g.d.push(d);else G.push({k,d:[d]})});
- const html=(fx?`<tr class="today"><th scope="row">Hoy</th><td>${hm(fx)}</td></tr>`:'')+G.map(g=>{const t=g.d.includes(n.d),a=DAYS[g.d[0]],b=DAYS[g.d[g.d.length-1]].toLowerCase();return`<tr class="${t?'today':''}"><th scope="row">${g.d.length>1?a+' a '+b:a}${t?' (hoy)':''}</th><td>${g.k}</td></tr>`}).join('');if(T._h!==html){T._h=html;T.innerHTML=html}}
+ const html=(fx?`<tr role="row" class="today"><th role="rowheader" scope="row">Hoy</th><td role="cell">${hm(fx)}</td></tr>`:'')+G.map(g=>{const t=g.d.includes(n.d),a=DAYS[g.d[0]],b=DAYS[g.d[g.d.length-1]].toLowerCase();return`<tr role="row" class="${t?'today':''}"><th role="rowheader" scope="row">${g.d.length>1?a+' a '+b:a}${t?' (hoy)':''}</th><td role="cell">${g.k}</td></tr>`}).join('');if(T._h!==html){T._h=html;T.innerHTML=html}}
 
 /* ===== entrada: una imagen del local. En disco es toda la portada; en los demás se llega a ella con el primer gesto ===== */
 const v=$('#v'),intro=$('#intro'),roller=$('#roller'),index=$('#index'),scrimB=$('#scrimB');let cur=0,ready=false;const DIR=!!CF.directa;
