@@ -2,7 +2,7 @@
    este orden y comparten sus nombres (scripts clásicos, sin paso de compilación). Ver la lista en app.html. */
 /* ===== centralita: cobros ===== */
 /* Cobros: arriba, tres cifras (por cobrar, por facturar, cobrado hoy) que son también las pestañas; debajo, lo de la
-   pestaña elegida. Lo del mes (la hoja para la gestoría, las urgencias y lo que deja cada trabajo) va con la caja. */
+   pestaña elegida. Lo del mes (la hoja para la gestoría y lo que deja cada trabajo) va con la caja. */
 function vCobros(pe) {
   const r = K.resumen(S, cfg, Date.now()),
     L = S.avisos.filter(a => a.e === 'hecho' && a.pago && !a.pago.cobrado).sort((a, b) => a.fin - b.fin);
@@ -72,7 +72,6 @@ function vCobros(pe) {
       (U.length ? sec('Últimos cobros', U, '', '') : '') +
       '</div><div>' +
       bMes() +
-      bUrgMes() +
       bDeja() +
       '</div></div>'
     );
@@ -88,25 +87,5 @@ function vCobros(pe) {
         sec('Por cobrar', L, '', 'Todo lo terminado está cobrado.', { cobro: 1 }) +
         '</div>'
     )
-  );
-}
-/* las urgencias con suplemento cobradas este mes, y lo que es de OOOX por ellas */
-function bUrgMes() {
-  if (!cfg.urge) return '';
-  const u = K.urgenciasMes(S, cfg, K.madrid().date.slice(0, 7)),
-    pc = Math.round(u.pct * 100);
-  return (
-    '<section class="sec" id="urgMes"><h2>Urgencias de este mes</h2><p>' +
-    (u.n
-      ? (u.n === 1 ? '1 urgencia cobrada' : u.n + ' urgencias cobradas') +
-        ' con suplemento: ' +
-        K.eur(u.base) +
-        ' sin IVA. La parte de OOOX (' +
-        pc +
-        ' %): <b class="num">' +
-        K.eur(u.oox) +
-        '</b>.'
-      : 'Este mes todavía no se ha cobrado ninguna urgencia con suplemento.') +
-    '</p><p class="mnota">El suplemento lo cobra el negocio; OOOX lo factura a final de mes. Las urgencias de clientes con contrato van sin suplemento y no cuentan.</p></section>'
   );
 }

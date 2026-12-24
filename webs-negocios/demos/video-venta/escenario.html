@@ -168,7 +168,7 @@ escena(10,(el,d)=>{const T=texto(el,'El técnico','4',['Toca «Voy» y el','clie
 
 /* ===== 6. El precio firmado ===== */
 escena(9,(el,d)=>{const T=texto(el,'En casa del cliente','5',['Precio cerrado y','firmado con','el dedo.'],'Con el IVA calculado. Antes de empezar, sin sorpresas.');
- const M=movil(el,['tec-2']),D=dedo(el),A=aro(el),F=flecha(el),L=eti(el,'117,00 €,<br>IVA incluido<small>El precio que firma no cambia.</small>');
+ const M=movil(el,['tec-2']),D=dedo(el),A=aro(el),F=flecha(el),L=eti(el,'87,00 €,<br>IVA incluido<small>El precio que firma no cambia.</small>');
  const sv=document.createElementNS(SVGNS,'svg');sv.setAttribute('class','capa');el.appendChild(sv);const fi=document.createElementNS(SVGNS,'path');fi.setAttribute('class','firma');fi.setAttribute('pathLength',1);sv.appendChild(fi);
  const B=h('div','ab','Firmado: empezar',el);B.style.cssText+='display:grid;place-items:center;border-radius:12px;background:#17191b;color:#fff;font:600 17.5px/1 Barlow,sans-serif';
  fi.setAttribute('d','M14 78C30 70 44 34 50 14 54 44 44 86 26 96M52 62C64 66 80 58 90 48 84 66 86 80 98 76 108 72 114 54 118 46 118 62 122 72 132 70 144 68 150 50 156 38 156 52 156 66 166 66 178 66 188 42 194 26');

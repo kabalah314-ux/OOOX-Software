@@ -265,7 +265,7 @@ const precioTxt=(av,o)=>{o=o||{};const e=v=>K.eur(v).replace(',00','');
 const PRECIO_NOTA='IVA incluido, en una vivienda. Con cita, tarifa normal. El precio final se cierra y lo firmas antes de empezar.';
 const nomPlan=Pl=>esc(_(Pl.n).toLowerCase());
 const notaPrecio=(av,o)=>{o=o||{};const Pl=av===K.REV&&!o.enCon&&o.quiere?K.planDe(cfg,o.quiere):null;
- if(o.pres)return o.pres.urg?_('Es el presupuesto que te dimos el {fecha}, con el suplemento de urgencia. Con cita no lo lleva: el técnico te lo vuelve a presentar y lo firmas antes de empezar.',{fecha:K.fechaCorta(K.madrid(o.pres.t).date)})
+ if(o.pres)return o.pres.rec?_('Es el presupuesto que te dimos el {fecha}, con el recargo de noche o festivo. Con cita no lo lleva: el técnico te lo vuelve a presentar y lo firmas antes de empezar.',{fecha:K.fechaCorta(K.madrid(o.pres.t).date)})
   :_('Es el presupuesto que te dimos el {fecha}, IVA incluido. El técnico te lo vuelve a presentar y lo firmas antes de empezar.',{fecha:K.fechaCorta(K.madrid(o.pres.t).date)});
  return av===K.REV&&o.enCon?_('La revisión y el desplazamiento van en tu contrato de mantenimiento.'):Pl?_('Con el {plan}, esta revisión va incluida. IVA incluido. Te escribimos para darlo de alta antes de la visita.',{plan:nomPlan(Pl)}):_(PRECIO_NOTA)};
 /* lo que se puede comprobar antes de enviar (lo mismo que mira el núcleo); así se corrige todo de una vez */

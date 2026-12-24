@@ -27,7 +27,7 @@ qué tiene que pasar para dar cada prueba por buena y cómo se comprueba.
 |---|---|
 | F1. Un martes normal | Diez a catorce trabajos entre tres técnicos: citas por la mañana y por la tarde y dos urgencias |
 | F2. La urgencia de las 13:00 | Entra una fuga con los tres ocupados: quién llega antes y en cuánto |
-| F3. Sábado por la noche | Una fuga con el técnico de guardia: tarifa de urgencia y suplemento |
+| F3. Sábado por la noche | Una fuga con el técnico de guardia: antes de las 22, tarifa normal; entera de noche, el recargo de noche. La prisa no se cobra |
 | F4. No hay nadie en casa | El técnico llega y no abre nadie: se queda para otra cita |
 | F5. El presupuesto que no se acepta | Se cobra solo la visita |
 | F6. El trabajo que crece | Hace falta más: firma nueva, y el IVA puede pasar al 21 % |
@@ -36,11 +36,11 @@ qué tiene que pasar para dar cada prueba por buena y cómo se comprueba.
 | F9. El que paga después | Pago pendiente, recordatorio y cobro días después |
 | F10. La semana de facturas | Lo que falta por facturar y el aviso de lo que lleva una semana |
 | F11. El cliente que vuelve | Aviso nuevo dentro de la garantía |
-| F12. El contrato de mantenimiento | Alta en casa del cliente, urgencia sin suplemento, revisión y renovación |
+| F12. El contrato de mantenimiento | Alta en casa del cliente, urgencia sin desplazamiento, revisión y renovación |
 | F13. Un técnico de baja | Sus citas se quedan sin técnico; las que no caben en otro, sobran |
 | F14. El día lleno | Las citas según lo que tarda cada trabajo y la reserva para urgencias |
 | F15. Fin de turno | No se ofrece una urgencia que acabaría fuera de su hora |
-| F16. Fin de mes | Cobros del mes, urgencias con suplemento y la parte de OOOX |
+| F16. Fin de mes | Cobros del mes y la caja de hoy |
 | F17. Tres móviles a la vez | Lo que hace uno lo ven los demás |
 | F18. Sin cobertura | El técnico sigue trabajando y se envía al volver la señal |
 | F19. Datos malos | Teléfono mal, código postal fuera de zona, texto raro, foto grande |
@@ -70,8 +70,8 @@ qué tiene que pasar para dar cada prueba por buena y cómo se comprueba.
 | U13 | F13 | Las citas que sobran | Solo las del técnico de baja que no caben en otro, y la oficina las ve | R, P | Bien (arreglado el fallo 2) |
 | U14 | F11 | El cliente que vuelve | Su aviso nuevo sale «en garantía» | R | Bien |
 | U15 | F12 | Los contratos | Hay contratos activos, alguno por renovar, revisiones pendientes y alguna cuota por cobrar; las revisiones salen desde un mes antes de que toquen, no antes (M2) | R, P | Bien |
-| U16 | F12 | Urgencia de un cliente con contrato | Va sin suplemento y sin desplazamiento | R, Antes | Bien |
-| U17 | F16 | Las urgencias del mes | Los suplementos cobrados sin IVA y el 10 % de OOOX cuadran | R | Bien |
+| U16 | F12 | Urgencia de un cliente con contrato | Va sin desplazamiento | R, Antes | Bien |
+| U17 | F16 | Las urgencias no se cobran aparte | Van a su precio; el recargo, solo en lo hecho de noche o en festivo, y nunca en el material ni en el desplazamiento (25-12-2026) | R | Bien |
 | U18 | Todos | Seguir trabajando sobre los datos vivos | 400 pasos más (avisos nuevos, trabajos, cobros) sin ningún rechazo inesperado | R | Bien |
 | U19 | F6 | El IVA | Con material de más del 40 %, el trabajo pasa al 21 % y la app avisa | Antes | Bien |
 | U20 | F6 | La ampliación | Si el total pasa de lo firmado, pide una firma nueva | Antes | Bien |
@@ -84,13 +84,13 @@ qué tiene que pasar para dar cada prueba por buena y cómo se comprueba.
 | U27 | F14 | La reserva para urgencias | El cliente ya no ve la franja; la oficina sí puede usarla | Antes | Bien |
 | U28 | F2 | La urgencia a quien tiene una cita después | Puede ir si aún llega a su cita dentro de la franja | Antes | Bien |
 | U29 | F15 | Fin de turno | No se ofrece una urgencia que acabaría fuera de su hora, salvo de guardia | Antes | Bien |
-| U30 | F3 | De noche | Tarifa de urgencia y suplemento; con guardia hay tiempo de llegada, sin guardia no | Antes | Bien |
+| U30 | F3 | De noche | El recargo de noche si el trabajo cabe entero de 22 a 6 h; con guardia hay tiempo de llegada, sin guardia no | Antes | Bien |
 | U31 | Todos | Abrir la app de la oficina | Con nueve semanas de datos abre en menos de 5 segundos la primera vez y en menos de 2 después, sin errores | P | Bien |
 | U32 | F2 | La bandeja | Arriba, la urgencia sin repartir con quién llegaría antes; los técnicos, con la hora a la que quedan libres | P | Bien (arreglado el fallo 4) |
 | U33 | F2 | Repartir la urgencia | En «¿Quién va?», el que antes llega va el primero, y dársela funciona | P | Bien |
 | U34 | F1 | La agenda | Los próximos días tienen citas, cada una con su técnico o «sin asignar» | P | Bien |
 | U35 | F1 | El tablero del día | Una fila por técnico, y cada cita de hoy con técnico sale en su fila | P | Bien |
-| U36 | F16 | Cobros | Lo pendiente y la caja de hoy cuadran con los datos, y salen las urgencias del mes | P | Bien |
+| U36 | F16 | Cobros | Lo pendiente y la caja de hoy cuadran con los datos, sin ningún cobro por las urgencias | P | Bien |
 | U37 | F12 | Contratos | Salen los de renovar, los de revisión y las cuotas | P | Bien (arreglado el fallo 5) |
 | U38 | F1 | El parte de un trabajo | Abre y su total es el del trabajo | P | Bien (arreglado el fallo 3) |
 | U39 | F1 | El técnico | En «Hoy» salen sus trabajos; terminar el de ahora funciona y pasa a «Hechos» | P | Bien |
@@ -180,6 +180,8 @@ qué tiene que pasar para dar cada prueba por buena y cómo se comprueba.
 
 El 15-11 por la noche, Oscar dio por buenas las propuestas (M1 y M2), pidió que la reserva de M8 la decida el dueño
 y confirmó el 10 % de OOOX por urgencia y que el contrato quite el suplemento. Quedan hechas todas menos M6.
+Desde el 25-12-2026 no hay ni suplemento ni ese 10 %: la ley de consumo de Catalunya no deja cobrar por la urgencia
+(Ley 22/2010, art. 251-7). Queda un solo recargo, el de noche o festivo.
 
 
 - **M1. La bandeja, más corta (hecho, 15-11).** Ahora enseña lo urgente y las citas sin técnico de hoy y del próximo día

@@ -47,6 +47,7 @@ if [ "$QUE" != navegador ]; then
   paso "El validador caza los archivos mal hechos" node "$R/prueba-valida.mjs" "$SITIO"
   paso "La base de servicios y la hoja de cada negocio" node "$R/prueba-servicios.mjs" "$SITIO"
   paso "Precios de la web: los mismos que la cita y el catálogo" node "$R/precios-web.mjs" "$SITIO"
+  paso "La prisa no se cobra: ni suplementos ni tarifas de urgencia en lo publicado, en los tres idiomas" node "$R/sin-cobrar-prisa.mjs" "$SITIO" "$COPIAS" "$AQUI/src/ramirez-24h.html" "$AQUI/captacion" "$AQUI/video-venta" "$AQUI/../../frontend/src"
   paso "Versión de las reglas: si cambian, cambia VERSION (y está apuntada)" node "$R/prueba-version.mjs" "$SITIO" "$AQUI/reglas.lock.json"
   paso "Orden de los archivos de la app (js/app/): nada usa lo que aún no se ha cargado" node "$R/orden-app.mjs" "$SITIO"
   paso "Reglas, con ejemplos" node "$AQUI/prueba-oficio.mjs" "$SITIO"

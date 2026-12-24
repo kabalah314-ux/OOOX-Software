@@ -22,8 +22,12 @@ const ROTOS = [
   ['la serie en minúsculas', N => { N.serie = 'r1' }],
   ['un teléfono de tres cifras', N => { N.tel = '123' }],
   ['un NIF sin letra', N => { N.nif = '12345678' }],
-  ['el horario de tarifa al revés', N => { N.tarifa.dia = [1200, 480] }],
-  ['un recargo del 500 %', N => { N.tarifa.recargo = 5 }],
+  ['un horario de tarifa propio', N => { N.tarifa.dia = [480, 1200] }],
+  ['un recargo del 101 %', N => { N.tarifa.recargo = 1.01 }],
+  ['un recargo negativo', N => { N.tarifa.recargo = -.1 }],
+  ['un recargo escrito como texto', N => { N.tarifa.recargo = '0.4' }],
+  ['material con recargo', N => { N.catalogo[Object.keys(N.catalogo).find(k => N.catalogo[k].mat)].u = 1 }],
+  ['la visita con recargo', N => { N.catalogo[N.sinTrabajo].u = 1 }],
   ['un festivo que no existe', N => { N.festivos.push('2027-02-30') }],
   ['los festivos desordenados', N => { N.festivos.reverse() }],
   ['un festivo repetido', N => { N.festivos.push(N.festivos[N.festivos.length - 1]) }],
@@ -84,8 +88,7 @@ const ROTOS = [
   ['lo que tarda un servicio en horas y no en minutos', N => { N.catalogo.grifo.dur = [0.5, 1] }],
   ['un servicio de la base que no existe', N => { N.catalogo.grifo.base = 'fon-no-existe' }],
   ['lo que tarda una avería con un solo número', N => { N.averias[0].dur = [45] }],
-  ['un suplemento de urgencia que no está en el catálogo', N => { N.tarifa.urgente = 'nada' }],
-  ['un suplemento de urgencia por horas', N => { N.tarifa.urgente = 'mo' }],
+  ['cobrar por la prisa', N => { N.catalogo.urge = { t: 'Salir en el momento', p10: 30 }; N.tarifa.urgente = 'urge' }],
   // lo que lleva siempre la furgoneta (16-11-2026)
   ['la furgoneta como lista', N => { N.furgoneta = ['juntas'] }],
   ['en la furgoneta, algo que no está en el catálogo', N => { N.furgoneta = { zz: [1, 2] } }],
@@ -114,6 +117,14 @@ for (const [que, rompe, base] of ROTOS) {
   es(R.furgoneta && valida(R, K, HOY).errores.length === 0 && valida(F1, K, HOY).errores.length === 0 && valida(F2, K, HOY).errores.length === 0 && valida(F2, K, HOY).avisos.some(t => /^furgoneta: está vacía/.test(t))
     && valida(F3, K, HOY).errores.length === 0 && valida(F3, K, HOY).avisos.some(t => /termo80: es un aparato/.test(t)),
     'la furgoneta de la demo y la de un técnico valen; vacía o con un aparato, vale pero se avisa') }
+// la tarifa (25-12-2026): cada cosa que la ley no deja, con su error; un recargo de más de la mitad, solo un aviso
+{ const con = f => { const X = clon(R); f(X); return valida(X, K, HOY) }, dice = (r, re) => r.errores.length === 1 && re.test(r.errores[0]);
+  es(dice(con(X => { X.tarifa.urgente = 'desp' }), /^tarifa\.urgente: ya no existe/) && dice(con(X => { X.tarifa.urgente = null }), /^tarifa\.urgente/) && dice(con(X => { X.tarifa.dia = [480, 1200] }), /^tarifa\.dia: ya no existe/),
+    'cobrar la prisa o poner un horario de tarifa propio es un error, y dice qué quitar');
+  es(dice(con(X => { X.catalogo.juntas.u = 1 }), /^catalogo\.juntas: es material/) && dice(con(X => { X.catalogo.desp.u = 1 }), /^sinTrabajo: la visita no lleva/), 'un material o la visita con recargo es un error, y dice cuál');
+  const av = x => con(X => { X.tarifa.recargo = x }), avisa = r => r.avisos.some(t => /^tarifa\.recargo/.test(t));
+  es([0, .4, .5].every(x => !av(x).errores.length && !avisa(av(x))) && [.51, 1].every(x => !av(x).errores.length && avisa(av(x))) && [-.01, 1.01, NaN].every(x => dice(av(x), /^tarifa\.recargo/)),
+    'el recargo: de 0 a la mitad, bien; hasta el doble, con aviso; negativo o de más, error') }
 // lo que pide el formulario de desistimiento: el correo, si lo hay, y la dirección completa
 { const C = clon(R); C.email = 'avisos@ramirez.example'; C.dir = 'Carrer de Sants 100, 08014 Barcelona';
   es(valida(R, K, HOY).avisos.some(t => /^email:/.test(t)) && valida(R, K, HOY).avisos.some(t => /^dir:/.test(t)) && valida(C, K, HOY).errores.length === 0 && !valida(C, K, HOY).avisos.some(t => /^(email|dir):/.test(t)),

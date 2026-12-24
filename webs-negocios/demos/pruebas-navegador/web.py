@@ -84,22 +84,22 @@ async def main():
             await pg.context.close()
 
         # ---------- 3. la hora de Barcelona decide la tarifa: la web y la app dicen lo mismo ----------
-        casos = [('2026-11-16T10:00:00+01:00', False, 'lunes a las 10'), ('2026-11-16T07:59:00+01:00', True, 'lunes a las 7:59'), ('2026-11-16T08:00:00+01:00', False, 'lunes a las 8:00'),
-                 ('2026-11-16T19:59:00+01:00', False, 'lunes a las 19:59'), ('2026-11-16T20:00:00+01:00', True, 'lunes a las 20:00'), ('2026-11-14T11:00:00+01:00', True, 'sábado'),
-                 ('2026-11-15T11:00:00+01:00', True, 'domingo'), ('2026-12-08T11:00:00+01:00', True, 'Inmaculada'), ('2027-12-06T11:00:00+01:00', True, '6 de diciembre de 2027'),
-                 ('2027-12-07T11:00:00+01:00', False, 'martes 7 de diciembre de 2027'), ('2027-07-14T09:30:00+02:00', False, 'un día de verano a las 9:30'), ('2026-09-24T12:00:00+02:00', True, 'la Mercè')]
-        for iso, urg, nombre in casos:
+        casos = [('2026-11-16T10:00:00+01:00', '', 'lunes a las 10'), ('2026-11-16T05:59:00+01:00', 'noche', 'lunes a las 5:59'), ('2026-11-16T06:00:00+01:00', '', 'lunes a las 6:00'),
+                 ('2026-11-16T21:58:30+01:00', '', 'lunes a las 21:58'), ('2026-11-16T22:00:00+01:00', 'noche', 'lunes a las 22:00'), ('2026-11-14T12:00:00+01:00', '', 'sábado a mediodía'),
+                 ('2026-11-15T11:00:00+01:00', 'festivo', 'domingo'), ('2026-12-08T11:00:00+01:00', 'festivo', 'Inmaculada'), ('2026-12-26T12:00:00+01:00', 'festivo', 'Sant Esteve, en sábado'), ('2027-12-06T11:00:00+01:00', 'festivo', '6 de diciembre de 2027'),
+                 ('2027-12-07T11:00:00+01:00', '', 'martes 7 de diciembre de 2027'), ('2027-07-14T22:30:00+02:00', 'noche', 'un día de verano a las 22:30'), ('2026-09-24T12:00:00+02:00', 'festivo', 'la Mercè')]
+        for iso, rec, nombre in casos:
             ctx = await br.new_context(viewport={'width': 1280, 'height': 860}, timezone_id='Europe/Madrid')
             pg = oye(await ctx.new_page(), 'hora')
             await pon_hora(ctx, iso)
             await pg.goto(B + 'index.html'); await pg.wait_for_timeout(500)
-            web = await pg.evaluate("({u:document.body.classList.contains('is-urg'),t:document.querySelector('#ahoraT').textContent,urg:Object.fromEntries([...document.querySelectorAll('[data-urg]')].map(e=>[e.dataset.urg,e.textContent]))})")
+            web = await pg.evaluate("({u:document.body.classList.contains('con-rec'),t:document.querySelector('#ahoraT').textContent,noc:document.querySelector('#svNoc').textContent,p:Object.fromEntries([...document.querySelectorAll('.svc [data-precio]')].map(e=>[e.dataset.precio,e.textContent]))})")
             await pg.goto(B + 'app.html'); await pg.wait_for_timeout(300)
-            app = await pg.evaluate("OficioNucleo.urgente(OficioNucleo.cfgDe(OFICIO_NEGOCIO),Date.now())")
-            es(web['u'] == urg and app == urg, f'tarifa {nombre}: {"urgencia" if urg else "normal"} en la web y en la app (web {web["u"]}, app {app})')
-            # el urgente de cada tarjeta (18-11-2026): de día, el de con cita y el suplemento; de noche y festivos, también el recargo
-            P = await pg.evaluate("(()=>{const cfg=OficioNucleo.cfgDe(OFICIO_NEGOCIO);return Object.fromEntries(OficioNucleo.webDe({},cfg).map(x=>{const p=OficioNucleo.webPrecios(cfg,x);return[x.id,(p.un*(%s)+p.u*(%s))/100]}))})()" % (int(urg), int(not urg)))
-            es(all(abs(float(re.sub(r'[^0-9,]', '', web['urg'][k]).replace(',', '.')) - P[k]) < 0.01 for k in P), f'tarifa {nombre}: el urgente de cada tarjeta es el de las reglas a esa hora ({web["urg"]} / {P})')
+            app = await pg.evaluate("OficioNucleo.franjaRec(OficioNucleo.cfgDe(OFICIO_NEGOCIO),Date.now())")
+            es(web['u'] == bool(rec) and app == rec and web['t'] == {'': 'Ahora, tarifa normal.', 'noche': 'Ahora, recargo de noche.', 'festivo': 'Ahora, recargo de festivo.'}[rec], f'tarifa {nombre}: {rec or "normal"} en la web y en la app (web «{web["t"]}», app «{app}»)')
+            # el precio de cada tarjeta es el mismo a cualquier hora; lo de noche y festivos lo dice siempre la frase, con la cifra del negocio (25-12-2026)
+            P = await pg.evaluate("(()=>{const cfg=OficioNucleo.cfgDe(OFICIO_NEGOCIO);return Object.fromEntries(OficioNucleo.webDe({},cfg).map(x=>{const p=OficioNucleo.webPrecios(cfg,x);return[x.id,p.b?[p.a/100,p.b/100]:[p.a/100]]}))})()")
+            es(all([float(x.replace(',', '.')) for x in re.findall(r'[0-9]+(?:,[0-9]+)?', web['p'][k].split('+')[0])] == P[k] for k in P) and web['noc'] == 'De 22 a 6 h, domingos y festivos, la mano de obra y los trabajos a precio fijo llevan un 40 % más.', f'tarifa {nombre}: cada tarjeta, su precio de las reglas, y la frase del recargo ({web["p"]} / {P} / {web["noc"]!r})')
             await ctx.close()
 
         # ---------- 4. el desglose de cada avería cuadra ----------
@@ -108,6 +108,8 @@ async def main():
         await pon_hora(ctx, '2026-11-16T10:00:00+01:00')
         await pg.goto(B + 'index.html'); await pg.wait_for_timeout(600)
         vistos = set()
+        rg = oye(await ctx.new_page(), 'reglas'); await rg.goto(B + 'app.html'); await rg.wait_for_function("!!window.OficioNucleo&&!!window.OFICIO_NEGOCIO")
+        reglas = await rg.evaluate("(()=>{const K=OficioNucleo,cfg=K.cfgDe(OFICIO_NEGOCIO);return Object.fromEntries(OFICIO_NEGOCIO.averias.map(a=>{const r=K.rango(cfg,a.id,'noche');return[a.id,r.b!=null&&r.b!==r.a?[r.a/100,r.b/100]:[r.a/100]]}))})()"); await rg.close()
         for av in avs:
             n = (await pg.locator(f'.svc[data-av="{av}"] h3').text_content()).strip()
             await pg.evaluate(f"document.querySelector('[data-incluye=\"{av}\"]').click()"); await pg.wait_for_timeout(450)
@@ -118,9 +120,10 @@ async def main():
             vistos.add(n)
             sa, sb = round(sum(r['sa']), 2), round(sum(r['sb']), 2)
             es(r['abierto'] and r['t'] and abs(r['t'][0] - sa) < 0.01 and abs(r['t'][-1] - sb) < 0.01, f'desglose «{n}»: las filas suman el total ({sa}–{sb} vs {r["tot"]})')
-            ua = await pg.evaluate(f"document.querySelector('[data-urg=\"{av}\"]').textContent")
-            es(re.findall(r'(\d+(?:,\d+)?) €', ua)[:1] == re.findall(r'(\d+(?:,\d+)?) €', r['alt'])[:1], f'tarjeta «{n}»: el urgente de la tarjeta es el de «Qué incluye» ({ua} / {r["alt"][:60]})')
-            es(r['res'] == f'cita.html?servicio={av}&lang=es' and r['resT'] == f'Reservar {n}' and 'suplemento' in r['alt'] and '%' not in r['alt'], f'desglose «{n}»: reserva ese servicio y explica la urgencia con una cifra, sin porcentajes ({r["res"]}, {r["alt"]})')
+            nr = reglas[av]
+            nn = [float(x.replace(',', '.')) for x in re.findall(r'(\d+(?:,\d+)?)(?=[–\d,]* €)', r['alt'])]
+            es(r['alt'].startswith('De 22 a 6 h, domingos y festivos, ') and 'llevan un 40 % más' in r['alt'] and nn == nr, f'desglose «{n}»: de noche y festivos, lo que dicen las reglas ({r["alt"]} / {nr})')
+            es(r['res'] == f'cita.html?servicio={av}&lang=es' and r['resT'] == f'Reservar {n}', f'desglose «{n}»: reserva ese servicio ({r["res"]})')
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(250)
             es(await pg.evaluate("document.querySelector('#p-desglose').getAttribute('aria-hidden')") == 'true', f'desglose «{n}»: se cierra con Escape')
         es(len(vistos) == len(avs), f'servicios: hay una tarjeta con su desglose para cada una de las {len(avs)} averías ({len(vistos)})')
@@ -128,8 +131,8 @@ async def main():
         # ---------- 4 bis. cada tarjeta de servicio (auditoría A3, 16-11): su precio es el de la cita y su botón abre la cita con ese servicio ----------
         for av in avs:
             tj = await pg.evaluate(f"""(()=>{{const c=document.querySelector('.svc[data-av="{av}"]'),a=c.querySelector('[data-reserva]');
-              return{{k:c.querySelector('.svk').textContent.trim(),u:c.querySelector('.svu').textContent.trim(),n:c.querySelector('h3').textContent.trim(),p:c.querySelector('[data-precio]').textContent.trim(),href:a.getAttribute('href'),aria:a.getAttribute('aria-label'),img:c.querySelector('img').getAttribute('src'),d:c.querySelector('.svd').textContent.trim()}}}})()""")
-            es(tj['k'] == 'Con cita' and re.match(r'Urgente\s*desde \d+', tj['u']), f'tarjeta «{tj["n"]}»: dos precios, con cita y urgente ({tj["k"]} {tj["p"]} · {tj["u"]})')
+              return{{t:c.querySelector('.svps').textContent.trim(),np:c.querySelectorAll('.svps b').length,n:c.querySelector('h3').textContent.trim(),p:c.querySelector('[data-precio]').textContent.trim(),href:a.getAttribute('href'),aria:a.getAttribute('aria-label'),img:c.querySelector('img').getAttribute('src'),d:c.querySelector('.svd').textContent.trim()}}}})()""")
+            es(tj['np'] == 1 and tj['t'] == tj['p'] and re.match(r'(Desde )?\d+', tj['p']), f'tarjeta «{tj["n"]}»: un solo precio, el mismo con prisa que con cita ({tj["t"]})')
             es(tj['href'] == f'cita.html?servicio={av}&lang=es' and tj['aria'] == f'Reservar {tj["n"]}' and tj['d'] and av in tj['img'], f'tarjeta «{tj["n"]}»: foto, frase, y «Reservar {tj["n"]}» lleva a cita.html?servicio={av} (con el idioma)')
             await pg.goto(B + tj['href']); await pg.wait_for_selector('#f')
             ci = await pg.evaluate("({el:(document.querySelector('.lleva')||{}).textContent||'',r:(document.querySelector('.rango .num')||{}).textContent||'',grid:document.querySelectorAll('input[name=av]').length,p:document.querySelector('#f').dataset.paso})")
@@ -146,13 +149,13 @@ async def main():
         r1 = await ap.evaluate("""(()=>{const C={rol:'centralita',id:'oficina'},h=a=>Oficio.hacer(a,C).ok;
           return [h({tipo:'web',av:'fuga',n:'Fugas y goteras',desde:80,hasta:150}),h({tipo:'web',av:'grifo',oculto:true}),h({tipo:'web',orden:['atasco','fuga','termo','cisterna','grifo','otra']})]})()""")
         await wv.wait_for_timeout(700)
-        v = await wv.evaluate("[...document.querySelectorAll('#svs .svc')].map(c=>({id:c.dataset.av,n:c.querySelector('h3').textContent,p:c.querySelector('[data-precio]').textContent,u:c.querySelector('[data-urg]').textContent,h:c.querySelector('[data-reserva]').getAttribute('aria-label')}))")
+        v = await wv.evaluate("[...document.querySelectorAll('#svs .svc')].map(c=>({id:c.dataset.av,n:c.querySelector('h3').textContent,p:c.querySelector('[data-precio]').textContent,h:c.querySelector('[data-reserva]').getAttribute('aria-label')}))")
         f = next((x for x in v if x['id'] == 'fuga'), {})
-        es(all(r1) and [x['id'] for x in v] == ['atasco', 'fuga', 'termo', 'cisterna', 'otra'] and f.get('n') == 'Fugas y goteras' and f.get('p') == '80–150 €' and '110' in f.get('u', '') and f.get('h') == 'Reservar Fugas y goteras' and await wv.locator('#svDots i').count() == 5,
+        es(all(r1) and [x['id'] for x in v] == ['atasco', 'fuga', 'termo', 'cisterna', 'otra'] and f.get('n') == 'Fugas y goteras' and f.get('p') == '80–150 €' and f.get('h') == 'Reservar Fugas y goteras' and await wv.locator('#svDots i').count() == 5,
            f'servicios: lo que cambia la oficina en su app (nombre, precio, orden y quitar uno) sale en la web sin recargar ({v[:2]})')
         await wv.evaluate("document.querySelector('[data-incluye=fuga]').click()"); await wv.wait_for_timeout(450)
         d = await wv.evaluate("({t:document.querySelector('#dT').textContent,filas:document.querySelectorAll('#dRows > *').length,tot:document.querySelector('#dTot').textContent,alt:document.querySelector('#dAlt').textContent,res:document.querySelector('#dResT').textContent})")
-        es('Fugas y goteras' in d['t'] and d['res'] == 'Reservar Fugas y goteras' and d['filas'] == 0 and d['tot'] == '80–150 €' and '110' in d['alt'], f'servicios: con un precio propio, «Qué incluye» da ese total y su urgente, sin las líneas del catálogo ({d})')
+        es('Fugas y goteras' in d['t'] and d['res'] == 'Reservar Fugas y goteras' and d['filas'] == 0 and d['tot'] == '80–150 €' and d['alt'] == 'De 22 a 6 h, domingos y festivos, la mano de obra y los trabajos a precio fijo llevan un 40 % más.', f'servicios: con un precio propio, «Qué incluye» da ese total tal cual, sin multiplicarlo por el recargo, con su frase y sin las líneas del catálogo ({d})')
         await wv.goto(B + 'cita.html'); await wv.wait_for_selector('#f')
         cn = await wv.evaluate("[...document.querySelectorAll('.avc span')].map(e=>e.textContent)")
         await wv.locator('.avc:has(input[value=fuga])').click(); await wv.wait_for_timeout(250)
@@ -301,7 +304,7 @@ async def main():
         barra = await pg.evaluate("[...document.querySelectorAll('.bar a')].map(a=>({t:a.innerText.trim(),urg:a.classList.contains('urg'),h:a.getAttribute('href'),cabe:a.scrollWidth<=a.clientWidth+1}))")
         es(len(barra) == 2 and barra[0]['urg'] and barra[0]['t'] == 'Pedir cita urgente' and barra[0]['h'].startswith('tel:') and not barra[1]['urg'] and barra[1]['t'] == 'Pedir cita'
            and barra[1]['h'] == 'cita.html?lang=es' and all(x['cabe'] for x in barra), f'entrada: abajo, «Pedir cita urgente», marcado como urgente, y «Pedir cita» al lado, los dos enteros ({barra})')
-        es('suplemento de urgencia' in await pg.locator('#urgeL').inner_text() and '30 €' in await pg.locator('#urgeL').inner_text(), 'entrada: si no puede esperar, se dice en una frase, con el suplemento en euros')
+        es(await pg.locator('#urgeL').inner_text() == '¿No puede esperar? Llámanos y salimos ahora. El precio se cierra antes de empezar.', 'entrada: si no puede esperar, se dice en una frase; la prisa no se cobra')
         nb = await pg.locator('#baLista button').count()
         es(nb == await pg.locator('#mapa .d').count() == 10 and 'min' in await pg.locator('#baLista').inner_text(), f'barrio: debajo del mapa, la lista de los diez distritos con sus minutos ({nb})')
         await pg.evaluate("document.querySelector('#barrio').scrollIntoView()"); await pg.wait_for_timeout(500)
@@ -323,7 +326,7 @@ async def main():
         ej = await pg.evaluate("({abierta:document.querySelector('#p-ejemplo').getAttribute('aria-hidden')==='false',t:document.querySelector('#ejT').textContent,tot:document.querySelector('#ej3').textContent,dom:document.querySelector('#ejDom').textContent,btn:document.querySelector('#verEj').textContent,enParte:!!document.querySelector('#parte #ej3')})")
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
         cerrada = await pg.evaluate("document.querySelector('#p-ejemplo').getAttribute('aria-hidden')==='true'")
-        es(ej['abierta'] and ej['t'] == 'Un ejemplo.' and ej['tot'] == '97,50 €' and 'domingo' in ej['dom'] and ej['btn'] == 'Ver el ejemplo' and not ej['enParte'] and cerrada,
+        es(ej['abierta'] and ej['t'] == 'Un ejemplo.' and ej['tot'] == '97,50 €' and ej['dom'] == 'La misma fuga, en domingo: 124,50 €. El 40 % más va solo en la mano de obra.' and ej['btn'] == 'Ver el ejemplo' and not ej['enParte'] and cerrada,
            f'lo que cuesta: «Ver el ejemplo» abre su hoja (con el total y el mismo trabajo un domingo) y se cierra; el botón no cambia ({ej}, cerrada: {cerrada})')
         await pg.goto(B + 'cita.html?lang=ca'); await pg.wait_for_selector('#f')
         es('Què necessites arreglar?' in await pg.locator('h1').inner_text() and await pg.evaluate('document.documentElement.lang') == 'ca' and await pg.locator('.nota-lang').count() == 0, 'idioma: la cita, en catalán (ya no avisa de que va en castellano)')

@@ -1,7 +1,7 @@
 /* OOOX Oficios · la app (app.html), hojas/web. Partido de app.html el 22-11-2026 (C3): los archivos de js/app/ se cargan en
    este orden y comparten sus nombres (scripts clásicos, sin paso de compilación). Ver la lista en app.html. */
 /* ===== los servicios de la web (18-11-2026): la oficina o el dueño cambian lo que su web enseña en «¿Qué necesitas
-   arreglar?» y lo que sale al pedir cita: el nombre, la frase, el precio con cita (el urgente sale de él), la foto, el orden y
+   arreglar?» y lo que sale al pedir cita: el nombre, la frase, el precio (el mismo con prisa que con cita), la foto, el orden y
    si sale. Se ve al momento: en la demo, en este navegador; con servidor, en cuanto llega al servidor ===== */
 const WERR = {
   permiso: 'Solo la oficina o el dueño pueden cambiar la web.',
@@ -35,7 +35,7 @@ function hWeb() {
     WEBP = null;
   });
   const L = () => K.webDe(Oficio.estado(), cfg),
-    Pw = x => K.webPrecios(cfg, x) || { a: 0, b: null, u: 0, un: 0 };
+    Pw = x => K.webPrecios(cfg, x) || { a: 0, b: null };
   /* la foto que ha puesto el negocio o, si no, la de su web (en la demo) o la de la cita */
   const img = (x, c) =>
     x.foto
@@ -49,7 +49,7 @@ function hWeb() {
         '-s.webp\'}">';
   const precios = x => {
     const P = Pw(x);
-    return 'Con cita ' + rangoW(P.a, P.b) + ' · urgente desde ' + eurW(P.u) + ' (noche y festivos, ' + eurW(P.un) + ')';
+    return rangoW(P.a, P.b).replace(/^d/, 'D');
   };
   const lee = () => {
     if (!dr) return;
@@ -64,7 +64,8 @@ function hWeb() {
     const c = $('#wV', d);
     if (c) dr.vis = c.checked;
   };
-  /* lo que dirá la web con lo escrito: el urgente sale del precio con cita */
+  /* lo que dirá la web con lo escrito: ese precio tal cual y, aparte, la frase del recargo de noche y festivos */
+  const masW = PCT() ? ' El ' + PCT() + ' % de noche y festivos (de 22 a 6 h, domingos y fiestas) no se suma aquí: la web lo dice aparte.' : '';
   const ayudaP = x => {
     const P0 = Pw({ id: x.id }),
       de = numW(dr.de),
@@ -73,18 +74,10 @@ function hWeb() {
     if (de == null)
       return ha != null
         ? '<span class="mal">Pon también «desde».</span>'
-        : 'Vacío, el de tu lista de precios: ' + rangoW(P0.a, P0.b) + '. Urgente, desde ' + eurW(P0.u) + ' (de noche y festivos, desde ' + eurW(P0.un) + ').';
+        : 'Vacío, el de tu lista de precios: ' + rangoW(P0.a, P0.b) + '.' + masW;
     if (ha != null && ha < de) return '<span class="mal">«Hasta» tiene que ser más que «desde».</span>';
     const P = Pw({ id: x.id, desde: de, hasta: ha });
-    return (
-      'En la web: con cita ' +
-      rangoW(P.a, P.b) +
-      '. El urgente sale solo: desde ' +
-      eurW(P.u) +
-      ' con el suplemento de salir en el momento, y desde ' +
-      eurW(P.un) +
-      ' de noche y festivos.'
-    );
+    return 'En la web: ' + rangoW(P.a, P.b) + '.' + masW;
   };
   const p = () => {
     if (!d.open) return;
@@ -159,7 +152,7 @@ function hWeb() {
       '<div class="campo"><label for="wD">Frase</label><textarea id="wD" maxlength="140" aria-describedby="wDa">' +
       esc(dr.d) +
       '</textarea><p class="ayuda" id="wDa">Vacía, la que trae tu web. Hasta 140 letras; sale igual en los tres idiomas.</p></div>' +
-      ('<fieldset class="campo wpr"><legend class="lb">Precio con cita, IVA incluido</legend>' +
+      ('<fieldset class="campo wpr"><legend class="lb">Precio, IVA incluido</legend>' +
         '<div class="wpx"><label for="wDe"><span>Desde</span><span class="wpe">' +
         '<input id="wDe" inputmode="decimal" autocomplete="off" value="') +
       esc(dr.de) +

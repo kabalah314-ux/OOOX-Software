@@ -28,8 +28,9 @@ g.OFICIO_NEGOCIO={
  /* servidor: con él, los avisos viven en el servidor y cada persona entra con su código (oficio-estado.js).
     La llave es la PÚBLICA del proyecto; la de servicio no sale nunca del servidor. Sin esta línea, la app guarda todo en el navegador. */
  servidor:{url:'https://hquvlfujruskpgnkmnfl.supabase.co',llave:'sb_publishable_XZG_z_f0ya0f-7esYS8zrw_OOI35qpf'},
- /* tarifa normal de 9 a 19 h en días laborables; el resto, urgencia con un 50 % más */
- tarifa:{dia:[540,1140],recargo:.5,urgente:'urge'},
+ /* lo único que se cobra de más: el trabajo que se hace entero de noche (de 22 a 6 h) o en festivo, un 50 % en la mano de obra
+    y los trabajos a precio fijo. La prisa no se cobra */
+ tarifa:{recargo:.5},
  festivos:['2026-01-01','2026-01-06','2026-01-22','2026-03-19','2026-04-03','2026-04-06','2026-05-01','2026-06-24','2026-08-15','2026-10-09','2026-10-12','2026-12-08','2026-12-25',
   '2027-01-01','2027-01-06','2027-01-22','2027-03-19','2027-03-26','2027-03-29','2027-05-01','2027-06-24','2027-08-16','2027-10-09','2027-10-12','2027-11-01','2027-12-06','2027-12-08','2027-12-25'],
  /* horarios: Inés, de lunes a viernes, mañana y tarde; Pau, de lunes a jueves solo por la mañana, y es quien hace las guardias.
@@ -44,8 +45,7 @@ g.OFICIO_NEGOCIO={
  /* franjas a y media; cuántas citas caben en cada una sale de los horarios de arriba */
  franjas:[{id:'m1',de:510,a:660},{id:'m2',de:660,a:810},{id:'t1',de:930,a:1080}],
  catalogo:{
-  visita:{t:'Visita y diagnóstico',p10:35,u:1},
-  urge:{t:'Servicio urgente: salimos en el momento',p10:25},
+  visita:{t:'Visita y diagnóstico',p10:35},
   horas:{t:'Mano de obra',p10:42,u:1,un:'h',min:.5,paso:.5},
   enchufe:{t:'Cambio de enchufe o interruptor, con visita',p10:48,u:1,base:'ele-mecanismo',dur:[15,30]},
   lampara:{t:'Instalar una lámpara, con visita',p10:55,u:1,base:'ele-lampara',dur:[30,60]},
@@ -81,7 +81,6 @@ g.OFICIO_NEGOCIO={
   ['Instalar una lámpara','Instal·lar un llum','Fit a light'],
   ['Otra avería','Una altra avaria','Another problem'],
   ['Visita y diagnóstico','Visita i diagnòstic','Visit and diagnosis'],
-  ['Servicio urgente: salimos en el momento','Servei urgent: sortim al moment','Emergency service: we leave straight away'],
   ['Mano de obra','Mà d’obra','Labour'],
   ['Cambio de enchufe o interruptor, con visita','Canvi d’endoll o interruptor, amb visita','Socket or switch replacement, visit included'],
   ['Instalar una lámpara, con visita','Instal·lar un llum, amb visita','Light fitting, visit included'],

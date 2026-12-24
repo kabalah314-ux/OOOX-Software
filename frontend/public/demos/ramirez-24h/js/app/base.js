@@ -4,7 +4,7 @@ const { K, N, cfg } = Oficio,
   $ = (s, r) => (r || document).querySelector(s),
   $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 /* lo que cambia de un negocio a otro sale siempre del archivo de datos: rótulo, ciudad, recargo y el concepto que va por horas */
-const PCT = Math.round(cfg.recargo * 100),
+const PCT = () => Math.round(cfg.recargo * 100),
   HK = cfg.horas,
   HIT = HK ? cfg.cat[HK] : null;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

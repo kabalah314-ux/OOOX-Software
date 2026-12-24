@@ -18,8 +18,9 @@ g.OFICIO_NEGOCIO={
     opcionales; sin ninguno, el recordatorio pide al cliente que conteste para saber cómo pagar. Aquí, una cuenta inventada:
     el banco 0000 no existe */
  pago:{iban:'ES96 0000 0000 0001 2345 6789'},
- /* tarifa normal de 8 a 20 h en días laborables; el resto, urgencia */
- tarifa:{dia:[480,1200],recargo:.4,urgente:'urge'},
+ /* lo único que se cobra de más: el trabajo que se hace entero de noche (de 22 a 6 h) o en festivo (domingos y los «festivos»
+    de abajo), un 40 % en la mano de obra y los trabajos a precio fijo. La prisa no se cobra y el sábado es un día normal */
+ tarifa:{recargo:.4},
  festivos:['2026-01-01','2026-01-06','2026-04-03','2026-04-06','2026-05-01','2026-05-25','2026-06-24','2026-08-15','2026-09-11','2026-09-24','2026-10-12','2026-11-01','2026-12-06','2026-12-08','2026-12-25','2026-12-26','2027-01-01','2027-01-06','2027-03-26','2027-03-29','2027-05-01','2027-05-17','2027-06-24','2027-09-11','2027-09-24','2027-10-12','2027-11-01','2027-12-06','2027-12-08','2027-12-25'],
  /* horarios y turnos, con valores de prueba (cada negocio pone los suyos):
     Omar y Laia, de lunes a viernes, de 8 a 14 y de 15 a 20. Jordi, de 8 a 14 y de 15 a 18: la última franja no la hace.
@@ -40,11 +41,10 @@ g.OFICIO_NEGOCIO={
  mapa:{teselas:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',firma:'© OpenStreetMap',firmaUrl:'https://www.openstreetmap.org/copyright'},
  /* citas sin prisa: las franjas de los días laborables. Cuántas caben en cada una sale de los horarios de arriba */
  franjas:[{id:'f1',de:480,a:660},{id:'f2',de:660,a:840},{id:'f3',de:900,a:1080},{id:'f4',de:1080,a:1200}],
- /* el catálogo. u: lleva el recargo de urgencia · mat: es material · un: 'h' se cuenta por horas ·
+ /* el catálogo. u: lleva el recargo de noche o festivo (nunca el material ni el desplazamiento) · mat: es material · un: 'h' se cuenta por horas ·
     extra: no es una pieza para arreglar la avería (un aparato nuevo): aunque sea una urgencia, tiene desistimiento */
  catalogo:{
-  desp:{t:'Desplazamiento en Barcelona',p10:30,u:1},
-  urge:{t:'Servicio urgente: salimos en el momento',p10:30},
+  desp:{t:'Desplazamiento en Barcelona',p10:30},
   mo:{t:'Mano de obra',p10:45,u:1,un:'h',min:1,paso:.25},
   desatasco:{t:'Desatasco manual, con desplazamiento',p10:65,u:1,base:'fon-desatasco',dur:[30,60]},
   maquina:{t:'Máquina desatascadora',p10:55,u:1,dur:[20,40]},
@@ -94,7 +94,6 @@ g.OFICIO_NEGOCIO={
   ['Grifo que gotea','Aixeta que goteja','Dripping tap'],
   ['Otra avería','Una altra avaria','Another problem'],
   ['Desplazamiento en Barcelona','Desplaçament a Barcelona','Call-out within Barcelona'],
-  ['Servicio urgente: salimos en el momento','Servei urgent: sortim al moment','Emergency service: we leave straight away'],
   ['Mano de obra','Mà d’obra','Labour'],
   ['Desatasco manual, con desplazamiento','Desembús manual, amb desplaçament','Manual unblocking, call-out included'],
   ['Máquina desatascadora','Màquina desembussadora','Drain-clearing machine'],

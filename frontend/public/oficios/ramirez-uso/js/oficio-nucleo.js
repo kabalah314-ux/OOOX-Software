@@ -13,8 +13,10 @@
    - Los precios del catálogo son finales para una vivienda (IVA del 10 %
      dentro), los mismos de la web. Local, vivienda nueva o material por
      encima del 40 % del trabajo: IVA del 21 %.
-   - La tarifa (normal o de urgencia) es la del momento en que el cliente
-     avisa. Con cita, siempre la normal.
+   - La prisa no se cobra: «urgente» solo dice que hay que ir cuanto antes
+     (Codi de consum de Catalunya, art. 251-7). El único recargo es el «de
+     noche o festivo»: lo decide la hora a la que se empieza el trabajo, no
+     la del aviso, y queda fijado al firmar. Con cita, tarifa normal siempre.
    - El precio se firma siempre antes de empezar (desde el 13-11-2026 no
      hay modo «sin papeles»: todos los negocios llevan presupuesto, parte,
      garantía y cobros).
@@ -34,7 +36,7 @@
 'use strict';
 const TZ='Europe/Madrid',ESQ=4,MIN=60000;
 /* La versión del código común. Cada copia se la dice a OOOX al abrir «Mejoras»: así se sabe qué copia lleva qué. */
-const VERSION='2026.11.20';   /* la fecha del cambio y, si ese día hay más de uno, una letra */
+const VERSION='2026.12.25';   /* la fecha del cambio y, si ese día hay más de uno, una letra */
 const PAGOS=['efectivo','tarjeta','bizum','transferencia','pendiente'];
 /* un correo que se puede usar (19-11-2026): algo, una arroba, algo, un punto y al menos dos letras */
 const EMAIL=/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/;
@@ -77,7 +79,8 @@ const eur=cs=>new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFrac
 const REV='revision';   /* la avería de la revisión del contrato: la crea la oficina, nunca la web */
 function cfgDe(N){const vacio=()=>Object.create(null),limpio=o=>Object.assign(vacio(),o||{}),cat=vacio();
  Object.entries(N.catalogo).forEach(([k,i])=>{const p10=i.p10!=null?cts(i.p10):red(cts(i.p21)/1.1),p21=i.p21!=null?cts(i.p21):red(cts(i.p10)*1.1);
-  cat[k]={k,t:i.t,p10,p21,u:!!i.u,mat:!!i.mat,extra:!!i.extra,un:i.un||'',min:i.min||1,paso:i.paso||1};
+  /* «u»: puede llevar el recargo de noche o festivo. El material y la visita sin trabajo, nunca, digan lo que digan los datos */
+  cat[k]={k,t:i.t,p10,p21,u:!!i.u&&!i.mat&&k!==N.sinTrabajo,mat:!!i.mat,extra:!!i.extra,un:i.un||'',min:i.min||1,paso:i.paso||1};
   /* lo que tarda ese servicio, por unidad, y a qué servicio de la base de OOOX corresponde */
   if(Array.isArray(i.dur)&&i.dur.length===2&&i.dur[0]>0&&i.dur[1]>=i.dur[0])cat[k].dur=[i.dur[0],i.dur[1]];if(typeof i.base==='string')cat[k].base=i.base;
   /* «cada»: cada cuántos meses toca volver a hacerlo (una revisión). Con él, el técnico puede apuntar que el cliente quiere que se le avise */
@@ -92,34 +95,62 @@ function cfgDe(N){const vacio=()=>Object.create(null),limpio=o=>Object.assign(va
  const kitL=o=>{const x=vacio();if(o&&typeof o==='object'&&!Array.isArray(o))Object.keys(o).forEach(k=>{const v=o[k];
   if(cat[k]&&cat[k].mat&&Array.isArray(v)&&v.length===2&&Number.isInteger(v[0])&&Number.isInteger(v[1])&&v[0]>=0&&v[1]>=1&&v[0]<=v[1]&&v[1]<=999)x[k]=[v[0],v[1]]});return x};
  const kits=vacio();N.tecnicos.forEach(x=>{if(x.furgoneta)kits[x.id]=kitL(x.furgoneta)});
- return{N,cat,av,tec,planes,kit:kitL(N.furgoneta),kits,pack:N.pack||'pro',recargo:N.tarifa.recargo,dia:N.tarifa.dia,festivos:N.festivos||[],franjas:N.franjas,cupo:N.cupo,zonas,
+ return{N,cat,av,tec,planes,kit:kitL(N.furgoneta),kits,pack:N.pack||'pro',recargo:N.tarifa.recargo>0?N.tarifa.recargo:0,festivos:N.festivos||[],franjas:N.franjas,cupo:N.cupo,zonas,
   etaMax:Math.max.apply(null,Object.values(zonas.banda)),horas:Object.keys(cat).find(k=>cat[k].un==='h')||'',meses:N.garantiaMeses||12,
   mapa:N.mapa&&typeof N.mapa==='object'?N.mapa:null,conHorario:!!(N.horario||N.tecnicos.some(x=>x.horario)),porFranja:(N.citas&&N.citas.porFranja)||1,reserva:(N.citas&&N.citas.reserva)||0,reservaSiFalta:!(N.citas&&N.citas.reservaSiFalta===false),porTiempo:!!(N.citas&&N.citas.porTiempo===true&&(N.horario||N.tecnicos.some(x=>x.horario))),hayGuardia:N.tecnicos.some(x=>x.guardia),
-  urge:typeof N.tarifa.urgente==='string'&&cat[N.tarifa.urgente]?N.tarifa.urgente:'',
   /* cuánto antes de su franja puede decir «Voy» el técnico; si el negocio no dice otra cosa, media hora */
   voyAntes:N.citas&&Number.isInteger(N.citas.voyAntes)&&N.citas.voyAntes>=0&&N.citas.voyAntes<=240?N.citas.voyAntes:30}}
 function nuevo(){return{esq:ESQ,v:0,n:0,avisos:[],ausencias:[]}}
 
-/* ---------- tarifa y precio ---------- */
-function urgente(cfg,t){const n=madrid(t);return n.day===0||n.day===6||cfg.festivos.includes(n.date)||n.min<cfg.dia[0]||n.min>=cfg.dia[1]}
-const tarifaDe=(cfg,A)=>A.cita?false:urgente(cfg,A.t);
+/* ---------- tarifa y precio ----------
+   El recargo «de noche o festivo» (25-12-2026; Ley 22/2010, art. 251-7). Uno solo («tarifa.recargo»), así no se suman nunca:
+   de noche, de 22:00 a 5:59, hora de Madrid; festivo, los domingos y los «festivos» del negocio. El sábado es un día normal.
+   Cuenta cuándo se hace el trabajo, no cuándo se avisa, y solo si cae dentro ENTERO: al empezar y al acabar, contando lo más
+   que se calcula que dura. Ante la duda, tarifa normal. Va sobre la mano de obra y los trabajos a precio fijo (lo marcado «u»
+   en el catálogo), nunca sobre el material ni la visita. Se decide al firmar el presupuesto y ya no se vuelve a calcular. */
+const NOCHE=[1320,360];
+const esNoche=n=>n.min>=NOCHE[0]||n.min<NOCHE[1],esFiesta=(cfg,n)=>n.day===0||cfg.festivos.includes(n.date);
+/* un momento: 'festivo', 'noche' o '' (tarifa normal) */
+function franjaRec(cfg,t){const n=madrid(t);return esFiesta(cfg,n)?'festivo':esNoche(n)?'noche':''}
+/* un rato de «min» minutos que empieza en «t»: ¿cae entero en fiesta?, ¿y entero de noche? Se mira al empezar, al acabar y a
+   cada hora: entre una noche y la siguiente hay 16 horas, así que no se escapa ningún hueco */
+function caeEn(cfg,t,min){const M=[];for(let x=0;x<min;x+=60)M.push(x);M.push(Math.max(0,min||0));const n=M.map(x=>madrid(t+x*MIN));return{festivo:n.every(x=>esFiesta(cfg,x)),noche:n.every(esNoche)}}
+/* el recargo de ese rato: 'festivo', 'noche' o ''. A medias (un domingo de 21:30 a 0:30: ni todo domingo ni todo de noche), ninguno */
+function recargoEn(cfg,t,min){if(!(cfg.recargo>0))return'';const c=caeEn(cfg,t,min);return c.festivo?'festivo':c.noche?'noche':''}
+/* el recargo que tocaría si este aviso se empezara en «t» con esas líneas (sin ellas, las de partida de su avería) */
+const recargoDe=(cfg,A,lineas,t)=>!A||A.cita?'':recargoEn(cfg,t==null?Date.now():t,durMax(cfg,A.av,Array.isArray(lineas)?lineas:iniDe(cfg,A)));
+/* lo que se añade a un trabajo empezado: solo lleva recargo si el trabajo ya lo llevaba y lo añadido también cae dentro */
+const recargoMas=(cfg,A,mas,t)=>A&&A.tot&&A.tot.rec&&caeEn(cfg,t==null?Date.now():t,durLineas(cfg,mas,true))[A.tot.rec]?A.tot.rec:'';
 /* primera hora mínima; después, por cuartos de hora empezados */
 const horas=min=>Math.max(1,Math.ceil(min/15-1e-9)/4);
-function precio(cfg,lineas,o){o=o||{};const L=[];let mat=0,todo=0;
+/* «rec»: el recargo que lleva ('noche' o 'festivo'; si no, ninguno) y «por», cuánto es (sin él, el del negocio). En una línea,
+   «qr» dice qué parte de su cantidad lo lleva (sin «qr», toda). El recargo se redondea al céntimo hacia abajo */
+function precio(cfg,lineas,o){o=o||{};const L=[],rec=o.rec==='noche'||o.rec==='festivo'?o.rec:'',por=rec?(o.por>=0?o.por:cfg.recargo):0;let mat=0,todo=0;
  (Array.isArray(lineas)?lineas:[]).forEach(l=>{let it;if(!l||typeof l!=='object')return;
   if(l.k==='otro'){const p=cts(Math.max(0,Math.min(+l.p||0,5000)));if(!p)return;it={k:'otro',t:(txt(l.t).trim()||'Otro material').slice(0,60),p10:p,p21:red(p*1.1),u:false,mat:true,un:'',min:1,paso:1}}
   else it=typeof l.k==='string'?cfg.cat[l.k]:null;
   if(!it)return;
   const gr=Array.isArray(o.gratis)&&o.gratis.includes(it.k),gg=!gr&&Array.isArray(o.garan)&&o.garan.includes(it.k);
   let q=+l.q||it.min;q=Math.max(o.sinMin?it.paso:it.min,Math.round(q/it.paso)*it.paso);q=Math.min(q,it.un==='h'?12:20);
-  const f=o.urg&&it.u?1+cfg.recargo:1,b=gr||gg?0:it.p10*q*f;todo+=b;if(it.mat)mat+=b;L.push({it,q,f,p:l.p,gr,gg})});
+  const qr=rec&&it.u?(l.qr==null?q:Math.max(0,Math.min(q,+l.qr||0))):0,b=gr||gg?0:it.p10*(q+qr*por);todo+=b;if(it.mat)mat+=b;L.push({it,q,qr,p:l.p,gr,gg})});
  const pmat=todo?mat/todo:0,tipo=o.tipo||(o.local||pmat>.4?21:10),motivo=o.local?'local':pmat>.4?'material':'vivienda';
  let total=0;
- const out=L.map(({it,q,f,p,gr,gg})=>{const imp=gr||gg?0:red((tipo===21?it.p21:it.p10)*q*f);total+=imp;const r={k:it.k,t:it.t,q,un:it.un,mat:it.mat,u:it.u&&!!o.urg&&!gr&&!gg,imp};if(it.k==='otro')r.p=+p;if(gr)r.con=true;if(gg)r.gar=true;return r});
+ const out=L.map(({it,q,qr,p,gr,gg})=>{const pu=tipo===21?it.p21:it.p10,imp=gr||gg?0:red(pu*q)+Math.floor(pu*qr*por+1e-7);total+=imp;const r={k:it.k,t:it.t,q,un:it.un,mat:it.mat,u:qr>0&&!gr&&!gg,imp};if(rec&&it.u&&qr<q)r.qr=qr;if(it.k==='otro')r.p=+p;if(gr)r.con=true;if(gg)r.gar=true;return r});
  const base=red(total/(1+tipo/100));
- return{lineas:out,total,base,iva:total-base,tipo,motivo,pmat,urg:!!o.urg,local:!!o.local}}
+ return{lineas:out,total,base,iva:total-base,tipo,motivo,pmat,rec,por,local:!!o.local}}
+/* las líneas de un precio, como se guardan en el aviso: claves y cantidades (y «qr», si solo una parte lleva el recargo) */
+const linDe=pr=>pr.lineas.map(l=>{const x=l.k==='otro'?{k:'otro',t:l.t,p:l.p,q:1}:{k:l.k,q:l.q};if(l.qr!=null)x.qr=l.qr;return x});
+/* las líneas que llegan de fuera no dicen qué parte lleva el recargo: eso lo pone siempre este archivo */
+const sinQr=L=>(Array.isArray(L)?L:[]).map(l=>{if(!l||typeof l!=='object'||l.qr===undefined)return l;const x=Object.assign({},l);delete x.qr;return x});
+/* un trabajo y lo que se le añade, junto: lo de antes, con el recargo que ya llevaba; lo añadido, con él solo si «rec» */
+function juntaLin(cfg,A,mas,rec){const con=!!(A.tot&&A.tot.rec),J=(A.lin||[]).map(l=>Object.assign({},l));
+ mas.forEach(l=>{const q=l.k==='otro'?1:+l.q||cfg.cat[l.k].min,ya=l.k!=='otro'&&J.find(x=>x.k===l.k);
+  if(ya){if(con)ya.qr=(ya.qr==null?ya.q:ya.qr)+(rec?q:0);ya.q+=q}
+  else{const x=l.k==='otro'?{k:'otro',t:l.t,p:+l.p,q:1}:{k:l.k,q};if(con&&!rec)x.qr=0;J.push(x)}});return J}
+/* lo que queda al rebajar: cada línea conserva, como mucho, el recargo que ya llevaba */
+const rebajaLin=(A,L)=>L.map(l=>{if(!(A.tot&&A.tot.rec)||l.k==='otro')return l;const v=(A.lin||[]).find(y=>y.k===l.k),hab=v?(v.qr==null?v.q:v.qr):0;return Object.assign({},l,{qr:l.q==null?hab:Math.min(hab,+l.q)})});
 /* lo que la web enseña de cada avería: de cuánto a cuánto */
-function rango(cfg,av,urg){const a=typeof av==='string'?cfg.av[av]:null;if(!a)return null;return{a:precio(cfg,a.min,{urg}).total,b:a.max?precio(cfg,a.max,{urg}).total:null}}
+function rango(cfg,av,rec){const a=typeof av==='string'?cfg.av[av]:null;if(!a)return null;return{a:precio(cfg,a.min,{rec}).total,b:a.max?precio(cfg,a.max,{rec}).total:null}}
 
 /* ---------- el desistimiento (ley de consumidores, artículos 102 a 108) ----------
    Provisional hasta que lo revise el abogado. Un trabajo que se contrata en casa del cliente le da 14 días para desistir,
@@ -156,12 +187,12 @@ function contratoDe(S,cli,d){const t9=tel9(cli&&cli.tel),fi=fincaDe(cli&&cli.dir
 /* lo que el contrato da a un aviso: sin desplazamiento en urgencias, la revisión incluida (las que tiene el plan) y prioridad */
 function conDe(S,cfg,A,t){const d=madrid(t).date,C=contratoDe(S,A.cli,d),P=C&&planDe(cfg,C.plan);if(!P)return null;const per=perDe(C,d);
  const usadas=S.avisos.filter(x=>x.id!==A.id&&x.e!=='cancelado'&&x.con&&x.con.id===C.id&&x.con.per===per&&x.con.rev).length;
- return{id:C.id,per,desp:P.desp,urge:cfg.urge,rev:A.av===REV&&usadas<P.revisiones?P.rev:'',pri:P.prioridad}}
+ return{id:C.id,per,desp:P.desp,rev:A.av===REV&&usadas<P.revisiones?P.rev:'',pri:P.prioridad}}
 /* lo que no se cobra en un aviso: en la revisión incluida, la revisión y el desplazamiento; en una urgencia, el desplazamiento
-   y el suplemento de urgencia (una revisión de más no es una urgencia: se paga entera) */
-const gratisDe=A=>!A||!A.con?[]:A.con.rev?[A.con.rev,A.con.desp].filter(Boolean):A.urg&&A.av!==REV?[A.con.desp,A.con.urge].filter(Boolean):[];
-/* lo que no se cobra en un trabajo en garantía (16-11-2026): la visita, la mano de obra, el suplemento de urgencia y lo que se
-   hizo y se puso en el trabajo que está en garantía. Lo decide la oficina con «Es garantía» y queda en el aviso (enGar) */
+   (una revisión de más no es una urgencia: se paga entera) */
+const gratisDe=A=>!A||!A.con?[]:A.con.rev?[A.con.rev,A.con.desp].filter(Boolean):A.urg&&A.av!==REV?[A.con.desp].filter(Boolean):[];
+/* lo que no se cobra en un trabajo en garantía (16-11-2026): la visita, la mano de obra y lo que se hizo y se puso
+   en el trabajo que está en garantía. Lo decide la oficina con «Es garantía» y queda en el aviso (enGar) */
 const garanDe=A=>A&&A.enGar&&Array.isArray(A.enGar.k)?A.enGar.k:[];
 
 /* ---------- citas sin prisa: días y franjas ---------- */
@@ -235,11 +266,14 @@ function durDe(cfg,av){const a=typeof av==='string'?cfg.av[av]:null;if(!a)return
  const h=(a.ini||[]).reduce((x,l)=>{const it=cfg.cat[l.k];return x+(it&&it.un==='h'?(+l.q||it.min||1):0)},0),m=Math.max(30,Math.round(h*60)+20);
  return[Math.max(15,m-15),m+30]}
 /* lo que tardan unas líneas de presupuesto: cada servicio, lo normal de su «dur» por unidad; las horas, sus horas; el
-   material, nada. Con algo de trabajo, 10 minutos más para preparar y recoger; 0 si no hay nada que medir */
-function durLineas(cfg,L){let m=0,hay=false;(Array.isArray(L)?L:[]).forEach(l=>{const it=l&&cfg.cat[l.k];if(!it)return;const q=+l.q||it.min||1;
- if(Array.isArray(it.dur)){m+=it.dur[0]*q;hay=true}else if(it.un==='h'){m+=q*60;hay=true}});return hay?Math.round(m)+10:0}
+   material, nada. Con algo de trabajo, 10 minutos más para preparar y recoger; 0 si no hay nada que medir. Con «max», lo
+   más que puede tardar cada servicio, en vez de lo normal */
+function durLineas(cfg,L,max){let m=0,hay=false;(Array.isArray(L)?L:[]).forEach(l=>{const it=l&&cfg.cat[l.k];if(!it)return;const q=+l.q||it.min||1;
+ if(Array.isArray(it.dur)){m+=it.dur[max?1:0]*q;hay=true}else if(it.un==='h'){m+=q*60;hay=true}});return hay?Math.round(m)+10:0}
 /* lo que se espera que dure un aviso: lo normal de su avería o, si ya tiene precio, lo que tardan sus líneas */
 function durEst(cfg,A){const d=durDe(cfg,A&&A.av),m=Math.round((d[0]+d[1])/2),x=durLineas(cfg,A&&A.lin);return x?Math.max(m,x):m}
+/* lo más que se calcula que dura un trabajo: el máximo de su avería o, si es más, el de sus líneas */
+const durMax=(cfg,av,L)=>Math.max(durDe(cfg,av)[1],durLineas(cfg,L,true));
 /* cuánto le falta a un técnico para quedar libre, en minutos: lo que le queda del trabajo de ahora (o del camino y el
    trabajo) y las urgencias que ya tiene en cola, cada una con su camino */
 function ocupacion(S,cfg,tec,t){let m=0;
@@ -368,18 +402,8 @@ function voyDesde(cfg,A){if(!A||!A.cita)return null;const f=cfg.franjas.find(x=>
 function voyYa(cfg,A,t){const d=voyDesde(cfg,A);if(!d)return true;const n=madrid(t);return n.date>d.dia||(n.date===d.dia&&n.min>=d.min)}
 function voyTarde(cfg,A,t){if(!A||!A.cita||A.e!=='asignado')return false;const f=cfg.franjas.find(x=>x.id===A.cita.fr);if(!f)return false;const n=madrid(t);return n.date>A.cita.dia||(n.date===A.cita.dia&&n.min>=f.de)}
 
-/* ---------- la urgencia como extra: el suplemento ----------
-   «tarifa.urgente» en los datos: la línea del catálogo del suplemento. Va en el presupuesto de partida de un aviso
-   «cuanto antes» (sin cita); con cita, no. Con contrato de mantenimiento, va incluido (gratisDe). */
-function iniDe(cfg,A){const a=A&&typeof A.av==='string'?cfg.av[A.av]:null;if(!a)return[];const L=(a.ini||[]).map(l=>l.q!=null?{k:l.k,q:l.q}:{k:l.k});
- if(cfg.urge&&!A.cita&&A.av!==REV&&!L.some(l=>l.k===cfg.urge))L.unshift({k:cfg.urge});return L}
-/* lo que se lleva OOOX de cada suplemento de urgencia cobrado, sin IVA: propuesta pendiente de Oscar */
-const COMISION_URG=.1;
-/* las urgencias cobradas en un mes (por la fecha del cobro): cuántas, el suplemento sin IVA y la parte de OOOX, en céntimos */
-function urgenciasMes(S,cfg,mes){let n=0,base=0;
- if(cfg.urge)S.avisos.forEach(A=>{if(A.e!=='hecho'||!A.tot||!A.pago||!A.pago.cobrado||!A.pago.t||madrid(A.pago.t).date.slice(0,7)!==mes)return;
-  const l=(A.tot.lineas||[]).find(x=>x.k===cfg.urge&&x.imp>0);if(!l)return;n++;base+=red(l.imp/(1+(A.tot.tipo||10)/100))});
- return{n,base,oox:red(base*COMISION_URG),pct:COMISION_URG}}
+/* ---------- el presupuesto de partida de un aviso: el de su avería, igual con prisa que con cita ---------- */
+function iniDe(cfg,A){const a=A&&typeof A.av==='string'?cfg.av[A.av]:null;return a?(a.ini||[]).map(l=>l.q!=null?{k:l.k,q:l.q}:{k:l.k}):[]}
 
 /* ---------- los mensajes al cliente, ya escritos ---------- */
 /* «L» (17-11-2026): el idioma del mensaje, el del cliente (su aviso lo dice). Lo pone la app con js/oficio-idioma.js:
@@ -584,33 +608,36 @@ function aplicar(S,cfg,a,q,t){t=t||Date.now();q=q||{};a=a||{};
   if(!mio)return R('permiso');if(A.e!=='camino'&&A.e!=='asignado')return R('estado');
   if(S.avisos.some(x=>x.id!==A.id&&x.tec===A.tec&&(x.e==='camino'||x.e==='curso')))return R('ocupado');
   const p=a.pres&&typeof a.pres==='object'?a.pres:{};if(typeof p.firma!=='string'||p.firma.length<12)return R('firma');
-  const pr=precio(cfg,p.lineas,{urg:tarifaDe(cfg,A),local:!!p.local,gratis:gratisDe(A),garan:garanDe(A)});if(!pr.lineas.length||(!pr.total&&!pr.lineas.some(l=>l.con||l.gar)))return R('lineas');
+  /* la tarifa se decide aquí, con la hora de empezar, y ya no cambia. Nunca más de lo que el cliente ha firmado: solo hay recargo
+     si el precio que ha visto ya lo llevaba («rec») */
+  const L=sinQr(p.lineas),rec=p.rec?recargoDe(cfg,A,L,t):'',pr=precio(cfg,L,{rec,local:!!p.local,gratis:gratisDe(A),garan:garanDe(A)});if(!pr.lineas.length||(!pr.total&&!pr.lineas.some(l=>l.con||l.gar)))return R('lineas');
   const des=desiste(cfg,A,p.lineas);if(pideYa(des)&&p.pide!==true)return R('pide');
-  A.lin=pr.lineas.map(l=>l.k==='otro'?{k:'otro',t:l.t,p:l.p,q:1}:{k:l.k,q:l.q});A.local=!!p.local;
+  A.lin=linDe(pr);A.local=!!p.local;
   A.pres=Object.assign({t,firma:p.firma,des:{c:des,pide:pideYa(des)?t:0}},pr);A.tot=pr;
   if(!A.sal)A.sal=t;A.e='curso';A.ini=t;A.pausas=[];delete A.pos;delete A.posNo;sinMsg(A,['camino','recibido','cita','vispera']);
-  log(A,'Presupuesto firmado: '+eur(A.tot.total)+'. Empieza el trabajo');return ok()}
+  log(A,'Presupuesto firmado: '+eur(A.tot.total)+(rec?', con recargo de '+rec:'')+'. Empieza el trabajo');return ok()}
 
  case 'noacepta':{
   if(!mio)return R('permiso');if(A.e!=='camino'&&A.e!=='asignado')return R('estado');
-  const pr=precio(cfg,[{k:cfg.N.sinTrabajo,q:1}],{urg:tarifaDe(cfg,A),local:!!a.local,gratis:gratisDe(A),garan:garanDe(A)});
+  const pr=precio(cfg,[{k:cfg.N.sinTrabajo,q:1}],{local:!!a.local,gratis:gratisDe(A),garan:garanDe(A)});   /* la visita, lo anunciado: sin recargo */
   if(pr.total&&!PAGOS.includes(a.modo))return R('modo');
   A.tot=pr;A.lin=[{k:cfg.N.sinTrabajo,q:1}];A.local=!!a.local;A.sinTrabajo=true;A.e='hecho';A.fin=t;if(!A.sal)A.sal=t;delete A.pos;delete A.posNo;
   A.pago=pr.total?{modo:a.modo,t,cobrado:a.modo!=='pendiente'}:{modo:'',t,cobrado:true};sinMsg(A,['camino','recibido','cita','vispera']);msg(A,'hecho');if(!A.pago.cobrado)msg(A,'cobro',t+3*1440*MIN);
-  {const p=a.pres&&typeof a.pres==='object'?a.pres:null,pq=p&&Array.isArray(p.lineas)?precio(cfg,p.lineas,{urg:tarifaDe(cfg,A),local:!!a.local,gratis:gratisDe(A),garan:garanDe(A)}):null;
-   if(pq&&pq.lineas.length&&pq.total>0){A.noPres={t,total:pq.total,lin:pq.lineas.map(l=>l.k==='otro'?{k:'otro',t:l.t,p:l.p,q:1}:{k:l.k,q:l.q})};msg(A,'presupuesto',t+3*DIA,t+14*DIA)}}
+  {const p=a.pres&&typeof a.pres==='object'?a.pres:null,L=p&&Array.isArray(p.lineas)?sinQr(p.lineas):null,rec=L&&p.rec?recargoDe(cfg,A,L,t):'',pq=L?precio(cfg,L,{rec,local:!!a.local,gratis:gratisDe(A),garan:garanDe(A)}):null;
+   if(pq&&pq.lineas.length&&pq.total>0){A.noPres={t,total:pq.total,lin:linDe(pq)};if(rec)A.noPres.rec=rec;msg(A,'presupuesto',t+3*DIA,t+14*DIA)}}
   log(A,'No acepta el precio. '+(pr.total?'Solo el desplazamiento: '+eur(pr.total):'El desplazamiento va en su contrato: no se cobra nada'));return ok()}
 
  case 'ampliar':{
   if(!mio)return R('permiso');if(A.e!=='curso'||!A.tot||!A.lin)return R('estado');
   if(typeof a.firma!=='string'||a.firma.length<12)return R('firma');
-  const mas=(Array.isArray(a.lineas)?a.lineas:[]).filter(l=>l&&typeof l==='object'&&(l.q==null||+l.q>0)&&(l.k==='otro'?+l.p>0:typeof l.k==='string'&&!!cfg.cat[l.k]));if(!mas.length)return R('lineas');
+  const mas=sinQr(a.lineas).filter(l=>l&&typeof l==='object'&&(l.q==null||+l.q>0)&&(l.k==='otro'?+l.p>0:typeof l.k==='string'&&!!cfg.cat[l.k]));if(!mas.length)return R('lineas');
   const des=desiste(cfg,A,mas);if(pideYa(des)&&a.pide!==true)return R('pide');
-  const junto=A.lin.map(l=>Object.assign({},l));
-  mas.forEach(l=>{const ya=l.k!=='otro'&&junto.find(x=>x.k===l.k);if(ya)ya.q+=(+l.q||cfg.cat[l.k].min);else junto.push(l.k==='otro'?{k:'otro',t:l.t,p:+l.p,q:1}:{k:l.k,q:+l.q||cfg.cat[l.k].min})});
-  const gr=gratisDe(A),ga=garanDe(A),pr=precio(cfg,junto,{urg:A.tot.urg,local:A.local,gratis:gr,garan:ga}),dif=pr.total-A.tot.total;if(dif<=0)return R('lineas');
-  A.amp=A.amp||[];A.amp.push({t,firma:a.firma,dif,des:{c:des,pide:pideYa(des)?t:0},lineas:precio(cfg,mas,{urg:A.tot.urg,tipo:pr.tipo,sinMin:A.lin.some(l=>cfg.cat[l.k]&&cfg.cat[l.k].un==='h'),gratis:gr,garan:ga}).lineas,tipo:pr.tipo});
-  A.lin=pr.lineas.map(l=>l.k==='otro'?{k:'otro',t:l.t,p:l.p,q:1}:{k:l.k,q:l.q});A.tot=pr;
+  /* lo firmado al empezar no se vuelve a calcular; lo añadido lleva recargo solo si el trabajo ya lo llevaba, ahora sigue dentro
+     de la franja y el cliente lo ha visto en el precio («rec») */
+  const rec=a.rec?recargoMas(cfg,A,mas,t):'',por=A.tot.por,junto=juntaLin(cfg,A,mas,rec);
+  const gr=gratisDe(A),ga=garanDe(A),pr=precio(cfg,junto,{rec:A.tot.rec,por,local:A.local,gratis:gr,garan:ga}),dif=pr.total-A.tot.total;if(dif<=0)return R('lineas');
+  A.amp=A.amp||[];A.amp.push({t,firma:a.firma,dif,des:{c:des,pide:pideYa(des)?t:0},lineas:precio(cfg,mas,{rec,por,tipo:pr.tipo,sinMin:A.lin.some(l=>cfg.cat[l.k]&&cfg.cat[l.k].un==='h'),gratis:gr,garan:ga}).lineas,tipo:pr.tipo,rec,por:rec?por:0});
+  A.lin=linDe(pr);A.tot=pr;
   log(A,'Ampliación firmada: '+eur(dif)+' más');return ok({dif})}
 
  case 'pausa':{
@@ -710,7 +737,7 @@ function aplicar(S,cfg,a,q,t){t=t||Date.now();q=q||{};a=a||{};
   if(a.quitar===true){if(!A.enGar)return R('estado');const de=A.enGar.de;delete A.enGar;log(A,'Ya no va en la garantía de '+de);return ok()}
   const de=typeof a.de==='string'?a.de:A.gar0,G=de&&garantiaDe(S,cfg,A.cli,t,A.id).includes(de)?S.avisos.find(x=>x.id===de):null;
   if(!G||!G.tot)return R('garantia');
-  const k=new Set([cfg.N.sinTrabajo,cfg.horas,cfg.urge].filter(x=>x&&cfg.cat[x]));(G.tot.lineas||[]).forEach(l=>{if(l.k!=='otro'&&cfg.cat[l.k])k.add(l.k)});
+  const k=new Set([cfg.N.sinTrabajo,cfg.horas].filter(x=>x&&cfg.cat[x]));(G.tot.lineas||[]).forEach(l=>{if(l.k!=='otro'&&cfg.cat[l.k])k.add(l.k)});
   A.enGar={de:G.id,k:[...k]};log(A,'En garantía del trabajo '+G.id+': no se cobra la visita, la mano de obra ni lo que se puso entonces');return ok()}
 
  /* corregir la forma de pago de un trabajo ya cobrado, o dejarlo otra vez por cobrar (16-11-2026). Lo hace la oficina.
@@ -730,13 +757,13 @@ function aplicar(S,cfg,a,q,t){t=t||Date.now();q=q||{};a=a||{};
   if(A.fac)return R('facturado');
   const mot=txt(a.motivo).trim().replace(/\s+/g,' ').slice(0,120);if(mot.length<3)return R('motivo');
   const L=(Array.isArray(a.lineas)?a.lineas:[]).filter(l=>l&&typeof l==='object'&&(l.q==null||+l.q>0)&&(l.k==='otro'?+l.p>0:typeof l.k==='string'&&!!cfg.cat[l.k]));
-  const pr=precio(cfg,L,{urg:A.tot.urg,local:A.local,gratis:gratisDe(A),garan:garanDe(A)});   /* con las reglas de siempre (la primera hora, entera) */
+  const pr=precio(cfg,rebajaLin(A,L),{rec:A.tot.rec,por:A.tot.por,local:A.local,gratis:gratisDe(A),garan:garanDe(A)});   /* con las reglas de siempre (la primera hora, entera) y el recargo que ya llevaba */
   if(!pr.lineas.length||pr.total>=A.tot.total)return R('lineas');
   const r0={t,antes:A.tot.total,ahora:pr.total,motivo:mot};
   if(A.e==='hecho'&&A.pago){if(A.pago.cobrado&&A.pago.modo)r0.devolver=A.tot.total-pr.total;
    /* a cero (lo que queda va en el contrato o en la garantía): no hay nada que cobrar; si había pagado, se apunta cómo, para devolvérselo */
    if(!pr.total){if(A.pago.cobrado&&A.pago.modo)r0.modo=A.pago.modo;A.pago={modo:'',t:A.pago.cobrado?A.pago.t:t,cobrado:true};sinMsg(A,['cobro'])}}
-  A.rebajas=(A.rebajas||[]).concat([r0]);A.lin=pr.lineas.map(l=>l.k==='otro'?{k:'otro',t:l.t,p:l.p,q:1}:{k:l.k,q:l.q});A.tot=pr;
+  A.rebajas=(A.rebajas||[]).concat([r0]);A.lin=linDe(pr);A.tot=pr;
   log(A,'Precio rebajado de '+eur(r0.antes)+' a '+eur(r0.ahora)+': '+mot+(r0.devolver?'. Hay que devolverle '+eur(r0.devolver):''));return ok()}
 
  case 'facturar':{
@@ -887,8 +914,8 @@ function perfilCliente(S,cfg,tel){const t9=tel9(tel);if(!t9||!S||!Array.isArray(
  const mios=S.avisos.filter(a=>a&&a.cli&&tel9(a.cli.tel)===t9).sort((a,b)=>b.t-a.t);
  const contratos=(S.contratos||[]).filter(C=>C&&C.cli&&tel9(C.cli.tel)===t9).sort((a,b)=>b.t-a.t).map(C=>{const o={};CONT.forEach(k=>{if(C[k]!==undefined)o[k]=JSON.parse(JSON.stringify(C[k]))});return o});
  if(!mios.length&&!contratos.length)return null;
- /* del presupuesto que no aceptó, solo la fecha y el total: para pedir cita y hacerlo desde su zona (19-11-2026) */
- const avisos=mios.map(A=>{const o={};PERFIL.forEach(k=>{if(A[k]!==undefined)o[k]=JSON.parse(JSON.stringify(A[k]))});if(o.noPres)o.noPres={t:o.noPres.t,total:o.noPres.total};o.vista=vistaCliente(S,cfg,A.id);return o});
+ /* del presupuesto que no aceptó, solo la fecha, el total y si llevaba recargo: para pedir cita y hacerlo desde su zona (19-11-2026) */
+ const avisos=mios.map(A=>{const o={};PERFIL.forEach(k=>{if(A[k]!==undefined)o[k]=JSON.parse(JSON.stringify(A[k]))});if(o.noPres)o.noPres=Object.assign({t:o.noPres.t,total:o.noPres.total},o.noPres.rec?{rec:o.noPres.rec}:{});o.vista=vistaCliente(S,cfg,A.id);return o});
  /* sus datos, del último aviso que los tenga: uno que entró por WhatsApp puede llevar solo el teléfono */
  const c=(mios.find(a=>txt(a.cli.nombre).trim()&&txt(a.cli.dir).trim())||mios.find(a=>txt(a.cli.nombre).trim())||mios[0]||{cli:contratos[0].cli}).cli;
  /* sus fincas: un administrador lleva varias direcciones con el mismo teléfono. Los pisos de un mismo edificio, juntos */
@@ -932,11 +959,13 @@ const porFacturar=(S,t)=>(S.avisos||[]).filter(A=>A.e==='hecho'&&A.tot&&A.tot.to
  .map(A=>({id:A.id,dias:Math.max(0,Math.floor(((t||Date.now())-A.fin)/(1440*MIN)))}));
 const PAGO_N={efectivo:'Efectivo',tarjeta:'Tarjeta',bizum:'Bizum',transferencia:'Transferencia',pendiente:'Pendiente'};
 const qTxt=l=>l.un==='h'?' ('+String(l.q).replace('.',',')+' h)':l.q>1?' ('+l.q+')':'';
+/* si una línea lleva el recargo, cuánto y por qué; si solo lo lleva una parte, cuál */
+const recTxt=(l,T)=>l.u&&T.rec?', '+(l.qr!=null?String(l.qr).replace('.',',')+(l.un==='h'?' h ':' '):'')+'con el '+Math.round(T.por*100)+' % de '+T.rec:'';
 /* lo que hace falta para hacer la factura en el programa del negocio, para copiarlo y pegarlo */
 function datosFactura(cfg,A){if(!A||!A.tot)return'';const c=A.cli||{},p=A.pago||{},av=cfg.av[A.av];
  return['Cliente: '+nomCli(c),'Dirección: '+txt(c.dir)+(txt(c.cp)?', '+txt(c.cp):'')+' '+txt(cfg.N.ciudad),'Teléfono: '+telBonito(c.tel),
   'Trabajo: '+(av?av.n:'')+(A.sinTrabajo?' (solo el desplazamiento)':'')+' · aviso '+A.id+' · '+fechaCorta(madrid(A.fin||A.t).date)]
-  .concat(A.tot.lineas.map(l=>'- '+l.t+qTxt(l)+': '+eur(l.imp)))
+  .concat(A.tot.lineas.map(l=>'- '+l.t+qTxt(l)+recTxt(l,A.tot)+': '+eur(l.imp)))
   .concat(['Base: '+eur(A.tot.base)+' · IVA del '+A.tot.tipo+' %: '+eur(A.tot.iva)+' · Total: '+eur(A.tot.total)+' (los precios llevan el IVA dentro)',
    'Pago: '+(p.cobrado?(PAGO_N[p.modo]||'')+', cobrado el '+fechaCorta(madrid(p.t).date):'pendiente')]).join('\n')}
 
@@ -1007,12 +1036,12 @@ function webDe(S,cfg){const W=S&&webOk(S.web)?S.web:{av:{},orden:[]},ids=webIds(
   if(eurWeb(o.desde)){r.desde=o.desde;if(eurWeb(o.hasta)&&o.hasta>o.desde)r.hasta=o.hasta}
   if(fotoVale(o.foto))r.foto=o.foto;
   return r})}
-/* los precios de un servicio de la web, en céntimos: con cita («a» y, si hay, «b») y el urgente «desde»: de día («u», el de
-   con cita más el suplemento de urgencia) y de noche y festivos («un», con el recargo). Con un precio propio, el de noche es
-   ese precio con el recargo en euros redondos, como en la web; si no, los del catálogo. «x» es uno de webDe */
-function webPrecios(cfg,x){if(!x||typeof x.id!=='string'||!cfg.av[x.id])return null;const s=cfg.urge&&cfg.cat[cfg.urge]?cfg.cat[cfg.urge].p10:0;
- if(eurWeb(x.desde)){const a=Math.round(x.desde*100);return{a,b:eurWeb(x.hasta)&&x.hasta>x.desde?Math.round(x.hasta*100):null,u:a+s,un:Math.round(x.desde*(1+cfg.recargo))*100+s,propio:true}}
- const R=rango(cfg,x.id,false),U=rango(cfg,x.id,true);return{a:R.a,b:R.b,u:R.a+s,un:U.a+s,propio:false}}
+/* el precio de un servicio de la web, en céntimos, a tarifa normal: «a» y, si hay, «b». Es el mismo con prisa que con cita. El
+   que ha puesto el negocio va tal cual (el recargo de noche y festivos lo dice la web en una frase); si no hay, el del
+   catálogo. «x» es uno de webDe */
+function webPrecios(cfg,x){if(!x||typeof x.id!=='string'||!cfg.av[x.id])return null;
+ if(eurWeb(x.desde))return{a:Math.round(x.desde*100),b:eurWeb(x.hasta)&&x.hasta>x.desde?Math.round(x.hasta*100):null,propio:true};
+ const R=rango(cfg,x.id);return{a:R.a,b:R.b,propio:false}}
 /* lo que se puede dar a quien mira la web (la página de citas, con servidor): lo mismo que guarda el negocio, sin la hora */
 function webPublica(S){if(!S||!webOk(S.web))return null;const av={};
  for(const k of Object.keys(S.web.av)){const o=S.web.av[k];if(!o||typeof o!=='object')continue;const x={};['n','d','desde','hasta','oculto','foto'].forEach(f=>{if(o[f]!==undefined)x[f]=o[f]});av[k]=x}
@@ -1059,5 +1088,5 @@ function textoCarga(cfg,c){if(!c||!c.lin)return'';const T=cfg.tec[c.tec],L=[],id
  if(!L.length)return'';
  return'Material para el '+fechaLarga(c.dia)+(T?', '+T.n:'')+':\n'+L.join('\n')+'\n'+cfg.N.nombre}
 
-g.OficioNucleo={CAMBIO_H,faltaCita,cambiaCli,esFoto,esRef,canon,huellaDatos,publico,garanDe,VOY_ANTES,voyDesde,voyYa,voyTarde,VERSION,ESQ,PAGOS,ORIGEN,MSG,SEGUIR,porMandar,noEscribe,REV,CONT,durDe,durLineas,durEst,ocupacion,proximaCita,llegadas,chocaUrg,urgenciaAhora,agendaDe,turnosDe,libresDe,cabeTec,eligeTec,repartoDia,cuantasCaben,reservaDe,tocaRevision,iniDe,COMISION_URG,urgenciasMes,planDe,perDe,vigente,contratoDe,conDe,gratisDe,pendientesContratos,cuotasMes,datosFacturaContrato,material,textoMaterial,lleva,cargaDe,reponerDe,kitDe,furgoDe,textoCarga,FURGO_H,desiste,pideYa,porFacturar,datosFactura,trabajosMes,csv,CSV_CAB,rentabilidad,quienDe,fincaDe,franjaTxt,esFecha,trabaja,ausente,capacidad,capacidadTotal,puedeIr,sobran,nuevo,cfgDe,aplicar,precio,rango,horas,urgente,tarifaDe,madrid,hhmm,hora,masDias,masMeses,fechaLarga,fechaCorta,eur,tel9,telBonito,nomCli,parteNombre,normDir,garantiaDe,franjasDe,diasDe,laborable,etaMin,mensaje,minutos,enPausa,vistaCliente,perfilCliente,CLIENTE_DEMO,resumen,webDe,webPrecios,webPublica,webIds};
+g.OficioNucleo={CAMBIO_H,faltaCita,cambiaCli,esFoto,esRef,canon,huellaDatos,publico,garanDe,VOY_ANTES,voyDesde,voyYa,voyTarde,VERSION,ESQ,PAGOS,ORIGEN,MSG,SEGUIR,porMandar,noEscribe,REV,CONT,durDe,durLineas,durEst,ocupacion,proximaCita,llegadas,chocaUrg,urgenciaAhora,agendaDe,turnosDe,libresDe,cabeTec,eligeTec,repartoDia,cuantasCaben,reservaDe,tocaRevision,iniDe,planDe,perDe,vigente,contratoDe,conDe,gratisDe,pendientesContratos,cuotasMes,datosFacturaContrato,material,textoMaterial,lleva,cargaDe,reponerDe,kitDe,furgoDe,textoCarga,FURGO_H,desiste,pideYa,porFacturar,datosFactura,trabajosMes,csv,CSV_CAB,rentabilidad,quienDe,fincaDe,franjaTxt,esFecha,trabaja,ausente,capacidad,capacidadTotal,puedeIr,sobran,nuevo,cfgDe,aplicar,precio,rango,horas,NOCHE,franjaRec,recargoEn,recargoDe,recargoMas,durMax,juntaLin,rebajaLin,madrid,hhmm,hora,masDias,masMeses,fechaLarga,fechaCorta,eur,tel9,telBonito,nomCli,parteNombre,normDir,garantiaDe,franjasDe,diasDe,laborable,etaMin,mensaje,minutos,enPausa,vistaCliente,perfilCliente,CLIENTE_DEMO,resumen,webDe,webPrecios,webPublica,webIds};
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -96,10 +96,10 @@ for (const h of HORAS) {
     es(np.length >= 2 && !malP.length && H.filter(a => a.sinTrabajo).every(a => a.noPres), q('U63: cada presupuesto no aceptado queda guardado con su mensaje a los tres días (' + np.length + ')' + (malP.length ? ': ' + malP.slice(0, 3).map(a => a.id) : '')));
     const todos = [].concat(...A.map(a => a.msgs)), dej = todos.filter(m => m.no), segH = H.filter(a => !a.sinTrabajo && a.av !== K.REV), sinSeg = segH.filter(a => !tels.has(a.cli.tel) && !a.msgs.some(m => m.k === 'seguimiento'));
     es(dej.length >= 1 && dej.every(m => m.env && K.SEGUIR.includes(m.k)) && !sinSeg.length, q('U64: cada trabajo hecho lleva su seguimiento, y los que no hacían falta quedan dejados (' + dej.length + ')' + (sinSeg.length ? ': sin seguimiento ' + sinSeg.slice(0, 3).map(a => a.id) : ''))) }
-  // U17: las urgencias del mes y la parte de OOOX
-  const mes = hoy.slice(0, 7), um = K.urgenciasMes(S, cfg, mes);
-  let nU = 0, base = 0; H.forEach(a => { if (!a.pago || !a.pago.cobrado || !a.pago.t || K.madrid(a.pago.t).date.slice(0, 7) !== mes) return; const l = (a.tot.lineas || []).find(x => x.k === cfg.urge && x.imp > 0); if (l) { nU++; base += red(l.imp / (1 + (a.tot.tipo || 10) / 100)) } });
-  es(um.n === nU && red(um.base) === red(base) && red(um.oox) === red(base * K.COMISION_URG) && um.n > 0, q('U17: urgencias del mes ' + um.n + ', suplementos sin IVA ' + eu(um.base) + ', OOOX ' + eu(um.oox)));
+  // U17: la prisa no se cobra (25-12-2026): las urgencias van a su precio y el recargo, solo en lo hecho de noche o en festivo
+  const urgs = H.filter(a => !a.cita && !a.sinTrabajo), conR = urgs.filter(a => a.tot.rec), fuera = conR.filter(a => { const n = K.madrid(a.ini); return !(n.day === 0 || cfg.festivos.includes(n.date) || n.min >= 1320 || n.min < 360) });
+  const conLinea = H.filter(a => (a.tot.lineas || []).some(l => l.u) && !a.tot.rec), raras = H.filter(a => (a.tot.lineas || []).some(l => l.u && (l.mat || l.k === N.sinTrabajo)));
+  es(urgs.length > 20 && conR.length >= 1 && conR.length < urgs.length && !fuera.length && !conLinea.length && !raras.length && !H.some(a => (a.cita || a.sinTrabajo) && a.tot.rec), q('U17: de ' + urgs.length + ' urgencias, con recargo de noche o festivo solo las ' + conR.length + ' hechas entonces, y nunca en el material ni en el desplazamiento' + (fuera.length ? ': ' + fuera.slice(0, 3).map(a => a.id) : '')));
   // U22: el presupuesto que no se acepta: solo el desplazamiento
   const noAc = H.filter(a => a.sinTrabajo);
   es(noAc.length >= 2 && noAc.every(a => a.tot.lineas.length === 1 && a.tot.lineas[0].k === N.sinTrabajo), q('U22: los presupuestos no aceptados cobran solo el desplazamiento (' + noAc.length + ')'));
@@ -124,13 +124,13 @@ for (const h of HORAS) {
   else es(false, q('U24: hay una cita con material que falta'));
   // U02: la misma hora da los mismos datos
   if (h === HORAS[1]) { const otra = g.OFICIO_MUESTRA(K, cfg, ahora, {}); es(JSON.stringify(otra) === JSON.stringify(S), q('U02: la misma hora da los mismos datos, letra por letra')) }
-  // U16: una urgencia de un cliente con contrato va sin suplemento y sin desplazamiento
+  // U16: una urgencia de un cliente con contrato va sin desplazamiento
   { const S2 = JSON.parse(JSON.stringify(S)), Cn = act[0], t = ahora + 5 * M;
     const r = K.aplicar(S2, cfg, { tipo: 'pedir', av: 'fuga', cli: { nombre: Cn.cli.nombre, apellidos: Cn.cli.apellidos, tel: Cn.cli.tel, dir: Cn.cli.dir, cp: Cn.cli.cp }, origen: 'llamada' }, C, t);
     const tec = Object.keys(cfg.tec).find(x => !K.puedeIr(S2, cfg, S2.avisos.find(a => a.id === r.id), x, t) && !S2.avisos.some(a => a.tec === x && ['camino', 'curso'].includes(a.e)));
-    const a1 = tec && K.aplicar(S2, cfg, { tipo: 'asignar', id: r.id, tec }, C, t + M), a2 = tec && K.aplicar(S2, cfg, { tipo: 'empezar', id: r.id, pres: { lineas: [{ k: 'desp' }, { k: 'mo', q: 1 }, { k: cfg.urge }], firma: FIRMA, pide: true } }, T(tec), t + 30 * M);
+    const a1 = tec && K.aplicar(S2, cfg, { tipo: 'asignar', id: r.id, tec }, C, t + M), a2 = tec && K.aplicar(S2, cfg, { tipo: 'empezar', id: r.id, pres: { lineas: [{ k: 'desp' }, { k: 'mo', q: 1 }], firma: FIRMA, pide: true } }, T(tec), t + 30 * M);
     const B = S2.avisos.find(a => a.id === r.id), L = B && B.tot ? B.tot.lineas : [];
-    es(r.ok && (!tec || (a1.ok && a2.ok && L.filter(l => l.k === 'desp' || l.k === cfg.urge).every(l => l.imp === 0))), q('U16: la urgencia de un cliente con contrato va sin suplemento ni desplazamiento' + (tec ? '' : ' (ahora nadie puede ir: solo se pide)'))) }
+    es(r.ok && (!tec || (a1.ok && a2.ok && L.find(l => l.k === 'desp').imp === 0 && L.find(l => l.k === 'mo').imp > 0)), q('U16: la urgencia de un cliente con contrato va sin desplazamiento' + (tec ? '' : ' (ahora nadie puede ir: solo se pide)'))) }
   // U18: seguir trabajando sobre los datos vivos: 400 pasos más, sin rechazos que no tocan
   { const S3 = JSON.parse(JSON.stringify(S)); let t = ahora, sem = 7; const az = () => { sem = (sem * 1103515245 + 12345) & 0x7fffffff; return sem / 0x7fffffff };
     const raros = [], bien = { pedir: 0, asignar: 0, voy: 0, empezar: 0, terminar: 0, cobrar: 0, facturar: 0 };

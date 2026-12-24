@@ -236,6 +236,15 @@ function bReparto(A) {
     '</div></section>'
   );
 }
+/* la tarifa de un aviso sin cita: la que ya está firmada o, antes de empezar, la que tocaría ahora mismo. La decide la hora de
+   empezar el trabajo, no la del aviso, y se fija al firmar el presupuesto */
+function tarifaTxt(A) {
+  const mas = (r, n) => 'un ' + n + ' % más en la mano de obra y los trabajos a precio fijo, por ser ' + (r === 'festivo' ? 'festivo' : 'de noche') + '.';
+  if (A.tot) return A.tot.rec == null ? '' : A.tot.rec ? ' Firmado con ' + mas(A.tot.rec, Math.round(A.tot.por * 100)) : ' Tarifa normal.';
+  if (!['nuevo', 'asignado', 'camino', 'ausente'].includes(A.e)) return '';
+  const r = K.recargoDe(cfg, A);
+  return ' Si se empieza ahora, ' + (r ? mas(r, PCT()) : 'tarifa normal.') + ' Se decide al firmar el presupuesto.';
+}
 function bCita(A) {
   const c = A.cita,
     hoy = K.madrid().date,
@@ -244,15 +253,7 @@ function bCita(A) {
     '<section class="blq"><h2>Cuándo</h2><div class="cita"><p>' +
     (c
       ? 'Cita ' + diaTxt(c.dia) + ', ' + frTxt(c.fr) + '. Tarifa normal.'
-      : 'Urgente: cuanto antes.' +
-        (K.tarifaDe(cfg, A) ? ' Tarifa de urgencia.' : ' Tarifa normal.') +
-        (cfg.urge && A.av !== K.REV
-          ? K.gratisDe(A).includes(cfg.urge)
-            ? ' Sin suplemento de urgencia: va en su contrato.'
-            : K.garanDe(A).includes(cfg.urge)
-              ? ' Sin suplemento de urgencia: va en garantía.'
-              : ' Suplemento de urgencia de ' + K.eur(cfg.cat[cfg.urge].p10) + ', en el presupuesto.'
-          : '')) +
+      : 'Urgente: cuanto antes.' + tarifaTxt(A)) +
     '</p><button class="btn peq" data-a="cita" data-id="' +
     A.id +
     '">' +
@@ -479,7 +480,7 @@ function bDinero(A) {
     '</p><p class="ln">IVA del ' +
     T.tipo +
     ' % incluido' +
-    (T.urg ? ' · tarifa de urgencia' : '') +
+    (T.rec ? ' · recargo de ' + T.rec : '') +
     (p
       ? ' · ' +
         (p.cobrado
@@ -500,6 +501,7 @@ function bDinero(A) {
           '<li><span>' +
           esc(l.t) +
           (lq(l) ? ', ' + lq(l) : '') +
+          (l.u && T.rec ? ', ' + OficioPapeles.rec(l, T) : '') +
           (l.con ? ', en su contrato' : l.gar ? ', en garantía' : '') +
           '</span><span class="num">' +
           (l.con || l.gar ? 'Incluido' : K.eur(l.imp)) +

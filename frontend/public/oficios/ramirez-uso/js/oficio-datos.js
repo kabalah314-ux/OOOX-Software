@@ -15,8 +15,9 @@ g.OFICIO_NEGOCIO={
     opcionales; sin ninguno, el recordatorio pide al cliente que conteste para saber cómo pagar. Aquí, una cuenta inventada:
     el banco 0000 no existe */
  pago:{iban:'ES96 0000 0000 0001 2345 6789'},
- /* tarifa normal de 8 a 20 h en días laborables; el resto, urgencia */
- tarifa:{dia:[480,1200],recargo:.4,urgente:'urge'},
+ /* lo único que se cobra de más: el trabajo que se hace entero de noche (de 22 a 6 h) o en festivo (domingos y los «festivos»
+    de abajo), un 40 % en la mano de obra y los trabajos a precio fijo. La prisa no se cobra y el sábado es un día normal */
+ tarifa:{recargo:.4},
  festivos:['2026-01-01','2026-01-06','2026-04-03','2026-04-06','2026-05-01','2026-05-25','2026-06-24','2026-08-15','2026-09-11','2026-09-24','2026-10-12','2026-11-01','2026-12-06','2026-12-08','2026-12-25','2026-12-26','2027-01-01','2027-01-06','2027-03-26','2027-03-29','2027-05-01','2027-05-17','2027-06-24','2027-09-11','2027-09-24','2027-10-12','2027-11-01','2027-12-06','2027-12-08','2027-12-25'],
  /* horarios y turnos, con valores de prueba (cada negocio pone los suyos):
     Omar y Laia, de lunes a viernes, de 8 a 14 y de 15 a 20. Jordi, de 8 a 14 y de 15 a 18: la última franja no la hace.
@@ -35,11 +36,10 @@ g.OFICIO_NEGOCIO={
  mapa:{teselas:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',firma:'© OpenStreetMap',firmaUrl:'https://www.openstreetmap.org/copyright'},
  /* citas sin prisa: las franjas de los días laborables. Cuántas caben en cada una sale de los horarios de arriba */
  franjas:[{id:'f1',de:480,a:660},{id:'f2',de:660,a:840},{id:'f3',de:900,a:1080},{id:'f4',de:1080,a:1200}],
- /* el catálogo. u: lleva el recargo de urgencia · mat: es material · un: 'h' se cuenta por horas ·
+ /* el catálogo. u: lleva el recargo de noche o festivo (nunca el material ni el desplazamiento) · mat: es material · un: 'h' se cuenta por horas ·
     extra: no es una pieza para arreglar la avería (un aparato nuevo): aunque sea una urgencia, tiene desistimiento */
  catalogo:{
-  desp:{t:'Desplazamiento en Barcelona',p10:30,u:1},
-  urge:{t:'Servicio urgente: salimos en el momento',p10:30},
+  desp:{t:'Desplazamiento en Barcelona',p10:30},
   mo:{t:'Mano de obra',p10:45,u:1,un:'h',min:1,paso:.25},
   desatasco:{t:'Desatasco manual, con desplazamiento',p10:65,u:1,base:'fon-desatasco',dur:[30,60]},
   maquina:{t:'Máquina desatascadora',p10:55,u:1,dur:[20,40]},
@@ -88,7 +88,6 @@ g.OFICIO_NEGOCIO={
   ['Grifo que gotea','Aixeta que goteja','Dripping tap'],
   ['Otra avería','Una altra avaria','Another problem'],
   ['Desplazamiento en Barcelona','Desplaçament a Barcelona','Call-out within Barcelona'],
-  ['Servicio urgente: salimos en el momento','Servei urgent: sortim al moment','Emergency service: we leave straight away'],
   ['Mano de obra','Mà d’obra','Labour'],
   ['Desatasco manual, con desplazamiento','Desembús manual, amb desplaçament','Manual unblocking, call-out included'],
   ['Máquina desatascadora','Màquina desembussadora','Drain-clearing machine'],
@@ -152,10 +151,9 @@ g.OFICIO_MUESTRA=function(K,cfg,ahora,info){
   grifo:['Gotea el grifo de la cocina.','Quiero cambiar el grifo del lavabo.','El monomando está duro.'],otra:['Quiero cambiar la llave de paso.','Revisar la presión del agua.','Conectar una lavadora nueva.'],
   revision:['Revisión anual del contrato.']};
  const datosAv=av=>av===K.REV?NEG.mantenimiento.revision:NEG.averias.find(x=>x.id===av);
- const lineas=(av,urg)=>{const A=datosAv(av),L=A.ini.map(l=>Object.assign({},l));
+ const lineas=av=>{const A=datosAv(av),L=A.ini.map(l=>Object.assign({},l));
   L.forEach(l=>{if(l.k==='mo'&&az()<.4)l.q=elige([1.5,2])});
-  (A.chips||[]).forEach(k=>{if(k==='termo80'){if(az()<.1)L.push({k})}else if(az()<.22)L.push({k})});
-  if(urg&&cfg.urge)L.push({k:cfg.urge});return L};
+  (A.chips||[]).forEach(k=>{if(k==='termo80'){if(az()<.1)L.push({k})}else if(az()<.22)L.push({k})});return L};
  const PAGO={tarjeta:40,bizum:25,efectivo:15,transferencia:8,pendiente:12};
  const tiempo=(A,max)=>{const e=K.durEst(cfg,A);return Math.max(15,Math.min(max,Math.round(e*(.8+.2*az()))))};
  const el=id=>S.avisos.find(a=>a.id===id);
@@ -176,7 +174,9 @@ g.OFICIO_MUESTRA=function(K,cfg,ahora,info){
   const r=az();if(!urg&&r<.035){if(haz({tipo:'ausente',id},T(tec),tl+5*M))(el(id).msgs||[]).forEach(m=>{if(m.k==='ausente'&&!m.env)m.env=tl+7*M});const tm=at(sig(d,1),entre(600,700));tareas.push([tm,()=>{const B=el(id);if(!B||B.e!=='ausente')return;
     let dd=sigLab(K.madrid(tm).date,1);for(let k=0;k<6;k++,dd=sigLab(dd,1)){const f=K.franjasDe(S,cfg,dd,tm,id,B).filter(x=>x.okOf);if(f.length){haz({tipo:'mover',id,cita:{dia:dd,fr:elige(f).id},confirmado:true},C,tm);return}}}]);return}
   if(!urg&&r<.075){haz({tipo:'noacepta',id,modo:elige(['tarjeta','efectivo','bizum']),pres:{lineas:datosAv(A.av).ini}},T(tec),tl+12*M);despues(id,tec,tl+12*M);return}
-  const te=tl+3*M,LP=lineas(A.av,urg);lleno(tec,LP,te-M);if(!haz({tipo:'empezar',id,pres:{lineas:LP,firma:FIRMA,pide:true}},T(tec),te))return;
+  const te=tl+3*M,LP=lineas(A.av);lleno(tec,LP,te-M);
+   /* el técnico enseña el precio con el recargo que toque a esa hora (de noche o festivo, o ninguno) y el cliente lo firma */
+   if(!haz({tipo:'empezar',id,pres:{lineas:LP,rec:K.recargoDe(cfg,A,LP,te),firma:FIRMA,pide:true}},T(tec),te))return;
   const B=el(id),dur=tiempo(B,Math.max(20,tope-l-4));
   if(az()<.05){const ta=te+Math.round(dur/3)*M,LA=[{k:elige(['latig','llave','sifon','tubo'])}];lleno(tec,LA,ta-M);haz({tipo:'ampliar',id,lineas:LA,firma:FIRMA,pide:true},T(tec),ta)}
   const tf=tl+dur*M;haz({tipo:'terminar',id,modo:pesa(PAGO),firma:FIRMA},T(tec),tf);despues(id,tec,tf)};
@@ -250,7 +250,7 @@ g.OFICIO_MUESTRA=function(K,cfg,ahora,info){
   if(lab(hoy)&&n.min>=540&&n.min<=1110&&!S.avisos.some(A=>A.e==='curso')){const tp=ahora-50*M;
    const libre=tecs.find(tec=>!K.ausente(S,tec,hoy)&&K.trabaja(cfg,tec,hoy,n.min-50,n.min+40)&&!S.avisos.some(A=>A.tec===tec&&(A.e==='camino'||A.e==='curso'||(A.fin&&A.fin>tp)||(A.e==='asignado'&&A.cita&&A.cita.dia===hoy&&(()=>{const x=K.agendaDe(S,cfg,tec,hoy,ahora).find(y=>y.id===A.id);return x&&x.llega-x.viaje<n.min+40})()))));
    if(libre){const c=quien(),v=K.etaMin(cfg,disDe(c)),r=haz({tipo:'pedir',av:'grifo',cli:c,nota:'Gotea el grifo de la cocina.',origen:'llamada'},C,tp);
-    if(r&&haz({tipo:'asignar',id:r.id,tec:libre},C,tp+M)&&haz({tipo:'voy',id:r.id},T(libre),tp+2*M))haz({tipo:'empezar',id:r.id,pres:{lineas:[{k:'grifo'},{k:'latig'},{k:cfg.urge}],firma:FIRMA,pide:true}},T(libre),Math.min(ahora-2*M,tp+(5+v)*M))}}
+    if(r&&haz({tipo:'asignar',id:r.id,tec:libre},C,tp+M)&&haz({tipo:'voy',id:r.id},T(libre),tp+2*M))haz({tipo:'empezar',id:r.id,pres:{lineas:[{k:'grifo'},{k:'latig'}],firma:FIRMA,pide:true}},T(libre),Math.min(ahora-2*M,tp+(5+v)*M))}}
   if(lab(hoy)&&n.min>=510&&n.min<=1170){const c=quien();haz({tipo:'pedir',av:'fuga',cli:c,nota:'Sale agua por debajo del fregadero. He cerrado la llave de paso.',origen:'llamada'},C,ahora-6*M)}
   const pr=S.avisos.filter(a=>a.cita&&a.cita.dia>=hoy&&['nuevo','asignado'].includes(a.e)).sort((a,b)=>(b.tec?1:0)-(a.tec?1:0)||(a.cita.dia<b.cita.dia?-1:a.cita.dia>b.cita.dia?1:0));
   if(pr[0])haz({tipo:'falta',id:pr[0].id,k:'latig'},C,ahora-20*M);

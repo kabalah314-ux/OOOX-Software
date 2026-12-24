@@ -288,7 +288,7 @@ function pendientes(Pf){const L=[];Pf.avisos.forEach(a=>{if(a.e==='hecho'&&a.tot
 
 /* las revisiones (19-11-2026): con contrato, la que le queda este año; sin contrato, la revisión suelta y el plan */
 const incluye=Pl=>[Pl.revisiones===1?_('Una revisión al año, con el desplazamiento.'):_('{n} revisiones al año, con el desplazamiento.',{n:Pl.revisiones}),
- Pl.desp&&cfg.urge?_('En las urgencias, sin desplazamiento ni suplemento de urgencia.'):Pl.desp?_('En las urgencias, sin desplazamiento.'):cfg.urge?_('En las urgencias, sin suplemento de urgencia.'):'',
+ Pl.desp?_('En las urgencias, sin desplazamiento.'):'',
  Pl.prioridad?_('Tus avisos van primero.'):''].filter(Boolean).join(' ');
 function bRev(Pf,hoy){if(!cfg.av[K.REV]||!PLAN0)return'';
  const C=(Pf.contratos||[]).find(c=>K.vigente(c,hoy)),abierta=Pf.avisos.find(a=>a.av===K.REV&&a.e!=='hecho'&&a.e!=='cancelado');
@@ -506,7 +506,7 @@ function bien(b){const id=b.dataset.bien;if(b.disabled)return;b.disabled=true;
  zona({tipo:'bien',id}).then(r=>{b.disabled=false;if(trasZona(r,null,null,null,'',_('Gracias. Si vuelve a fallar, aquí lo tienes.'))){const h=$('#v h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}})}
 /* lo que necesita la página de pedir cita para hacer un presupuesto: lo deja aquí, en este navegador */
 function ponPres(id){const Pf=perfil(),a=Pf&&Pf.avisos.find(x=>x.id===id);if(!a||!a.noPres)return;
- mem.set('oficio:'+N.id+':pres',JSON.stringify({id:a.id,av:a.av,total:a.noPres.total,t:a.noPres.t,urg:!!a.urg}))}
+ mem.set('oficio:'+N.id+':pres',JSON.stringify({id:a.id,av:a.av,total:a.noPres.total,t:a.noPres.t,rec:a.noPres.rec||''}))}
 /* la reseña: al ir a escribirla ya no sale; «Ahora no», en unos meses */
 function resena(si,b){const Pf=perfil();if(!Pf)return;mem.set(RES_K(Pf),JSON.stringify(si?{t:Date.now(),hecha:true}:{t:Date.now()}));
  if(si&&Oficio.DEMO){toast(_('En la demo no se abre: en la de verdad, va a la página de reseñas de Google del negocio.'))}

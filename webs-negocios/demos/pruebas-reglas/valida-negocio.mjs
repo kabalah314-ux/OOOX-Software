@@ -64,15 +64,13 @@ export function valida(N, K, hoy) {
   } else A('pago: sin Bizum ni cuenta, el recordatorio del cobro pide al cliente que conteste para saber cómo pagar.');
   if (N.zona != null && N.zona !== 'Europe/Madrid') E('zona: la app solo trabaja hoy con la hora peninsular (Europe/Madrid). Canarias necesita un cambio en las reglas.');
 
-  // ---- horario y tarifa
+  // ---- la tarifa: un solo recargo, el de noche o festivo (25-12-2026; Ley 22/2010, art. 251-7). La prisa no se puede cobrar, y
+  // las horas de la noche (de 22 a 6) las pone la ley, no el negocio
   const tf = N.tarifa || {};
-  if (!Array.isArray(tf.dia) || tf.dia.length !== 2 || !tf.dia.every(esEntero) || tf.dia[0] < 0 || tf.dia[1] > 1440 || tf.dia[0] >= tf.dia[1]) E('tarifa.dia: dos minutos del día, [desde, hasta], con desde menor que hasta (8 a 20 h es [480, 1200]).');
-  if (!esNum(tf.recargo) || tf.recargo < 0 || tf.recargo > 2) E('tarifa.recargo: el recargo de urgencia en tanto por uno (0.4 es un 40 %), entre 0 y 2.');
-  if (tf.urgente !== undefined) {   // el suplemento de urgencia: una línea del catálogo, a precio fijo
-    const u = N.catalogo && typeof tf.urgente === 'string' ? N.catalogo[tf.urgente] : null;
-    if (!u) E('tarifa.urgente: tiene que ser la clave de una línea del catálogo (la del suplemento de urgencia).');
-    else { if (u.un === 'h' || u.mat) E('tarifa.urgente: el suplemento es un precio fijo, ni por horas ni material.'); if (u.u) A('tarifa.urgente: el suplemento lleva además el recargo de noche y festivos. ¿Seguro?'); }
-  }
+  if (tf.dia !== undefined) E('tarifa.dia: ya no existe. La noche va de 22 a 6 h para todos, que es lo que permite la ley: quítalo.');
+  if (tf.urgente !== undefined) E('tarifa.urgente: ya no existe. La ley prohíbe cobrar por la prisa (art. 251-7 de la Ley 22/2010): quítalo, y quita también su línea del catálogo.');
+  if (!esNum(tf.recargo) || tf.recargo < 0 || tf.recargo > 1) E('tarifa.recargo: el recargo de noche o festivo, en tanto por uno (0.4 es un 40 %), entre 0 y 1.');
+  else if (tf.recargo > .5) A('tarifa.recargo: un ' + Math.round(tf.recargo * 100) + ' % de noche o festivo es mucho; lo normal no pasa del 50 %. ¿Seguro?');
 
   // ---- festivos
   const fs = N.festivos;
@@ -249,7 +247,7 @@ export function valida(N, K, hoy) {
       if (esNum(it.paso) && esNum(it.min) && Math.abs(it.min / it.paso - Math.round(it.min / it.paso)) > 1e-9) E(cual + ': el mínimo tiene que ser un múltiplo del paso.');
       if (it.mat) E(cual + ': algo que se cuenta por horas no puede ser material.');
     }
-    if (it.mat && it.u) A(cual + ': es material y además lleva recargo de urgencia. ¿Seguro?');
+    if (it.mat && it.u) E(cual + ': es material y el material no puede llevar el recargo de noche o festivo. Quita «u».');
     // lo que tarda el servicio y a cuál de la base corresponde (15-11-2026)
     if (it.dur !== undefined && !(Array.isArray(it.dur) && it.dur.length === 2 && it.dur.every(esEntero) && it.dur[0] >= 1 && it.dur[0] <= it.dur[1] && it.dur[1] <= 600)) E(cual + '.dur: lo que tarda, [normal, máximo] en minutos por unidad (entre 1 y 600), por ejemplo [30, 60].');
     // cada cuántos meses toca volver (una revisión): con eso el técnico puede apuntar que el cliente quiere que se le avise (15-11-2026)
@@ -266,6 +264,7 @@ export function valida(N, K, hoy) {
   });
   if (!propio(cat, N.sinTrabajo || '')) E('sinTrabajo: tiene que ser la clave del catálogo que se cobra cuando el cliente no acepta el precio (ejemplo: «desp»).');
   else if (cat[N.sinTrabajo].mat || cat[N.sinTrabajo].un === 'h') E('sinTrabajo: tiene que ser un precio fijo de visita o desplazamiento, no material ni horas.');
+  else if (cat[N.sinTrabajo].u) E('sinTrabajo: la visita no lleva el recargo de noche o festivo. Quita «u» de catalogo.' + N.sinTrabajo + '.');
   // lo que se cobra si el cliente cancela con menos de 24 horas (19-11-2026): opcional; si está, un precio fijo del catálogo
   if (N.cancelaTarde != null && N.cancelaTarde !== '' && (!propio(cat, N.cancelaTarde) || cat[N.cancelaTarde].mat || cat[N.cancelaTarde].un === 'h')) E('cancelaTarde: tiene que ser la clave del catálogo que se cobra si el cliente cancela con menos de 24 horas (un precio fijo, como «desp»), o no ponerlo.');
   const porHoras = claves.filter(k => cat[k] && cat[k].un === 'h');
@@ -290,7 +289,7 @@ export function valida(N, K, hoy) {
   if (Array.isArray(tecs)) tecs.forEach(x => { if (x && x.furgoneta != null) kitMal(x.furgoneta, 'tecnicos (' + x.id + ').furgoneta') });
 
   // ---- averías
-  const av = N.averias, idsAv = new Set(), usadas = new Set([N.sinTrabajo, (N.tarifa || {}).urgente]);   // el suplemento de urgencia lo pone la app sola
+  const av = N.averias, idsAv = new Set(), usadas = new Set([N.sinTrabajo]);
   const lineasOk = (L, cual, vacioVale) => {
     if (!Array.isArray(L) || (!L.length && !vacioVale)) { E(cual + ': tiene que ser una lista de conceptos del catálogo.'); return false }
     let bien = true;

@@ -623,7 +623,7 @@ dict.en.case.projects = {
     longDescription:
       "This is a demo project: the company doesn't exist, but the quote tool works. The Ramírez Fontaneros site is built like their van: safety yellow, black and hazard stripes, with condensed type you can read at a glance on a phone. Urgent things first: the call button always visible, how long they take to reach each neighbourhood and what builds trust before calling (authorised company, fixed price, written guarantee). For what isn't urgent, the client picks what's wrong and when, sees a guide price with its breakdown and sends it by WhatsApp with a photo. It includes a before and after of a job.",
     highlights: [
-      "Guide quote in 1 minute, with breakdown and emergency surcharge",
+      "Guide quote in 1 minute, with its breakdown",
       "Call button always visible on mobile",
       "Transparent rates and arrival times by area",
       "Before and after with a slider",

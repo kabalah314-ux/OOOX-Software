@@ -1,6 +1,6 @@
 # La hora de las pruebas de pantallas. La usan app.py, web.py, muestra.py y negocio.py.
 #
-# Las pruebas no pueden depender de cuándo se lancen: de noche, en fin de semana o en festivo la tarifa es otra.
+# Las pruebas no pueden depender de cuándo se lancen: de noche o en festivo la tarifa es otra.
 # Por eso la página ve siempre la misma hora: un martes laborable a las 10:30, hora de Madrid.
 # Para probar a otra hora:   AHORA=2026-11-14T23:30:00+01:00 python3 app.py
 #

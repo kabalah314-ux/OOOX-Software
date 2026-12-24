@@ -320,6 +320,23 @@ función con las reglas `2026.11.18a` del commit `ae20bc2`: los servicios de la 
 `web`, los huecos que la dan a la cita y la foto de un servicio sin código). Comprobado: dice esas reglas, los huecos de
 Voltio traen `web` y una foto que no está puesta en la web contesta «nadie». La base de datos no cambia.
 
+**Preparado y sin desplegar (25-12-2026): las reglas `2026.12.25`.** Quitan todo cobro por la urgencia (la ley de consumo
+de Catalunya no lo deja: Ley 22/2010, art. 251-7) y dejan un solo recargo, el de noche o festivo, que se decide con la hora
+de empezar (la de la acción «empezar», que pone el juez) y se guarda en el aviso (`pres.rec`, `tot.rec` y `tot.por`). El
+juez y la base de datos no cambian; sí las reglas y los datos de Voltio. El orden importa:
+
+1. **La función**, con el commit nuevo en las dos líneas `import` y en `VERSION` de `funcion/index.ts`. Las reglas nuevas
+   valen con los datos de antes: la visita y el material no llevan recargo aunque los datos lo digan. Una app que aún lleve
+   las reglas viejas funciona, pero sigue poniendo la línea del suplemento y en pantalla enseña el precio viejo hasta que
+   el servidor le contesta el suyo, siempre igual o más bajo. Por eso los tres pasos van seguidos.
+2. **La app** (publicar la rama), en cuanto conteste la función nueva.
+3. **Los datos de Voltio**: `node copias.mjs subir-datos voltio --sql <archivo>` y pasar ese SQL. Nunca antes que las dos
+   cosas anteriores: las reglas viejas necesitan `tarifa.dia`, que ya no está, y sin ella fallarían al dar un precio.
+
+Al revés (la app nueva y el servidor viejo), el cliente firmaría un precio y el servidor guardaría otro más alto, con el
+suplemento de antes: por eso la función va primero. Los avisos ya firmados se quedan como están; si hay alguno a medias,
+mejor acabarlo antes, porque al ampliarlo o rebajarlo se calcularía con las reglas nuevas.
+
 ## Lo que falta
 
 1. **Que Oscar lo pruebe con dos aparatos** (su ordenador y su iPhone) con los códigos de Voltio.

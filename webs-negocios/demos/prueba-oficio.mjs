@@ -26,26 +26,55 @@ const ap = (a, q) => K.aplicar(S, cfg, a, q, t += M);
 const empieza = (pack) => { S = K.nuevo(); S.pack = pack || 'pro'; t = MAR };
 const A = id => S.avisos.find(a => a.id === id);
 
-// 1. la tarifa: normal de 8 a 20 h en laborables; urgencia el resto
-es(!K.urgente(cfg, MAR), 'martes a las 10:00 es tarifa normal');
-es(K.urgente(cfg, Date.parse('2026-11-10T06:59:00Z')), 'a las 7:59 es urgencia');
-es(!K.urgente(cfg, Date.parse('2026-11-10T07:00:00Z')), 'a las 8:00 ya es normal');
-es(!K.urgente(cfg, Date.parse('2026-11-10T18:59:00Z')), 'a las 19:59 sigue normal');
-es(K.urgente(cfg, Date.parse('2026-11-10T19:00:00Z')), 'a las 20:00 es urgencia');
-es(K.urgente(cfg, Date.parse('2026-11-15T11:00:00Z')), 'el domingo es urgencia');
-es(K.urgente(cfg, Date.parse('2026-11-14T11:00:00Z')), 'el sábado es urgencia');
-es(K.urgente(cfg, Date.parse('2026-12-08T11:00:00Z')), 'un festivo entre semana es urgencia');
-es(!K.urgente(cfg, Date.parse('2026-07-14T07:30:00Z')), 'en verano Madrid va dos horas por delante: 9:30 es normal');
+// 1. el recargo de noche o festivo (25-12-2026; Ley 22/2010, art. 251-7): de 22:00 a 5:59, domingos y fiestas; el sábado, no.
+//    Manda cuándo se hace el trabajo, no cuándo se avisa, y tiene que caer dentro entero. La prisa no se cobra
+const aLas = s => Date.parse(s + (/[+Z]/.test(s.slice(16)) ? '' : ':00+01:00')), franja = s => K.franjaRec(cfg, aLas(s)), rato = (s, min, c) => K.recargoEn(c || cfg, aLas(s), min);
+es(franja('2026-11-10T10:00') === '' && K.franjaRec(cfg, MAR) === '', 'martes a las 10:00 es tarifa normal');
+es(franja('2026-11-10T21:59') === '' && franja('2026-11-10T22:00') === 'noche', 'a las 21:59 sigue normal; a las 22:00 empieza la noche');
+es(franja('2026-11-10T05:59') === 'noche' && franja('2026-11-10T06:00') === '', 'a las 5:59 aún es de noche; a las 6:00 ya es normal');
+es(franja('2026-11-10T07:59') === '' && franja('2026-11-10T20:00') === '', 'ni a las 7:59 ni a las 20:00 hay recargo: la noche es la de la ley, no un horario del negocio');
+es(franja('2026-11-14T12:00') === '' && franja('2026-11-14T22:00') === 'noche', 'el sábado a mediodía es un día normal; de noche, como los demás');
+es(franja('2026-11-15T12:00') === 'festivo' && franja('2026-11-15T23:59') === 'festivo' && franja('2026-11-16T00:00') === 'noche', 'el domingo es festivo hasta medianoche');
+es(franja('2026-12-08T11:00') === 'festivo' && franja('2026-12-09T11:00') === '', 'un festivo entre semana lleva recargo; el día siguiente, no');
+es(franja('2026-12-26T12:00') === 'festivo' && franja('2026-12-19T12:00') === '', 'el 26-12-2026 cae en sábado, pero es fiesta: festivo; el sábado de antes, no');
+es(franja('2026-07-14T21:59:00+02:00') === '' && franja('2026-07-14T22:00:00+02:00') === 'noche' && franja('2026-07-14T06:00:00+02:00') === '', 'en verano, también la hora de Madrid');
+es(rato('2026-11-10T22:10', 60) === 'noche' && rato('2026-11-10T21:40', 60) === '' && rato('2026-11-10T05:30', 90) === '', 'entero de noche, sí; empezar a las 21:40 y acabar a las 22:40, o de 5:30 a 7:00, no: tarifa normal entera');
+es(rato('2026-11-10T04:00', 119) === 'noche' && rato('2026-11-10T04:00', 120) === '', 'si acabaría a las 5:59, de noche; si a las 6:00 en punto, ya no');
+es(rato('2026-11-15T23:30', 75) === 'noche', 'el domingo a las 23:30, hasta el lunes a las 0:45: sigue siendo de noche, sí lleva');
+es(rato('2026-11-15T21:30', 60) === 'festivo' && rato('2026-11-15T21:30', 149) === 'festivo' && rato('2026-11-15T21:30', 180) === '' && rato('2026-11-15T22:00', 180) === 'noche', 'el domingo de 21:30 a 22:30, festivo; si acaba el lunes a las 0:30, ni es todo domingo ni todo de noche: ante la duda, no se cobra');
+es(rato('2026-11-14T23:30', 60) === 'noche' && rato('2026-12-08T20:00', 60) === 'festivo' && rato('2026-12-08T23:00', 480) === '' && rato('2026-12-07T23:00', 600) === '' && rato('2026-12-07T23:00', 90) === 'noche', 'el cambio de día: de sábado a domingo, la víspera de una fiesta y el día después');
+es(rato('2026-11-10T05:00', 18 * 60) === '' && rato('2026-11-14T23:00', 24 * 60) === '', 'un trabajo larguísimo con un día laborable en medio no lleva recargo aunque empiece y acabe de noche');
+es(rato('2026-11-10T23:00', 0) === 'noche' && rato('2026-11-10T23:00', undefined) === 'noche' && rato('2026-11-10T12:00', 0) === '', 'sin duración, el momento');
+{ const C0 = K.cfgDe(Object.assign({}, N, { tarifa: { recargo: 0 } })), C1 = K.cfgDe(Object.assign({}, N, { tarifa: { recargo: -.4 } }));
+  es(rato('2026-11-15T12:00', 60, C0) === '' && C1.recargo === 0 && rato('2026-11-15T12:00', 60, C1) === '', 'un negocio sin recargo no cobra ninguno, y uno negativo no existe'); }
+// lo que se calcula que dura, con el máximo: el de la avería (una fuga, hasta 2 h) o, si es más, el de las líneas
+es(K.durMax(cfg, 'fuga', [{ k: 'desp' }, { k: 'mo', q: 1 }]) === 120 && K.durMax(cfg, 'fuga', [{ k: 'mo', q: 3 }]) === 190 && K.durMax(cfg, 'grifo', [{ k: 'termo80' }]) === cfg.cat.termo80.dur[1] + 10 && K.durLineas(cfg, [{ k: 'grifo', q: 2 }], true) === cfg.cat.grifo.dur[1] * 2 + 10,
+  'lo más que dura un trabajo: el máximo de su avería o el de sus líneas, lo que sea más');
+{ const u = { av: 'fuga', cita: null }, una = [{ k: 'desp' }, { k: 'mo', q: 1 }], tres = [{ k: 'desp' }, { k: 'mo', q: 3 }], R = (A, L, s) => K.recargoDe(cfg, A, L, aLas(s));
+  es(R(u, una, '2026-11-10T03:59') === 'noche' && R(u, una, '2026-11-10T04:00') === '' && R(u, null, '2026-11-10T03:59') === 'noche' && R(u, null, '2026-11-10T04:00') === '', 'una fuga puede durar 2 h: empezada a las 3:59 es de noche; a las 4:00 acabaría a las 6 y va a tarifa normal');
+  es(R(u, tres, '2026-11-10T02:49') === 'noche' && R(u, tres, '2026-11-10T02:50') === '', 'con tres horas de mano de obra, cuentan las tres');
+  es(R({ av: 'fuga', cita: { dia: '2026-11-16', fr: 'f1' } }, una, '2026-11-15T12:00') === '' && R(u, una, '2026-11-15T12:00') === 'festivo' && K.recargoDe(cfg, null, una) === '', 'con cita, siempre tarifa normal') }
 
 // 2. el precio: los mismos números de la web, con el IVA del 10 % dentro
 let p = K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 1 }, { k: 'juntas' }], {});
 es(p.total === 8700 && p.tipo === 10, 'fuga de una hora con juntas: 87,00 € al 10 %');
 es(p.base === 7909 && p.iva === 791 && p.base + p.iva === p.total, 'base 79,09 € + IVA 7,91 € = total');
-p = K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 1 }, { k: 'juntas' }], { urg: true });
-es(p.total === 11700, 'de urgencia: desplazamiento y mano de obra un 40 % más; el material, no (117,00 €)');
+p = K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 1 }, { k: 'juntas' }], { rec: 'noche' });
+es(p.total === 10500 && p.rec === 'noche' && p.por === .4 && p.lineas.map(l => l.u).join() === 'false,true,false', 'de noche: la mano de obra, un 40 % más; ni el desplazamiento ni el material (105,00 €)');
+es(['urg', true, 1, 'Noche', null].every(rec => K.precio(cfg, [{ k: 'mo', q: 1 }], { rec }).total === 4500) && K.precio(cfg, [{ k: 'mo', q: 1 }], { urg: true }).total === 4500, 'solo hay recargo si dice cuál: de noche o festivo');
 p = K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 1.5 }], {});
 es(p.total === 9750, 'el ejemplo de la web: fuga de 1 h 30 min, 97,50 €');
-es(K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 1.5 }], { urg: true }).total === 13650, 'y el mismo trabajo un domingo, 136,50 €');
+es(K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 1.5 }], { rec: 'festivo' }).total === 12450, 'y el mismo trabajo un domingo, 124,50 €');
+// el recargo se redondea al céntimo hacia abajo, y puede ir solo en una parte de la línea («qr»)
+{ const c43 = Object.assign({}, cfg, { recargo: .43 }), L = [{ k: 'mo', q: 1.25 }], q = (l, o) => K.precio(cfg, [l], Object.assign({ rec: 'noche' }, o)).lineas[0];
+  es(K.precio(c43, L, { rec: 'noche' }).total === 5625 + 2418 && K.precio(cfg, L, { rec: 'noche', por: .43 }).total === 5625 + 2418 && K.precio(cfg, L, { rec: 'noche' }).total === 5625 + 2250 && K.precio(cfg, [{ k: 'grifo' }], { rec: 'noche', por: .57 }).total === 7850, 'el recargo se redondea al céntimo hacia abajo (24,1875 € son 24,18 €), sin que un decimal justo pierda un céntimo');
+  es(q({ k: 'mo', q: 2, qr: 1 }).imp === 10800 && q({ k: 'mo', q: 2, qr: 1 }).qr === 1 && q({ k: 'mo', q: 2, qr: 0 }).imp === 9000 && q({ k: 'mo', q: 2, qr: 0 }).u === false && q({ k: 'mo', q: 2, qr: 9 }).imp === 12600 && !('qr' in q({ k: 'mo', q: 2, qr: 9 })) && q({ k: 'mo', q: 2, qr: -3 }).imp === 9000 && !('qr' in q({ k: 'juntas', qr: 0 })),
+    'si solo una parte de la línea lleva el recargo, se cobra solo en esa parte');
+  const gg = K.precio(cfg, [{ k: 'grifo' }, { k: 'grifon' }], { rec: 'noche' }); es(gg.tipo === 10 && gg.total === 7000 + 3500, 'el recargo es mano de obra: cuenta para saber si el material pasa del 40 % (con él, este trabajo sigue al 10 %)') }
+// el material y la visita, nunca: ni aunque los datos digan que sí
+{ const NM = JSON.parse(JSON.stringify(N)); Object.values(NM.catalogo).forEach(i => { i.u = 1 }); const cm = K.cfgDe(NM), no = Object.keys(cm.cat).filter(k => cm.cat[k].mat || k === N.sinTrabajo);
+  es(no.length > 5 && no.every(k => ['noche', 'festivo'].every(rec => [10, 21].every(tipo => K.precio(cm, [{ k }], { rec, tipo }).total === K.precio(cm, [{ k }], { tipo }).total))) && Object.keys(cfg.cat).every(k => cfg.cat[k].u === !!N.catalogo[k].u && !(cfg.cat[k].u && (cfg.cat[k].mat || k === N.sinTrabajo)))
+    && K.precio(cfg, [{ k: 'otro', t: 'Pieza', p: 10 }], { rec: 'noche' }).total === K.precio(cfg, [{ k: 'otro', t: 'Pieza', p: 10 }], {}).total, 'el material y el desplazamiento no llevan recargo nunca, digan lo que digan los datos') }
 es(K.horas(20) === 1 && K.horas(60) === 1 && K.horas(61) === 1.25 && K.horas(75) === 1.25 && K.horas(76) === 1.5, 'primera hora mínima y después cuartos de hora empezados');
 es(K.precio(cfg, [{ k: 'mo', q: 0.25 }], {}).lineas[0].q === 1, 'la mano de obra nunca baja de una hora');
 es(K.precio(cfg, [{ k: 'noexiste' }, { k: 'desp' }], {}).lineas.length === 1, 'una clave que no está en el catálogo se ignora');
@@ -63,17 +92,17 @@ p = K.precio(cfg, [{ k: 'desp' }, { k: 'otro', t: 'Pieza', p: 20.01 }], {});
 es(p.tipo === 21, 'un céntimo por encima del 40 % ya es el 21 %');
 p = K.precio(cfg, [{ k: 'termo80' }], {});
 es(p.tipo === 21 && p.total === 39000 && p.base === 32231, 'termo nuevo instalado: 390,00 € con el 21 % dentro');
-p = K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 2 }, { k: 'resistencia' }, { k: 'termostato' }], { urg: true });
+p = K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 2 }, { k: 'resistencia' }, { k: 'termostato' }], { rec: 'noche' });
 es(p.lineas.reduce((s, l) => s + l.imp, 0) === p.total, 'el total es la suma de las líneas tal como se enseñan');
 
 // 4. la web y la app dicen lo mismo
 const html = fs.readFileSync(path.join(sitio, 'index.html'), 'utf8');
 const AV = new Function('return ' + html.slice(html.indexOf('const AV=[') + 9, html.indexOf('];', html.indexOf('const AV=[')) + 1))();
-for (const av of AV) for (const urg of [false, true]) {
-  const k = r => urg && r.u ? 1.4 : 1, a = Math.round(av.rows.reduce((s, r) => s + r.a * k(r), 0) * 100), b = Math.round(av.rows.reduce((s, r) => s + r.b * k(r), 0) * 100);
-  const r = K.rango(cfg, av.id, urg);
-  es(r && r.a === a && (av.desde ? r.b === null : r.b === b), 'la web y el catálogo coinciden en «' + av.id + '»' + (urg ? ' de urgencia' : '') + ': web ' + a + '–' + b + ', catálogo ' + (r && r.a) + '–' + (r && r.b));
-  if (r && r.b) es(K.precio(cfg, cfg.av[av.id].max, { urg }).tipo === 10, 'el máximo de «' + av.id + '» que enseña la web sigue al 10 %');
+for (const av of AV) for (const rec of ['', 'noche', 'festivo']) {
+  const k = r => rec && r.u ? 1.4 : 1, a = Math.round(av.rows.reduce((s, r) => s + r.a * k(r), 0) * 100), b = Math.round(av.rows.reduce((s, r) => s + r.b * k(r), 0) * 100);
+  const r = K.rango(cfg, av.id, rec);
+  es(r && r.a === a && (av.desde ? r.b === null : r.b === b), 'la web y el catálogo coinciden en «' + av.id + '»' + (rec ? ' de ' + rec : '') + ': web ' + a + '–' + b + ', catálogo ' + (r && r.a) + '–' + (r && r.b));
+  if (r && r.b) es(K.precio(cfg, cfg.av[av.id].max, { rec }).tipo === 10, 'el máximo de «' + av.id + '» que enseña la web sigue al 10 %');
 }
 
 // 5. pedir: lo que hace falta para aceptar un aviso
@@ -176,7 +205,7 @@ r = ap({ tipo: 'pedir', av: 'cisterna', cli: { nombre: 'Ana', apellidos: 'Pons',
 es(r.ok && !A(r.id).urg && K.franjasDe(S, cfg, dia, t).find(f => f.id === 'f2').libres === 0, 'la segunda cita llena la franja');
 es(ap({ tipo: 'pedir', av: 'cisterna', cli: { nombre: 'Luis', apellidos: 'Vera', tel: '600000148', dir: 'C/ Sardenya 302, 1.º', cp: '08025' }, cita: { dia, fr: 'f2' } }, CLI).err === 'franja', 'la tercera ya no cabe');
 es(ap({ tipo: 'cancelar', id: r.id, motivo: 'Lo ha arreglado un vecino' }, C).ok && K.franjasDe(S, cfg, dia, t).find(f => f.id === 'f2').libres === 1, 'cancelar una cita deja libre su hueco');
-es(K.tarifaDe(cfg, A(j)) === false, 'con cita, la tarifa es siempre la normal');
+es(K.recargoDe(cfg, A(j), null, Date.parse('2026-11-15T11:00:00Z')) === '' && K.recargoDe(cfg, A(j), null, Date.parse('2026-11-10T22:00:00Z')) === '', 'con cita, la tarifa es siempre la normal');
 es(ap({ tipo: 'asignar', id: j, tec: 'omar' }, C).ok && A(j).msgs.filter(m => m.k === 'cita').length === 1, 'al cambiar de técnico no se duplica el mensaje de la cita');
 es(A(j).msgs.some(m => m.k === 'vispera'), 'y queda el recordatorio de la víspera');
 ap({ tipo: 'mover', id: j, cita: { dia: dias[1].dia, fr: 'f3' } }, C);
@@ -222,12 +251,15 @@ es(fallos === 0, 'la muestra se genera en las 336 medias horas de una semana, co
 
 
 // 19. festivos y cambio de hora (13-11-2026: se añadió el 6-12-2027, que faltaba)
-es(K.urgente(cfg, Date.parse('2027-12-06T10:00:00Z')), 'el 6 de diciembre de 2027 (lunes, Constitución) es urgencia');
+es(K.franjaRec(cfg, Date.parse('2027-12-06T10:00:00Z')) === 'festivo', 'el 6 de diciembre de 2027 (lunes, Constitución) es festivo');
 es(!K.franjasDe(S, cfg, '2027-12-06', Date.parse('2027-12-01T10:00:00Z')).some(f => f.ok), 'y ese día no hay citas');
-es(cfg.festivos.filter(d => new Date(d + 'T12:00:00Z').getUTCDay() % 6).every(d => K.urgente(cfg, Date.parse(d + 'T10:00:00Z'))), 'todos los festivos entre semana son urgencia a media mañana');
+es(cfg.festivos.filter(d => new Date(d + 'T12:00:00Z').getUTCDay() % 6).every(d => K.franjaRec(cfg, Date.parse(d + 'T10:00:00Z')) === 'festivo'), 'todos los festivos entre semana llevan el recargo de festivo a media mañana');
 es(['2026-05-25', '2026-09-24', '2027-05-17', '2027-09-24'].every(d => cfg.festivos.includes(d)), 'las dos fiestas de Barcelona de 2026 y 2027 están (Segona Pasqua y la Mercè)');
-es(!K.urgente(cfg, Date.parse('2026-03-30T06:30:00Z')) && K.urgente(cfg, Date.parse('2026-03-30T05:59:00Z')), 'el lunes después del cambio de hora: 8:30 es normal y 7:59 es urgencia');
-es(!K.urgente(cfg, Date.parse('2026-10-26T07:30:00Z')) && K.urgente(cfg, Date.parse('2026-10-26T06:59:00Z')), 'y tras volver al horario de invierno: 8:30 normal, 7:59 urgencia');
+es(K.franjaRec(cfg, Date.parse('2026-03-30T03:59:00Z')) === 'noche' && K.franjaRec(cfg, Date.parse('2026-03-30T04:00:00Z')) === '', 'el lunes después del cambio de hora de primavera: las 5:59 son de noche y las 6:00 ya no');
+es(K.franjaRec(cfg, Date.parse('2026-10-26T04:59:00Z')) === 'noche' && K.franjaRec(cfg, Date.parse('2026-10-26T05:00:00Z')) === '', 'y tras volver al horario de invierno, lo mismo');
+// la noche que cambia la hora (de sábado a domingo) el trabajo dura lo que dura: 28-3-2027 (las 2 son las 3) y 25-10-2026 (las 3 son las 2)
+es(K.recargoEn(cfg, Date.parse('2027-03-27T22:30:00+01:00'), 300) === 'noche' && K.madrid(Date.parse('2027-03-27T22:30:00+01:00') + 300 * M).min === 270 && K.recargoEn(cfg, Date.parse('2026-10-24T22:30:00+02:00'), 300) === 'noche' && K.madrid(Date.parse('2026-10-24T22:30:00+02:00') + 300 * M).min === 150
+  && K.recargoEn(cfg, Date.parse('2026-10-25T23:30:00+01:00'), 389) === 'noche' && K.recargoEn(cfg, Date.parse('2026-10-25T23:30:00+01:00'), 390) === '' && K.recargoEn(cfg, Date.parse('2026-10-24T21:40:00+02:00'), 60) === '', 'un trabajo en la noche del cambio de hora, y el domingo del cambio hasta el lunes');
 
 // 20. el precio con mil combinaciones al azar: siempre cuadra
 { let malos = 0, ej = ''; let semilla = 7; const azar = n => { semilla = (semilla * 16807) % 2147483647; return semilla % n };
@@ -236,14 +268,14 @@ es(!K.urgente(cfg, Date.parse('2026-10-26T07:30:00Z')) && K.urgente(cfg, Date.pa
     const lin = []; const n = 1 + azar(5);
     for (let j = 0; j < n; j++) { const k = claves[azar(claves.length)]; lin.push(k === 'mo' ? { k, q: [0.25, 1, 1.5, 2, 3.75][azar(5)] } : { k, q: 1 + azar(3) }) }
     if (azar(4) === 0) lin.push({ k: 'otro', t: 'Pieza rara', p: (1 + azar(9000)) / 100 });
-    const o = { urg: !!azar(2), local: azar(5) === 0 }, x = K.precio(cfg, lin, o);
+    const o = { rec: ['', 'noche', 'festivo'][azar(3)], local: azar(5) === 0 }, x = K.precio(cfg, lin, o);
     const ok1 = x.lineas.reduce((s, l) => s + l.imp, 0) === x.total && x.base + x.iva === x.total && [10, 21].includes(x.tipo) && Number.isInteger(x.total) && x.total >= 0;
     const ok2 = !o.local || x.tipo === 21;
-    const x0 = K.precio(cfg, lin, { ...o, urg: false }), ok3 = x0.total <= K.precio(cfg, lin, { ...o, urg: true, tipo: x0.tipo }).total;   // con el mismo IVA: si el material baja del 40 %, el IVA reducido puede dejarlo más barato, y eso es la ley
+    const x0 = K.precio(cfg, lin, { ...o, rec: '' }), x1 = K.precio(cfg, lin, { ...o, rec: 'noche', tipo: x0.tipo }), ok3 = x0.total <= x1.total && x1.lineas.every((l, i) => l.imp - x0.lineas[i].imp === (cfg.cat[l.k] && cfg.cat[l.k].u ? Math.floor((x0.tipo === 21 ? cfg.cat[l.k].p21 : cfg.cat[l.k].p10) * l.q * cfg.recargo + 1e-6) : 0));   // con el mismo IVA: si el material baja del 40 %, el IVA reducido puede dejarlo más barato, y eso es la ley
     if (!(ok1 && ok2 && ok3)) { malos++; if (!ej) ej = JSON.stringify({ lin, o, x: { t: x.total, b: x.base, i: x.iva, tipo: x.tipo } }) } }
-  es(malos === 0, 'mil presupuestos al azar: suma de líneas = total, base + IVA = total, céntimos enteros, local al 21 %, la urgencia nunca abarata' + (ej ? ' · ' + ej : '')) }
-p = K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 1 }, { k: 'juntas' }], { urg: true, local: true });
-es(p.tipo === 21 && p.total > 11700, 'urgencia en un local: recargo y además IVA del 21 %');
+  es(malos === 0, 'mil presupuestos al azar: suma de líneas = total, base + IVA = total, céntimos enteros, local al 21 %, y el recargo, lo justo y solo donde toca' + (ej ? ' · ' + ej : '')) }
+p = K.precio(cfg, [{ k: 'desp' }, { k: 'mo', q: 1 }, { k: 'juntas' }], { rec: 'noche', local: true });
+es(p.tipo === 21 && p.total === 3300 + 4950 + 1980 + 1320, 'de noche en un local: el recargo y además el IVA del 21 % (115,50 €)');
 
 // 21. ningún mensaje sale con huecos («undefined», «NaN», «null»)
 empieza();
@@ -661,7 +693,7 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
   // una cita pedida de noche va con la tarifa normal (antes solo lo cazaban los recorridos al azar)
   t = Date.parse('2026-11-10T22:30:00Z'); const dn = K.diasDe(S, cfg, t, 3).find(d => d.franjas.some(f => f.ok));
   const cn = ap({ tipo: 'pedir', av: 'grifo', cli: Object.assign({}, montse, { tel: '600000146' }), cita: { dia: dn.dia, fr: dn.franjas.find(f => f.ok).id } }, CLI).id;
-  es(K.urgente(cfg, A(cn).t) && K.tarifaDe(cfg, A(cn)) === false, 'una cita pedida de noche se cobra con la tarifa normal');
+  es(K.franjaRec(cfg, A(cn).t) === 'noche' && K.recargoDe(cfg, A(cn), null, A(cn).t) === '', 'una cita pedida de noche se cobra con la tarifa normal');
 }
 
 // 39. los papeles (js/oficio-papeles.js), sin navegador: lo que dicen del desistimiento, el formulario, el correo del
@@ -766,18 +798,18 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
     es(rp.ok && S.contratos.find(c => c.id === rp.id).des.pide === 0, 'la petición de hacer la revisión antes de los 14 días tiene que ser un sí de verdad') }
   // los avisos del cliente: sin desplazamiento en urgencias y primero
   const u = ap({ tipo: 'pedir', av: 'fuga', cli: Object.assign({}, cli, { dir: 'C/ Verdi 30, bajos' }) }, CLI).id;
-  es(A(u).con && A(u).con.id === r.id && A(u).con.desp === PL.desp && A(u).con.rev === '' && A(u).con.pri === PL.prioridad && K.gratisDe(A(u)).join() === [PL.desp, cfg.urge].filter(Boolean).join() && A(u).h[0].txt.includes(r.id), 'un aviso urgente del cliente lleva su contrato: sin desplazamiento, con prioridad, y queda dicho');
+  es(A(u).con && A(u).con.id === r.id && A(u).con.desp === PL.desp && A(u).con.rev === '' && A(u).con.pri === PL.prioridad && K.gratisDe(A(u)).join() === PL.desp && !('urge' in A(u).con) && A(u).h[0].txt.includes(r.id), 'un aviso urgente del cliente lleva su contrato: sin desplazamiento, con prioridad, y queda dicho');
   const o1 = ap({ tipo: 'pedir', av: 'fuga', cli: Object.assign({}, cli, { tel: '600000211' }) }, CLI).id, o2 = ap({ tipo: 'pedir', av: 'fuga', cli: Object.assign({}, cli, { dir: 'C/ Verdi 40' }) }, CLI).id;
   es(!A(o1).con && !A(o2).con && K.gratisDe(A(o1)).length === 0 && K.gratisDe(null).length === 0, 'otro teléfono, u otra finca del mismo teléfono, no lo llevan');
   ap({ tipo: 'asignar', id: u, tec: 'omar' }, C);
   r2 = ap({ tipo: 'empezar', id: u, pres: { lineas: [{ k: PL.desp }, { k: 'mo', q: 1 }], firma: F } }, T('omar'));
-  const ld = A(u).tot.lineas.find(l => l.k === PL.desp), sinD = K.precio(cfg, [{ k: 'mo', q: 1 }], { urg: K.tarifaDe(cfg, A(u)) }).total;
-  es(r2.ok && ld.imp === 0 && ld.con === true && A(u).tot.total === sinD && A(u).tot.total === K.precio(cfg, [{ k: PL.desp }, { k: 'mo', q: 1 }], { urg: K.tarifaDe(cfg, A(u)), gratis: K.gratisDe(A(u)) }).total, 'en el presupuesto, el desplazamiento va a cero y marcado: lo mismo que calcula el técnico');
+  const ld = A(u).tot.lineas.find(l => l.k === PL.desp), sinD = K.precio(cfg, [{ k: 'mo', q: 1 }], {}).total;
+  es(r2.ok && ld.imp === 0 && ld.con === true && A(u).tot.total === sinD && A(u).tot.total === K.precio(cfg, [{ k: PL.desp }, { k: 'mo', q: 1 }], { gratis: K.gratisDe(A(u)) }).total, 'en el presupuesto, el desplazamiento va a cero y marcado: lo mismo que calcula el técnico');
   es(ap({ tipo: 'ampliar', id: u, lineas: [{ k: PL.desp }], firma: F }, T('omar')).err === 'lineas', 'añadir otro desplazamiento no suma nada: no hay nada que firmar');
   // con cita, el desplazamiento se paga; si la cita pasa a urgencia, ya no
   const dia = K.diasDe(S, cfg, t, 3).find(d => d.franjas.some(f => f.ok)).dia, fr = K.franjasDe(S, cfg, dia, t).find(f => f.ok).id;
   const c1 = ap({ tipo: 'pedir', av: 'grifo', cli, cita: { dia, fr } }, CLI).id;
-  es(A(c1).con && K.gratisDe(A(c1)).length === 0 && ap({ tipo: 'mover', id: c1, cita: null }, C).ok && K.gratisDe(A(c1)).join() === [PL.desp, cfg.urge].filter(Boolean).join(), 'con cita, el desplazamiento se paga; si pasa a urgencia, no');
+  es(A(c1).con && K.gratisDe(A(c1)).length === 0 && ap({ tipo: 'mover', id: c1, cita: null }, C).ok && K.gratisDe(A(c1)).join() === PL.desp, 'con cita, el desplazamiento se paga; si pasa a urgencia, no');
   ap({ tipo: 'asignar', id: c1, tec: 'jordi' }, C);
   { const St = JSON.parse(JSON.stringify(S)); delete St.contratos;   // el aparato del técnico no tiene la lista de contratos
     es(K.aplicar(St, cfg, { tipo: 'completar', id: c1, cli: { nombre: 'Rosa María' } }, T('jordi'), t += M).ok && St.avisos.find(x => x.id === c1).con && St.avisos.find(x => x.id === c1).con.id === r.id, 'si el técnico completa los datos, el aviso sigue con su contrato aunque su aparato no tenga la lista') }
@@ -887,8 +919,8 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
   es(P.contrato(S.contratos.find(c => c.id === r.id), o).includes('Años anteriores'), 'renovado, el papel lleva también los años de antes');
 }
 
-// 43. los tiempos y la urgencia como extra (15-11-2026): lo que tarda cada trabajo, cuándo llegaría cada técnico a una
-//     urgencia, el suplemento de urgencia en el presupuesto de partida, el contrato que lo quita y lo que se lleva OOOX
+// 43. los tiempos (15-11-2026): lo que tarda cada trabajo y cuándo llegaría cada técnico a una urgencia; y que la prisa no se
+//     cobra (25-12-2026): el presupuesto de partida es el mismo con prisa que con cita
 {
   empieza(); const dis = Object.keys(cfg.zonas.dis)[0], viaje = cfg.zonas.banda[cfg.zonas.dis[dis][1]];
   const sinDur = JSON.parse(JSON.stringify(N)); sinDur.averias.forEach(a => { delete a.dur }); const c2 = K.cfgDe(sinDur);
@@ -932,28 +964,13 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
     ['omar', 'laia', 'jordi'].forEach((x, i) => { const id = hr({ tipo: 'pedir', av: 'fuga', cli: cli(10 + i) }, C).id; hr({ tipo: 'asignar', id, tec: x }, C); hr({ tipo: 'voy', id }, T(x)); hr({ tipo: 'empezar', id, pres: { lineas: [{ k: 'mo', q: 1 + i }], firma: F } }, T(x)) });
     tr += 7 * M; const ur = K.urgenciaAhora(SR, cfg, dis, tr, 'fuga'), L = K.llegadas(SR, cfg, dis, tr, 'fuga');
     es(L[0].llega % 5 !== 0 && ur.de === Math.ceil(L[0].llega / 5) * 5 && ur.de > L[0].llega && L[0].tec === 'omar', 'con todos trabajando, sale el que antes acaba, y el tiempo se redondea hacia arriba a cinco minutos') }
-  // el suplemento de urgencia: en el presupuesto de partida de una urgencia, no en una cita ni en una revisión
-  es(cfg.urge === N.tarifa.urgente && K.iniDe(cfg, A(u1))[0].k === cfg.urge && K.iniDe(cfg, SQ.avisos.find(a => a.id === cc)).every(l => l.k !== cfg.urge)
-    && K.iniDe(cfg, { av: K.REV }).every(l => l.k !== cfg.urge) && K.iniDe(c2, A(u1)).length === N.averias.find(a => a.id === 'fuga').ini.length + 1 && K.iniDe(Object.assign({}, cfg, { urge: '' }), A(u1)).every(l => l.k !== cfg.urge),
-    'el suplemento va solo en el presupuesto de partida de una urgencia: no en una cita, ni en una revisión, ni si el negocio no lo tiene');
-  const p1 = K.precio(cfg, K.iniDe(cfg, A(u1)), { urg: false }), p0 = K.precio(cfg, N.averias.find(a => a.id === 'fuga').ini, { urg: false });
-  es(p1.total === p0.total + cfg.cat[cfg.urge].p10, 'con el suplemento, la urgencia cuesta lo que dice el negocio más (con el IVA de la vivienda)');
-  // con contrato, la urgencia va sin suplemento
+  // la prisa no se cobra: el presupuesto de partida de una urgencia es el de su avería, sin nada más
+  es(K.iniDe(cfg, A(u1)).map(l => l.k + (l.q || '')).join() === N.averias.find(a => a.id === 'fuga').ini.map(l => l.k + (l.q || '')).join() && ['fuga', 'grifo', K.REV].every(av => JSON.stringify(K.iniDe(cfg, { av, cita: null })) === JSON.stringify(K.iniDe(cfg, { av, cita: { dia: '2026-11-16', fr: 'f1' } })))
+    && K.iniDe(cfg, { av: 'nada' }).length === 0 && !('urge' in cfg) && !('dia' in cfg) && !['COMISION_URG', 'urgenciasMes', 'urgente', 'tarifaDe'].some(k => k in K), 'el presupuesto de partida es el mismo con prisa que con cita, y nada en las reglas cobra la urgencia');
+  // con contrato, la urgencia va sin desplazamiento, y lo demás se paga
   const Pl = Object.keys(cfg.planes)[0], ct = ap({ tipo: 'contrato', plan: Pl, cli: cli(3), acepta: 'mensaje' }, C), u3 = ap({ tipo: 'pedir', av: 'fuga', cli: cli(3) }, CLI).id;
-  es(ct.ok && A(u3).con && A(u3).con.urge === cfg.urge && K.gratisDe(A(u3)).includes(cfg.urge) && K.precio(cfg, K.iniDe(cfg, A(u3)), { gratis: K.gratisDe(A(u3)) }).lineas.find(l => l.k === cfg.urge).imp === 0,
-    'con contrato de mantenimiento, la urgencia va sin suplemento: sale «incluido»');
-  // lo que se lleva OOOX: solo de los suplementos cobrados, sin IVA, por el mes del cobro
-  ap({ tipo: 'terminar', id: u1, modo: 'tarjeta', firma: F }, T('omar'));
-  const mes = K.madrid(t).date.slice(0, 7), um0 = K.urgenciasMes(S, cfg, mes);
-  es(um0.n === 0 && um0.base === 0, 'un presupuesto sin la línea del suplemento no cuenta');
-  ap({ tipo: 'asignar', id: u3, tec: 'jordi' }, C); ap({ tipo: 'voy', id: u3 }, T('jordi'));
-  ap({ tipo: 'empezar', id: u3, pres: { lineas: K.iniDe(cfg, A(u3)), firma: F } }, T('jordi')); ap({ tipo: 'terminar', id: u3, modo: 'efectivo', firma: F }, T('jordi'));
-  const u4 = ap({ tipo: 'pedir', av: 'grifo', cli: cli(4) }, CLI).id; ap({ tipo: 'asignar', id: u4, tec: 'jordi' }, C); ap({ tipo: 'voy', id: u4 }, T('jordi'));
-  ap({ tipo: 'empezar', id: u4, pres: { lineas: K.iniDe(cfg, A(u4)), firma: F } }, T('jordi')); ap({ tipo: 'terminar', id: u4, modo: 'pendiente', firma: F }, T('jordi'));
-  const um1 = K.urgenciasMes(S, cfg, mes); ap({ tipo: 'cobrar', id: u4, modo: 'bizum' }, C); const um2 = K.urgenciasMes(S, cfg, mes);
-  const imp = A(u4).tot.lineas.find(l => l.k === cfg.urge).imp, b = Math.round(imp / (1 + A(u4).tot.tipo / 100));
-  es(um1.n === 0 && um2.n === 1 && um2.base === b && um2.oox === Math.round(b * K.COMISION_URG) && K.urgenciasMes(S, cfg, '2026-01').n === 0 && K.urgenciasMes(S, Object.assign({}, cfg, { urge: '' }), mes).n === 0,
-    'la parte de OOOX: solo del suplemento que se ha cobrado (el del contrato va incluido y no cuenta), sin IVA, y en el mes del cobro');
+  es(ct.ok && A(u3).con && K.gratisDe(A(u3)).join() === 'desp' && K.precio(cfg, K.iniDe(cfg, A(u3)), { gratis: K.gratisDe(A(u3)) }).lineas.filter(l => l.con).map(l => l.k).join() === 'desp',
+    'con contrato de mantenimiento, en una urgencia no se cobra el desplazamiento y nada más');
   { const SB = K.nuevo(); let tb = MAR; const hb = (a, q) => K.aplicar(SB, cfg, a, q, tb += M);   // a igual tiempo, el que menos trabajos lleva hoy
     const x = hb({ tipo: 'pedir', av: 'grifo', cli: cli(20) }, C).id; hb({ tipo: 'asignar', id: x, tec: 'jordi' }, C); hb({ tipo: 'voy', id: x }, T('jordi'));
     hb({ tipo: 'empezar', id: x, pres: { lineas: [{ k: 'grifo' }], firma: F } }, T('jordi')); hb({ tipo: 'terminar', id: x, modo: 'efectivo', firma: F }, T('jordi'));
@@ -1139,10 +1156,11 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
     es(r.ok && !G(id).prox && !G(id).msgs.some(m => m.k === 'proxima'), 'en la revisión de un contrato no: sus revisiones ya las lleva el contrato') }
   // el presupuesto que no se acepta
   const pideG = (tel, av) => { const id = hg({ tipo: 'pedir', av: av || 'termo', cli: cliG(tel, 'Lluïsa'), origen: 'llamada' }, C).id; hg({ tipo: 'asignar', id, tec: 'omar' }, C); hg({ tipo: 'voy', id }, T('omar')); return id };
-  tg = Date.parse('2026-11-10T21:00:00Z');   // a las 22:00: tarifa de urgencia
-  const g5 = pideG('600000506'), L5 = [{ k: 'desp' }, { k: 'mo', q: 1.5 }, { k: 'termo80' }], r5 = hg({ tipo: 'noacepta', id: g5, modo: 'tarjeta', pres: { lineas: L5 } }, T('omar')), A5 = G(g5), mq = A5.msgs.find(m => m.k === 'presupuesto');
-  const tot5 = K.precio(cfg, L5, { urg: K.tarifaDe(cfg, A5) }).total;
-  es(K.tarifaDe(cfg, A5) && tot5 !== K.precio(cfg, L5, {}).total, 'el presupuesto que no quiso era de noche, con la tarifa de urgencia');
+  tg = Date.parse('2026-11-10T20:50:00Z');   // el aviso entra a las 21:50, y el presupuesto se enseña después de las 22
+  const g5 = pideG('600000506'), L5 = [{ k: 'desp' }, { k: 'mo', q: 1.5 }, { k: 'termo80' }], r5 = (tg += 20 * M, hg({ tipo: 'noacepta', id: g5, modo: 'tarjeta', pres: { lineas: L5, rec: 'noche' } }, T('omar'))), A5 = G(g5), mq = A5.msgs.find(m => m.k === 'presupuesto');
+  const tot5 = K.precio(cfg, L5, { rec: 'noche' }).total;
+  es(K.franjaRec(cfg, A5.t) === '' && A5.noPres.rec === 'noche' && tot5 !== K.precio(cfg, L5, {}).total, 'el presupuesto que no quiso era de noche, con su recargo (aunque llamó antes de las 22)');
+  es(A5.tot.total === cfg.cat.desp.p10 && A5.tot.rec === '' && !A5.tot.lineas.some(l => l.u), 'y la visita sin trabajo cobra el desplazamiento anunciado, sin recargo, también de noche');
   es(r5.ok && A5.noPres && A5.noPres.total === tot5 && A5.noPres.lin.length === 3 && mq && mq.t === A5.fin + 3 * D && mq.hasta === A5.fin + 14 * D && !A5.msgs.some(m => m.k === 'resena' || m.k === 'seguimiento'),
     'si no acepta, se guarda el presupuesto que no quiso y a los tres días sale el mensaje (vale dos semanas); sin trabajo, ni reseña ni seguimiento');
   es(K.mensaje(cfg, A5, 'presupuesto').includes('Eran ' + K.eur(tot5) + ', IVA incluido') && K.mensaje(cfg, A5, 'presupuesto').startsWith('Hola, Lluïsa. ¿Has podido pensar lo del presupuesto (sin agua caliente)?'), 'el mensaje recuerda el presupuesto con su total');
@@ -1193,7 +1211,7 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
     es(c1.ok && rk.ok && c2.ok && !GK(k1).con, 'el alta de otro cliente no toca los avisos que no son suyos') }
   // lo de dentro no lo ve el cliente
   const vc = K.vistaCliente(SG, cfg, g5), pf = K.perfilCliente(SG, cfg, '600000506');
-  es(!('noPres' in vc) && !('noMsg' in vc) && !('prox' in K.vistaCliente(SG, cfg, g2)) && pf && !pf.avisos.some(a => 'msgs' in a || (a.noPres && Object.keys(a.noPres).join() !== 't,total')) && pf.avisos.some(a => a.noPres), 'el cliente no ve los apuntes del seguimiento; del presupuesto que no aceptó, solo la fecha y el total (para hacerlo desde su zona, 19-11-2026)');
+  es(!('noPres' in vc) && !('noMsg' in vc) && !('prox' in K.vistaCliente(SG, cfg, g2)) && pf && !pf.avisos.some(a => 'msgs' in a || (a.noPres && !['t,total', 't,total,rec'].includes(Object.keys(a.noPres).join()))) && pf.avisos.some(a => a.noPres), 'el cliente no ve los apuntes del seguimiento; del presupuesto que no aceptó, solo la fecha, el total y si llevaba recargo (para hacerlo desde su zona, 19-11-2026)');
   // «cada», solo si vale
   const NC = JSON.parse(JSON.stringify(N)); NC.catalogo.revinst.cada = 2; NC.catalogo.desp.cada = 61; NC.catalogo.mo.cada = 12.5; NC.catalogo.grifo.cada = '12';
   const cc = K.cfgDe(NC);
@@ -1413,12 +1431,12 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
   const OTRO = hecho(cli(9), [{ k: 'desp' }, { k: 'mo', q: 1 }], 'efectivo');
   es(OTRO.ok && hv({ tipo: 'garantia', id: g, de: OTRO.id }, C).err === 'garantia' && !Ax(g).enGar, 'no vale la garantía del trabajo de otro cliente');
   const r2 = hv({ tipo: 'garantia', id: g }, C), EG = Ax(g).enGar;
-  es(r2.ok && EG.de === G1.id && ['desp', 'mo', 'juntas', 'latig', cfg.urge].every(k => EG.k.includes(k)) && !EG.k.includes('sellador') && /^En garantía del trabajo /.test(Ax(g).h[Ax(g).h.length - 1].txt),
-    'es garantía: no se cobra la visita, la mano de obra, la urgencia ni lo que se puso entonces; lo nuevo, sí; y queda en su historial');
+  es(r2.ok && EG.de === G1.id && EG.k.slice().sort().join() === 'desp,juntas,latig,mo' && !EG.k.includes('sellador') && /^En garantía del trabajo /.test(Ax(g).h[Ax(g).h.length - 1].txt),
+    'es garantía: no se cobra la visita, la mano de obra ni lo que se puso entonces; lo nuevo, sí; y queda en su historial');
   es(hv({ tipo: 'garantia', id: g, quitar: true }, C).ok && !Ax(g).enGar && hv({ tipo: 'garantia', id: g }, C).ok && Ax(g).enGar, 'se puede quitar y volver a poner mientras no ha empezado');
   const tg = asigna(g); hv({ tipo: 'voy', id: g }, T(tg));
   const eg = hv({ tipo: 'empezar', id: g, pres: { lineas: [{ k: 'desp' }, { k: 'mo', q: 1 }, { k: 'juntas' }, { k: 'sellador' }], firma: F, pide: true } }, T(tg)), Tg = Ax(g).tot;
-  es(eg.ok && Tg.total === K.precio(cfg, [{ k: 'sellador' }], { urg: Tg.urg }).total && Tg.lineas.filter(l => l.gar).map(l => l.k).sort().join() === 'desp,juntas,mo' && Tg.lineas.every(l => l.gar ? l.imp === 0 : l.imp > 0),
+  es(eg.ok && Tg.total === K.precio(cfg, [{ k: 'sellador' }], { rec: Tg.rec }).total && Tg.lineas.filter(l => l.gar).map(l => l.k).sort().join() === 'desp,juntas,mo' && Tg.lineas.every(l => l.gar ? l.imp === 0 : l.imp > 0),
     `en garantía, el presupuesto cobra solo lo nuevo (${JSON.stringify(Tg.lineas.map(l => [l.k, l.imp, !!l.gar]))})`);
   es(hv({ tipo: 'garantia', id: g, quitar: true }, C).err === 'estado', 'empezado el trabajo, la garantía ya no se quita ni se pone');
   hv({ tipo: 'terminar', id: g, modo: 'tarjeta', firma: F }, T(tg));
@@ -1463,7 +1481,7 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
   const rb = [hv({ tipo: 'rebajar', id: B1, lineas: menos, motivo: 'no hizo falta' }, T(otroT)), hv({ tipo: 'rebajar', id: B1, lineas: menos, motivo: ' no ' }, C), hv({ tipo: 'rebajar', id: B1, lineas: LB, motivo: 'lo mismo' }, C),
     hv({ tipo: 'rebajar', id: B1, lineas: LB.concat([{ k: 'latig' }]), motivo: 'más caro' }, C), hv({ tipo: 'rebajar', id: B1, lineas: [], motivo: 'nada de nada' }, C), hv({ tipo: 'rebajar', id: B1, lineas: [{ k: 'nada' }], motivo: 'no existe' }, C), hv({ tipo: 'rebajar', id: B1, lineas: menos, motivo: 'no hizo falta' }, CLI)];
   es(rb.map(r => r.err).join() === 'permiso,motivo,lineas,lineas,lineas,lineas,permiso' && Ax(B1).tot.total === tot0 && !Ax(B1).rebajas, `rebajar: otro técnico no; con motivo; solo a la baja y con algo; si no, no cambia nada (${rb.map(r => r.err)})`);
-  const rb1 = hv({ tipo: 'rebajar', id: B1, lineas: menos, motivo: '  Al final   no hizo falta el sifón ' }, T(tb)), XB = Ax(B1), esp = K.precio(cfg, menos, { urg: XB.tot.urg });
+  const rb1 = hv({ tipo: 'rebajar', id: B1, lineas: menos, motivo: '  Al final   no hizo falta el sifón ' }, T(tb)), XB = Ax(B1), esp = K.precio(cfg, menos, { rec: XB.tot.rec });
   es(rb1.ok && XB.tot.total === esp.total && esp.total < tot0 && XB.rebajas.length === 1 && XB.rebajas[0].antes === tot0 && XB.rebajas[0].ahora === esp.total && XB.rebajas[0].motivo === 'Al final no hizo falta el sifón' && !('devolver' in XB.rebajas[0]) && XB.lin.map(l => l.k).join() === 'desp,mo,juntas',
     'su técnico, trabajando, lo rebaja: queda el precio nuevo, el de antes y el motivo; aún no ha pagado, no hay nada que devolver');
   hv({ tipo: 'terminar', id: B1, modo: 'tarjeta', firma: F }, T(tb)); const t1 = Ax(B1).tot.total;
@@ -1618,11 +1636,11 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
   es(JSON.stringify(Pub) === JSON.stringify({ av: { fuga: { n: 'Fugas', desde: 80 }, grifo: { oculto: true, foto: REF } }, orden: ['grifo'] }) && Pub.orden !== SX.web.orden, 'lo que va a la página de citas: lo mismo, sin la hora, y copiado');
   SX.web = { av: [], orden: [] };
   es(K.webPublica(SX) === null && K.webDe(SX, cfg).every(y => !y.cambiado), 'unos cambios mal guardados no cuentan');
-  const pf = K.webPrecios(cfg, { id: 'fuga' }), pr = K.rango(cfg, 'fuga', false), pu = K.rango(cfg, 'fuga', true), sup = cfg.cat[cfg.urge].p10;
-  es(pf.a === pr.a && pf.b === pr.b && pf.u === pr.a + sup && pf.un === pu.a + sup && !pf.propio, 'los precios de la web sin cambios: los del catálogo, y el urgente de día y de noche con el suplemento');
+  const pf = K.webPrecios(cfg, { id: 'fuga' }), pr = K.rango(cfg, 'fuga');
+  es(JSON.stringify(pf) === JSON.stringify({ a: pr.a, b: pr.b, propio: false }) && pr.a === 7500 && pr.b === 14000, 'los precios de la web sin cambios: los del catálogo, a tarifa normal, y uno solo (el mismo con prisa que con cita)');
   const po = K.webPrecios(cfg, { id: 'fuga', desde: 80, hasta: 150 }), p2 = K.webPrecios(cfg, { id: 'fuga', desde: 79.5, hasta: 70 });
-  es(po.a === 8000 && po.b === 15000 && po.u === 8000 + sup && po.un === Math.round(80 * (1 + cfg.recargo)) * 100 + sup && po.propio && p2.a === 7950 && p2.b === null && p2.un === 11100 + sup && K.webPrecios(cfg, { id: 'nada' }) === null,
-    'con su precio: el de noche lleva el recargo en euros redondos, como en la web; un «hasta» menor no cuenta'); }
+  es(JSON.stringify(po) === JSON.stringify({ a: 8000, b: 15000, propio: true }) && p2.a === 7950 && p2.b === null && K.webPrecios(cfg, { id: 'nada' }) === null,
+    'con su precio: tal cual, sin multiplicarlo por ningún recargo; un «hasta» menor no cuenta'); }
 
 // ---------- 53. la zona del cliente (19-11-2026): cambiar o cancelar su cita él mismo hasta 24 horas antes, «Ha vuelto a
 //      fallar» sobre un trabajo en garantía y la revisión pedida desde su zona, con el plan o con su contrato ----------
@@ -1754,6 +1772,74 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
   es(ap({ tipo: 'completar', id: r0.id, cli: { cp: '08012' } }, C).ok && A(r0.id).cli.dis === 'gra', 'si luego se sabe, la oficina lo pone y sale el barrio');
   const r1 = ap({ tipo: 'pedir', av: 'fuga', cli: { ...montse, cp: '', dir: 'x' } }, CLI);
   es(r1.err === 'dir', 'la dirección sí hace falta'); }
+
+// ---------- 60. el recargo de noche o festivo, de punta a punta (25-12-2026): se decide al firmar, no al llamar; se queda como se
+//      firmó; una ampliación lo lleva solo si el trabajo ya lo llevaba y sigue dentro; y los papeles dicen qué líneas y por qué ----------
+{ const P = globalThis.OficioPapeles, o = { K, N, cfg, firmaSvg: () => '<svg></svg>' }, L1 = [{ k: 'desp' }, { k: 'mo', q: 1 }, { k: 'juntas' }];
+  let nt = 0; const a = s => { t = aLas(s) - M };   // la próxima acción pasa a esa hora
+  const abre = (s, av) => { a(s); const id = ap({ tipo: 'pedir', av: av || 'fuga', cli: Object.assign({}, montse, { tel: '6000006' + String(++nt).padStart(2, '0') }) }, CLI).id; ap({ tipo: 'asignar', id, tec: 'omar' }, C); ap({ tipo: 'voy', id }, T('omar')); return id };
+  const firma = (id, s, lineas, rec, mas) => { a(s); return ap({ tipo: 'empezar', id, pres: Object.assign({ lineas, rec, firma: F, pide: true }, mas) }, T('omar')) };
+  const cierra = id => ap({ tipo: 'terminar', id, modo: 'tarjeta', firma: F }, T('omar'));
+  empieza();
+  // llama a las 21:50 y se empieza a las 22:10: de noche. Llama de noche y se empieza a las 6:10: normal
+  const n1 = abre('2026-11-10T21:50'); firma(n1, '2026-11-10T22:10', L1, 'noche');
+  es(K.franjaRec(cfg, A(n1).t) === '' && A(n1).tot.rec === 'noche' && A(n1).tot.total === 10500 && A(n1).h.some(x => x.txt === 'Presupuesto firmado: 105,00 €, con recargo de noche. Empieza el trabajo'), 'llama a las 21:50 y se empieza a las 22:10: manda la hora de empezar, lleva el recargo');
+  cierra(n1); const n2 = abre('2026-11-11T05:40'); firma(n2, '2026-11-11T06:10', L1, 'noche');
+  es(K.franjaRec(cfg, A(n2).t) === 'noche' && A(n2).tot.rec === '' && A(n2).tot.por === 0 && A(n2).tot.total === 8700, 'llama a las 5:40 y se empieza a las 6:10: tarifa normal, aunque el móvil diga que es de noche');
+  cierra(n2); const n3 = abre('2026-11-11T21:30'); firma(n3, '2026-11-11T21:40', L1, 'noche'); const t3 = A(n3).tot.total; cierra(n3);
+  const n4 = abre('2026-11-12T05:00'); firma(n4, '2026-11-12T05:30', L1, 'noche'); const t4 = A(n4).tot.total; cierra(n4);
+  es(t3 === 8700 && t4 === 8700, 'empezar a las 21:40 o a las 5:30 (no cabe entero de noche): tarifa normal');
+  const n5 = abre('2026-11-15T10:00'); firma(n5, '2026-11-15T10:30', L1, 'festivo'); const n5t = A(n5).tot; cierra(n5);
+  const n6 = abre('2026-11-14T12:00'); firma(n6, '2026-11-14T12:30', L1, 'festivo'); const n6t = A(n6).tot; cierra(n6);
+  es(n5t.rec === 'festivo' && n5t.total === 10500 && n6t.rec === '' && n6t.total === 8700, 'un domingo, festivo; un sábado, tarifa normal');
+  // nunca más de lo que ha visto y firmado el cliente, y nada de lo que diga el móvil sobre qué parte lleva recargo
+  const n7 = abre('2026-11-16T22:20'); firma(n7, '2026-11-16T22:40', L1); const n7t = A(n7).tot; cierra(n7);
+  const n8 = abre('2026-11-17T22:20'); firma(n8, '2026-11-17T22:40', [{ k: 'desp' }, { k: 'mo', q: 1, qr: 0 }, { k: 'juntas', qr: 1 }], 'noche'); const n8t = A(n8).tot;
+  es(n7t.rec === '' && n7t.total === 8700, 'si el precio que ha firmado el cliente no llevaba recargo, no se le cobra aunque sea de noche');
+  es(n8t.total === 10500 && A(n8).lin.every(l => !('qr' in l)), 'qué parte lleva el recargo no lo dice el móvil: lo ponen las reglas');
+  // las ampliaciones: a las 23:00 (dentro), a las 5:30 (acabaría fuera) y a las 6:30 (fuera)
+  const amplia = (id, s, lineas, rec) => { a(s); return ap({ tipo: 'ampliar', id, lineas, rec, firma: F, pide: true }, T('omar')) }, X = () => A(n8), lin = k => X().tot.lineas.find(l => l.k === k), par = () => P.doc(X(), 'presupuesto', o);
+  let ra = amplia(n8, '2026-11-17T23:00', [{ k: 'mo', q: 1, qr: 0 }], 'noche');
+  es(ra.ok && ra.dif === 6300 && X().tot.total === 16800 && !('qr' in lin('mo')) && X().amp[0].rec === 'noche' && X().amp[0].por === .4 && X().amp[0].lineas[0].u === true && X().amp[0].lineas[0].imp === 6300, 'una hora más a las 23:00: sigue de noche y también lleva el recargo');
+  ra = amplia(n8, '2026-11-18T05:30', [{ k: 'mo', q: .5 }], 'noche');
+  es(ra.ok && ra.dif === 2250 && lin('mo').q === 2.5 && lin('mo').qr === 2 && lin('mo').imp === 11250 + 3600 && X().amp[1].rec === '' && X().amp[1].por === 0, 'media hora más a las 5:30: acabaría después de las 6 y va a tarifa normal; lo de antes no cambia');
+  ra = amplia(n8, '2026-11-18T06:30', [{ k: 'maquina' }, { k: 'juntas' }], 'noche');
+  es(ra.ok && ra.dif === 5500 + 1200 && lin('maquina').u === false && lin('maquina').qr === 0 && X().tot.rec === 'noche', 'lo que se añade ya de día, a tarifa normal');
+  es(amplia(n8, '2026-11-18T06:40', [{ k: 'maquina' }], 'noche').dif === 5500 && lin('maquina').q === 2 && lin('maquina').qr === 0, 'y si se añade más de lo mismo, también');
+  { const S0 = JSON.stringify(S); a('2026-11-17T23:30'); const sin = K.aplicar(S, cfg, { tipo: 'ampliar', id: n8, lineas: [{ k: 'mo', q: 1 }], firma: F }, T('omar'), t); es(sin.ok && sin.dif === 4500, 'una ampliación que el cliente vio sin recargo no lo lleva, ni de noche'); S = JSON.parse(S0) }
+  // el presupuesto y la factura: qué líneas lo llevan, cuánto y por qué
+  { const h = par(); es(h.includes('Aviso urgente · recargo de noche') && h.includes('1 h · con el 40 % de noche') && h.includes('El 40 % de noche es por trabajar entre las 22 y las 6 h. El material no lo lleva.') && h.includes('Mano de obra, 1 h, con el 40 % de noche') && h.includes('Mano de obra, 30 min</span>') && !/ de festivo/.test(h),
+      'el presupuesto dice qué líneas llevan el recargo, cuánto y por qué, también en las ampliaciones') }
+  // rebajar: lo que queda conserva el recargo que ya llevaba, nunca más
+  const baja = (lineas, s) => { a(s); return ap({ tipo: 'rebajar', id: n8, lineas, motivo: 'al final no hizo falta' }, T('omar')) };
+  let rb = baja([{ k: 'desp' }, { k: 'mo', q: 2.5 }, { k: 'juntas', q: 2 }, { k: 'maquina', q: 1 }], '2026-11-18T07:00');
+  es(rb.ok && lin('mo').qr === 2 && lin('mo').imp === 14850 && lin('maquina').qr === 0 && lin('maquina').imp === 5500, 'rebajar de día no quita ni pone recargo en lo que se queda');
+  rb = baja([{ k: 'desp' }, { k: 'mo', q: 1, qr: 0 }, { k: 'juntas', q: 2 }], '2026-11-18T07:10');
+  es(rb.ok && lin('mo').imp === 6300 && !('qr' in lin('mo')) && X().tot.total === 3000 + 6300 + 2400, 'si queda una hora, es la primera, la que se hizo de noche');
+  es(!baja([{ k: 'desp' }, { k: 'mo', q: 1 }, { k: 'juntas', q: 2 }, { k: 'grifo' }], '2026-11-18T07:12').ok && K.rebajaLin(X(), [{ k: 'grifo', q: 1 }, { k: 'mo' }, { k: 'otro', t: 'x', p: 1 }]).map(l => l.qr).join() === '0,1,', 'algo que no estaba no puede llevar recargo');
+  cierra(n8);
+  { const f = K.datosFactura(cfg, X()), h = P.doc(X(), 'parte', o); es(f.includes('- Mano de obra (1 h), con el 40 % de noche: 63,00 €') && f.includes('- Desplazamiento en Barcelona: 30,00 €') && f.includes('- Juntas y racores (2): 24,00 €') && h.includes('1 h · con el 40 % de noche') && h.includes('recargo de noche'), 'el parte y los datos de la factura, también, y solo en las líneas que lo llevan') }
+  // un trabajo de día que se alarga hasta la noche: nada
+  const n9 = abre('2026-11-18T20:00'); firma(n9, '2026-11-18T20:30', L1, ''); const r9 = amplia(n9, '2026-11-18T22:30', [{ k: 'mo', q: 1 }], 'noche');
+  es(r9.ok && r9.dif === 4500 && A(n9).tot.rec === '' && !A(n9).tot.lineas.some(l => l.u || 'qr' in l), 'un trabajo empezado a tarifa normal no lleva recargo en lo que se añade de noche');
+  { const h = P.doc(A(n9), 'presupuesto', o); es(h.includes('Aviso urgente · tarifa normal') && !/recargo|de noche|de festivo/.test(h), 'y sus papeles dicen tarifa normal') } cierra(n9);
+  // un domingo: lo que se añade, solo mientras siga siendo domingo; y un trabajo de noche, mientras siga siendo de noche
+  const nD = abre('2026-11-22T20:00'); firma(nD, '2026-11-22T20:30', L1, 'festivo'); const d1 = amplia(nD, '2026-11-22T22:30', [{ k: 'mo', q: .5 }], 'festivo'), d2 = amplia(nD, '2026-11-22T23:30', [{ k: 'mo', q: .5 }], 'festivo');
+  es(A(nD).pres.rec === 'festivo' && d1.dif === 3150 && d2.dif === 2250 && A(nD).amp.map(m => m.rec).join() === 'festivo,' && A(nD).tot.lineas.find(l => l.k === 'mo').qr === 1.5, 'un trabajo de domingo: media hora más a las 22:30 lleva el recargo; a las 23:30, que acabaría el lunes, no'); cierra(nD);
+  const nE = abre('2026-11-22T22:10'); firma(nE, '2026-11-22T22:30', L1, 'noche'); const e1 = amplia(nE, '2026-11-22T23:00', [{ k: 'mo', q: .5 }], 'noche'), e2 = amplia(nE, '2026-11-23T00:30', [{ k: 'mo', q: .5 }], 'noche');
+  es(A(nE).pres.rec === 'noche' && e1.dif === 3150 && e2.dif === 3150 && A(nE).tot.rec === 'noche', 'y uno de noche que empieza en domingo sigue siendo de noche el lunes'); cierra(nE);
+  // el recargo es el que había al firmar, aunque el negocio lo cambie después
+  const nA = abre('2026-11-29T10:00'); firma(nA, '2026-11-29T10:30', L1, 'festivo'); const c10 = K.cfgDe(Object.assign({}, N, { tarifa: { recargo: .1 } }));
+  a('2026-11-29T11:00'); const rA = K.aplicar(S, c10, { tipo: 'ampliar', id: nA, lineas: [{ k: 'mo', q: 1 }], rec: 'festivo', firma: F }, T('omar'), t += M), hA = P.doc(A(nA), 'presupuesto', Object.assign({}, o, { cfg: c10 }));
+  es(rA.ok && rA.dif === 6300 && A(nA).tot.por === .4 && hA.includes('con el 40 % de festivo') && hA.includes('El 40 % de festivo es por trabajar en domingo o en fiesta.') && hA.includes('recargo de festivo') && !hA.includes('10 % de festivo'), 'si el negocio cambia su recargo, los trabajos firmados siguen con el suyo');
+  cierra(nA);
+  // un presupuesto guardado antes de esta regla: el papel no se inventa la tarifa
+  { const V = JSON.parse(JSON.stringify(A(nA))); [V.pres, V.tot].forEach(T0 => { delete T0.rec; delete T0.por; T0.urg = true }); const h = P.doc(V, 'parte', o); es(h.includes('Aviso urgente</p>') && !/recargo|tarifa normal|de festivo|de noche/.test(h), 'un papel de antes de esta regla sale sin decir una tarifa que no era') }
+  // el presupuesto que no aceptó de noche: su zona sabe que llevaba recargo
+  const nB = abre('2026-11-30T22:00'); a('2026-11-30T22:30'); ap({ tipo: 'noacepta', id: nB, modo: 'efectivo', pres: { lineas: L1, rec: 'noche' } }, T('omar')); const zB = K.perfilCliente(S, cfg, A(nB).cli.tel).avisos[0];
+  const nC = abre('2026-12-01T10:00'); a('2026-12-01T10:30'); ap({ tipo: 'noacepta', id: nC, modo: 'efectivo', pres: { lineas: L1, rec: 'noche' } }, T('omar')); const zC = K.perfilCliente(S, cfg, A(nC).cli.tel).avisos[0];
+  es(A(nB).tot.total === 3000 && A(nB).noPres.total === 10500 && JSON.stringify(zB.noPres) === JSON.stringify({ t: A(nB).noPres.t, total: 10500, rec: 'noche' }) && A(nC).noPres.total === 8700 && !('rec' in A(nC).noPres) && !('rec' in zC.noPres), 'el presupuesto que no aceptó guarda si llevaba recargo, y el cliente lo ve; de día, no lo lleva aunque lo diga el móvil');
+}
 
 console.log(`${mal ? 'MAL' : 'BIEN'}: ${ok} comprobaciones pasan${mal ? ', ' + mal + ' fallan' : ''}.`);
 process.exit(mal ? 1 : 0);

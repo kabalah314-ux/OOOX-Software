@@ -22,7 +22,7 @@ es(r3.errores.length === 4 && r3.lineas.length === 0 && /precio/.test(r3.errores
 es(aCatalogo(leeCSV('A,B\n1,2\n')).errores.length === 1, 'una hoja que no es la de servicios no se lee');
 // lo que sale se puede pegar en el catálogo y el núcleo lo lee
 const cat = Function('return {' + r1.lineas.map(l => l.linea).join(',') + '}')(), N = { catalogo: Object.assign({ desp: { t: 'Desplazamiento', p10: 30, u: 1 } }, cat) };
-const cats = (() => { try { return K.cfgDe(Object.assign({ id: 'x', serie: 'X', tarifa: { dia: [480, 1200], recargo: .4 }, tecnicos: [], averias: [], franjas: [], zonas: { banda: { a: 20 }, dis: {}, cp: {} } }, N)).cat } catch (e) { return null } })();
+const cats = (() => { try { return K.cfgDe(Object.assign({ id: 'x', serie: 'X', tarifa: { recargo: .4 }, tecnicos: [], averias: [], franjas: [], zonas: { banda: { a: 20 }, dis: {}, cp: {} } }, N)).cat } catch (e) { return null } })();
 es(cats && cats.grifocambiar.dur.join() === '35,60' && cats.grifocambiar.base === 'fon-grifo-cambiar' && cats.grifocambiar.p10 === 6500 && K.durLineas({ cat: cats }, [{ k: 'grifocambiar' }, { k: 'cisternamecanismo' }]) === 35 + 30 + 10, 'lo que sale de la hoja lo lee el núcleo: precio, lo que tarda y su servicio de la base');
 console.log(`${mal ? 'MAL' : 'BIEN'}: ${ok} comprobaciones pasan${mal ? ', ' + mal + ' fallan' : ''}.`);
 process.exit(mal ? 1 : 0);

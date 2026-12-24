@@ -85,12 +85,12 @@ async def main():
         hh = await c.evaluate(f"Oficio.estado().avisos.filter(a=>a.e==='hecho'&&a.tec&&a.fin&&Oficio.K.madrid(a.fin).date==='{hoy}').map(a=>a.id)")
         gr = await c.evaluate("[...document.querySelectorAll('.tab .dj.h')].map(a=>a.getAttribute('href').split('/').pop())")
         es(len(hh) >= 1 and all(x in gr for x in hh), f'U35: y lo ya hecho hoy, en gris ({len(hh)})')
-        # U36: cobros: lo pendiente y la caja de hoy, como en los datos, y las urgencias del mes
+        # U36: cobros: lo pendiente y la caja de hoy, como en los datos (y, desde el 25-12-2026, nada de cobrar las urgencias)
         R = await c.evaluate(f"(()=>{{const R={K}.resumen(Oficio.estado(),{CFG},Date.now());return{{pend:{K}.eur(R.pend.total),caja:{K}.eur(R.caja.total),n:R.pend.n}}}})()")
         await c.goto(B + 'app.html#/cobros'); await c.wait_for_timeout(500); t0 = await c.locator('main').inner_text()   # «Por cobrar»
-        await c.goto(B + 'app.html#/cobros/caja'); await c.wait_for_selector('#urgMes'); t = await c.locator('main').inner_text()   # «Caja», su pestaña (20-11-2026)
+        await c.goto(B + 'app.html#/cobros/caja'); await c.wait_for_selector('.cifras'); t = await c.locator('main').inner_text()   # «Caja», su pestaña (20-11-2026)
         es(R['pend'] in t0 and R['caja'] in t, f"U36: cobros enseña lo pendiente ({R['pend']}) y, en «Caja», lo cobrado hoy ({R['caja']})")
-        es('urgencia' in t.lower() and 'Caja de hoy' in t, 'U36: y, en su pestaña, la caja de hoy y las urgencias del mes')
+        es('suplemento' not in t.lower() and 'OOOX' not in t and 'Caja de hoy' in t, 'U36: y, en su pestaña, la caja de hoy, sin ningún cobro por las urgencias')
         # U37: contratos: los de renovar, los de revisión y las cuotas
         P = await c.evaluate(f"{K}.pendientesContratos(Oficio.estado(),{CFG},Date.now())")
         await c.goto(B + 'app.html#/contratos'); await c.wait_for_timeout(500); t = await c.locator('main').inner_text()

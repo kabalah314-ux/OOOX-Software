@@ -62,6 +62,11 @@ const enFr = (S, dia, fr) => S.avisos.filter(a => a.cita && a.cita.dia === dia &
 // por tiempo, lo que ocupa una franja: una cita que ya se empezó o se hizo antes de su día, de alguien que ese día falta o no
 // trabaja esa franja, ya no ocupa a nadie (lo encontró el recorrido de la demo «en uso», 16-11-2026)
 const enFrT = (N, S, dia, f) => S.avisos.filter(a => a.cita && a.cita.dia === dia && a.cita.fr === f.id && a.e !== 'cancelado' && !(['camino', 'curso', 'hecho'].includes(a.e) && a.tec && (ausI(S, a.tec, dia) || !trabI(N, a.tec, dia, f.de, f.a)))).length;
+// el recargo de noche o festivo (25-12-2026), hecho por otro camino: minuto a minuto (de cinco en cinco) y con la duración sacada de los datos
+const enI = { festivo: (N, n) => n.day === 0 || (N.festivos || []).includes(n.date), noche: (N, n) => n.min >= 22 * 60 || n.min < 6 * 60 };
+const todoI = (N, t, min, que) => { for (let x = 0; x < min; x += 5) if (!enI[que](N, K.madrid(t + x * M))) return false; return enI[que](N, K.madrid(t + min * M)) };
+const recI = (N, t, min) => !(N.tarifa.recargo > 0) ? '' : todoI(N, t, min, 'festivo') ? 'festivo' : todoI(N, t, min, 'noche') ? 'noche' : '';
+const durI = (N, cfg, av, L) => { let m = 0, hay = false; (Array.isArray(L) ? L : []).forEach(l => { const i = l && typeof l === 'object' && typeof l.k === 'string' && Object.prototype.hasOwnProperty.call(N.catalogo, l.k) ? N.catalogo[l.k] : null; if (!i) return; const q = +l.q || i.min || 1; if (i.dur) { m += i.dur[1] * q; hay = true } else if (i.un === 'h') { m += 60 * q; hay = true } }); return { lin: hay ? Math.round(m) + 10 : 0, todo: Math.max(K.durDe(cfg, av)[1], hay ? Math.round(m) + 10 : 0) } };
 const laborI = (N, f) => { const w = diaSemI(f); return w >= 1 && w <= 5 && !(N.festivos || []).includes(f) };
 
 function mundo(cfg, N, ini) {
@@ -171,8 +176,12 @@ function paso(W, a, q, t) {
       if (!Array.isArray(A.enGar.k) || A.enGar.k.some(k => !cfg.cat[k] || k === 'otro')) rota('garantia-de-lo-del-catalogo', A.id) }
     if (tipo === 'garantia' && !['nuevo', 'asignado', 'camino', 'ausente'].includes(e0)) rota('garantia-antes-de-empezar', A.id + ' en ' + e0);
     if (tipo === 'rebajar' && A.fac) rota('lo-facturado-no-se-rebaja', A.id);
+    // el recargo de noche o festivo: solo si el cliente lo vio en el precio, si no hay cita y si el trabajo cabe entero; la hora es la de empezar
+    if (tipo === 'empezar') { const p = a.pres, toca = p.rec && !A.cita ? recI(W.N, t, durI(W.N, cfg, A.av, p.lineas).todo) : ''; if (A.pres.rec !== toca) rota('recargo-si-el-trabajo-cae-entero', A.id + ' a las ' + new Date(t).toISOString() + ': «' + A.pres.rec + '», y tocaba ' + toca) }
+    if (tipo === 'ampliar') { const m = A.amp[A.amp.length - 1], toca = a.rec && A.pres.rec && todoI(W.N, t, durI(W.N, cfg, A.av, a.lineas).lin, A.pres.rec) ? A.pres.rec : ''; if (m.rec !== toca) rota('recargo-en-lo-añadido', A.id + ': «' + m.rec + '», y tocaba ' + toca) }
+    if (tipo === 'noacepta' && A.noPres && (A.noPres.rec || '') !== (a.pres.rec && !A.cita ? recI(W.N, t, durI(W.N, cfg, A.av, a.pres.lineas).todo) : '')) rota('recargo-del-presupuesto-que-no-quiso', A.id);
   }
-  // --- los tiempos de llegada a una urgencia y el suplemento (15-11-2026), mirados en un barrio y un aviso cualquiera
+  // --- los tiempos de llegada a una urgencia (15-11-2026) y que la prisa no se cobra (25-12-2026), mirados en un barrio y un aviso cualquiera
   { const dises = Object.keys(cfg.zonas.dis), dis = dises[W.leyes % dises.length], av = W.N.averias[W.leyes % W.N.averias.length].id, hoy = K.madrid(t).date;
     const L = K.llegadas(S, cfg, dis, t, av), vistos = new Set(), pen = x => (x.choca || x.fuera) ? 1 : 0;
     L.forEach((x, i) => { if (vistos.has(x.tec)) rota('llegadas-sin-repetir', x.tec); vistos.add(x.tec);
@@ -182,7 +191,7 @@ function paso(W, a, q, t) {
     const ok = L.filter(x => !pen(x)), u = K.urgenciaAhora(S, cfg, dis, t, av);
     if (!ok.length ? u !== null : !(u && u.tec === ok[0].tec && u.de % 5 === 0 && u.de >= ok[0].llega && u.de < ok[0].llega + 15 && u.a === u.de + 15)) rota('lo-que-se-promete-sale-de-las-llegadas', JSON.stringify(u));
     const X = S.avisos.length ? S.avisos[W.leyes % S.avisos.length] : null;
-    if (X) { const lleva = K.iniDe(cfg, X).some(l => l.k === cfg.urge); if (lleva !== (!!cfg.urge && !X.cita && X.av !== K.REV)) rota('suplemento-solo-en-urgencias', X.id) } }
+    if (X && K.iniDe(cfg, X).map(l => l.k + ' ' + l.q).join() !== (cfg.av[X.av].ini || []).map(l => l.k + ' ' + l.q).join()) rota('la-prisa-no-se-cobra', X.id) }
   // --- nadie en dos sitios, y ninguna franja pasa de su cupo
   const enMarcha = {}, porFranja = {};
   for (const x of S.avisos) {
@@ -405,8 +414,14 @@ function unAviso(W, A, t) {
     if (T.base + T.iva !== T.total) rota('base-mas-iva', A.id);
     if (Math.abs(T.base * (1 + T.tipo / 100) - T.total) > 1) rota('iva-bien-calculado', A.id + ': base ' + T.base + ', total ' + T.total + ' al ' + T.tipo + ' %');
     if ((T.motivo === 'local') !== !!T.local || (T.tipo === 21) !== (T.motivo !== 'vivienda')) rota('motivo-del-iva', A.id + ': ' + T.motivo + ' al ' + T.tipo + ' %');
-    const otra = K.precio(cfg, A.lin, { urg: T.urg, local: T.local, gratis: K.gratisDe(A), garan: K.garanDe(A) });
+    const otra = K.precio(cfg, A.lin, { rec: T.rec, por: T.por, local: T.local, gratis: K.gratisDe(A), garan: K.garanDe(A) });
     if (otra.total !== T.total || otra.tipo !== T.tipo) rota('se-puede-recalcular', A.id + ': guardado ' + T.total + ', recalculado ' + otra.total);
+    // el recargo: uno solo, el que se firmó; nunca en el material, en la visita ni en lo que no puede llevarlo; al céntimo, hacia abajo
+    if (!['', 'noche', 'festivo'].includes(T.rec) || T.por !== (T.rec ? T.por : 0) || (T.rec && (A.cita || A.sinTrabajo))) rota('un-solo-recargo', A.id + ': ' + T.rec + ' ' + T.por);
+    if (A.pres && !A.sinTrabajo && (T.rec !== A.pres.rec || T.por !== A.pres.por)) rota('el-recargo-se-fija-al-firmar', A.id);
+    T.lineas.forEach(l => { const i = W.N.catalogo[l.k], puede = !!T.rec && !!i && !!i.u && !i.mat && l.k !== W.N.sinTrabajo, qr = puede ? (l.qr == null ? l.q : l.qr) : 0;
+      if ((l.u || l.qr != null) && !puede) rota('recargo-solo-donde-toca', A.id + ' ' + l.k); if (l.qr != null && !(l.qr >= 0 && l.qr < l.q)) rota('parte-con-recargo', A.id + ' ' + l.k);
+      if (l.con || l.gar || l.k === 'otro') return; const pu = T.tipo === 21 ? cfg.cat[l.k].p21 : cfg.cat[l.k].p10; if (l.imp !== Math.round(pu * l.q + 1e-7) + Math.floor(pu * qr * T.por + 1e-6) || !!l.u !== qr > 0) rota('recargo-bien-calculado', A.id + ' ' + JSON.stringify(l)) });
   }
   // las rebajas (16-11-2026): siempre a la baja, con su motivo; lo que hay que devolver es lo rebajado de lo ya pagado
   (A.rebajas || []).forEach((x, i) => { entero(x.antes, A.id + ' rebaja'); entero(x.ahora, A.id + ' rebaja');
@@ -415,12 +430,12 @@ function unAviso(W, A, t) {
     if (i === A.rebajas.length - 1 && !A.amp && A.tot && x.ahora !== A.tot.total) rota('la-ultima-rebaja-es-el-precio', A.id) });
   if (A.pres) {
     const j = JSON.stringify(A.pres), antes = W.firmado.get(A.id);
-    if (antes === undefined) { W.firmado.set(A.id, j); if (A.pres.urg !== (A.cita ? false : K.urgente(cfg, A.t))) rota('tarifa-del-momento-del-aviso', A.id) }
+    if (antes === undefined) W.firmado.set(A.id, j);
     else if (antes !== j) rota('lo-firmado-no-cambia', A.id + ': el presupuesto firmado ha cambiado');
     const amp = A.amp || [], vistas = W.amps.get(A.id) || [];
     vistas.forEach((x, i) => { if (JSON.stringify(amp[i]) !== x) rota('lo-firmado-no-cambia', A.id + ': la ampliación ' + (i + 1) + ' ha cambiado') });
     W.amps.set(A.id, amp.map(x => JSON.stringify(x)));
-    amp.forEach(x => { if (!(x.dif > 0)) rota('ampliacion-suma', A.id); if (typeof x.firma !== 'string' || x.firma.length < 12) rota('ampliacion-con-firma', A.id) });
+    amp.forEach(x => { if (!(x.dif > 0)) rota('ampliacion-suma', A.id); if (x.rec && x.rec !== A.pres.rec) rota('ampliacion-con-el-recargo-del-trabajo', A.id); if (typeof x.firma !== 'string' || x.firma.length < 12) rota('ampliacion-con-firma', A.id) });
     const rebajado = (A.rebajas || []).reduce((s, x) => s + (x.antes - x.ahora), 0);
     if (A.tot && !A.sinTrabajo && A.pres.total + amp.reduce((s, x) => s + x.dif, 0) - rebajado !== A.tot.total) rota('firmado-mas-ampliaciones-menos-rebajas', A.id);
     if (typeof A.pres.firma !== 'string' || A.pres.firma.length < 12) rota('presupuesto-con-firma', A.id);
@@ -465,6 +480,7 @@ function generador(G) {
   const pick = L => L[Math.floor(r() * L.length)], C = { rol: 'centralita', id: 'c1' }, T = id => ({ rol: 'tecnico', id });
   let nCli = 0;
   const cliente = () => { const i = Math.floor(r() * 9); nCli++; return { nombre: NOMBRES[i % NOMBRES.length], apellidos: APELLIDOS[i % APELLIDOS.length], tel: '6' + String(11000000 + i * 7919).padStart(8, '0'), dir: 'C/ de la Prueba ' + (1 + i * 3) + ', ' + (1 + i % 5) + '.º', cp: cps[(i * 5) % cps.length] } };
+  const recG = () => r() < .8 ? pick(['noche', 'festivo']) : pick(['', undefined, 1, 'otro']);   // lo que dice el móvil que llevaba el precio firmado: las reglas deciden
   const lineas = (A, n) => { const av = cfg.av[A.av] || cfg.av[avs[0]], L = n ? [] : (av.ini || []).map(l => Object.assign({}, l));
     (av.chips || []).forEach(k => { if (r() < (n ? .5 : .3)) L.push(r() < .25 ? { k, q: 1 + Math.floor(r() * 3) } : { k }) });
     if (n && r() < .5) { const h = cat.find(k => cfg.cat[k].un === 'h'); if (h) L.push({ k: h, q: cfg.cat[h].paso * (1 + Math.floor(r() * 4)) }) }
@@ -554,8 +570,8 @@ function generador(G) {
     const pueden = tecs.filter(x => !K.puedeIr(S, cfg, A, x, t));
     const asignar = () => [{ tipo: 'asignar', id: A.id, tec: r() < .05 ? pick(RAROS) : pueden.length && r() < .7 ? pick(pueden) : pick(tecs) }, C];
     const cancelar = () => [{ tipo: 'cancelar', id: A.id, motivo: pick(['', 'Ya lo ha arreglado', 'x'.repeat(200)]) }, r() < .12 ? elCli() : C];
-    const empezar = () => [{ tipo: 'empezar', id: A.id, pres: { lineas: lineas(A, 0), firma: firma(), local: r() < .15, pide: r() < .85 ? true : pick([undefined, false, 'sí', 1]) } }, suyo];
-    const noacepta = () => [{ tipo: 'noacepta', id: A.id, modo: modo(), local: r() < .15, pres: r() < .6 ? { lineas: lineas(A, 0) } : r() < .15 ? pick(RAROS) : undefined }, suyo];
+    const empezar = () => [{ tipo: 'empezar', id: A.id, pres: { lineas: lineas(A, 0), rec: recG(), firma: firma(), local: r() < .15, pide: r() < .85 ? true : pick([undefined, false, 'sí', 1]) } }, suyo];
+    const noacepta = () => [{ tipo: 'noacepta', id: A.id, modo: modo(), local: r() < .15, pres: r() < .6 ? { lineas: lineas(A, 0), rec: recG() } : r() < .15 ? pick(RAROS) : undefined }, suyo];
     const posicion = () => r() < .2 ? [{ tipo: 'sinPosicion', id: A.id }, r() < .85 ? suyo : pick([C, T(pick(tecs)), { rol: 'cliente' }])]
       : [{ tipo: 'posicion', id: A.id, lat: r() < .1 ? pick([91, -200, '41.3', null, NaN, undefined]) : 41.3 + r() * .2, lon: r() < .05 ? pick([181, 'x', null]) : 2.05 + r() * .2, prec: pick([5, 30, 800, -1, 'x', undefined]) }, r() < .85 ? suyo : pick([C, T(pick(tecs)), { rol: 'cliente' }])];
     // el idioma del cliente (18-11-2026): antes salía solo entre las de cualquier cosa, y algún recorrido no llegaba a aceptarlo
@@ -573,7 +589,7 @@ function generador(G) {
         return u < .6 ? asignar() : u < .75 ? mover() : u < .83 ? cancelar() : u < .9 ? anotar() : enviado();
       case 'asignado': return u < .43 ? [{ tipo: 'voy', id: A.id }, suyo] : u < .53 ? empezar() : u < .61 ? asignar() : u < .66 ? [{ tipo: 'soltar', id: A.id }, r() < .85 ? C : pick([suyo, { rol: 'cliente' }])] : u < .75 ? mover() : u < .8 ? cancelar() : u < .85 ? noacepta() : u < .9 ? anotar() : enviado();
       case 'camino': return u < .35 ? posicion() : u < .7 ? empezar() : u < .8 ? [{ tipo: 'ausente', id: A.id }, suyo] : u < .87 ? noacepta() : u < .93 ? anotar() : enviado();
-      case 'curso': return u < .35 ? [{ tipo: 'terminar', id: A.id, modo: modo(), firma: r() < .5 ? FIRMA : undefined, avisar: r() < .4 ? pick([true, true, true, 'sí', 1]) : undefined }, suyo] : u < .52 ? [{ tipo: 'pausa', id: A.id }, suyo] : u < .7 ? [{ tipo: 'ampliar', id: A.id, lineas: lineas(A, 1), firma: firma(), pide: r() < .85 ? true : pick([undefined, 'sí']) }, suyo] : u < .79 ? rebajar(r() < .6 ? suyo : r() < .7 ? C : pick([T(pick(tecs)), { rol: 'cliente' }])) : u < .9 ? anotar() : enviado();
+      case 'curso': return u < .35 ? [{ tipo: 'terminar', id: A.id, modo: modo(), firma: r() < .5 ? FIRMA : undefined, avisar: r() < .4 ? pick([true, true, true, 'sí', 1]) : undefined }, suyo] : u < .52 ? [{ tipo: 'pausa', id: A.id }, suyo] : u < .7 ? [{ tipo: 'ampliar', id: A.id, lineas: lineas(A, 1), rec: recG(), firma: firma(), pide: r() < .85 ? true : pick([undefined, 'sí']) }, suyo] : u < .79 ? rebajar(r() < .6 ? suyo : r() < .7 ? C : pick([T(pick(tecs)), { rol: 'cliente' }])) : u < .9 ? anotar() : enviado();
       case 'ausente': return u < .5 ? asignar() : u < .75 ? mover() : u < .9 ? cancelar() : enviado();
       case 'hecho': if (r() < .2) { const yo = elCli();   // el cliente en su zona (19-11-2026): «ya lo he pagado» y «¿sigue todo bien?»
         return r() < .6 ? [{ tipo: 'pagado', id: A.id, modo: r() < .85 ? pick(['bizum', 'transferencia']) : pick(['efectivo', 'tarjeta', 'pendiente'].concat(RAROS)) }, r() < .9 ? yo : pick([C, T(pick(tecs))])] : [{ tipo: 'bien', id: A.id }, r() < .9 ? yo : C] }
@@ -658,16 +674,18 @@ function fijas(cfg, N) {
   let n = 0; const es = (c, ley, d) => { n++; if (!c) rota(ley, d) };
   const S = K.nuevo(), t = Date.parse('2026-11-10T09:00:00Z');
   K.franjasDe(S, cfg, '2026-11-11', t).forEach(f => es(/^de \d{1,2}(:\d{2})? a \d{1,2}(:\d{2})?$/.test(f.txt), 'franja-bien-escrita', '«' + f.txt + '»'));
-  Object.keys(cfg.av).forEach(av => [false, true].forEach(urg => { const R = K.rango(cfg, av, urg); es(R && Number.isInteger(R.a) && R.a > 0 && (R.b === null || (Number.isInteger(R.b) && R.b >= R.a)), 'de-cuanto-a-cuanto', av + ': ' + JSON.stringify(R)) }));
+  Object.keys(cfg.av).forEach(av => ['', 'noche', 'festivo'].forEach(rec => { const R = K.rango(cfg, av, rec); es(R && Number.isInteger(R.a) && R.a > 0 && (R.b === null || (Number.isInteger(R.b) && R.b >= R.a)), 'de-cuanto-a-cuanto', av + ': ' + JSON.stringify(R)) }));
   Object.keys(N.zonas.dis).concat(['', 'zz', '__proto__', 'constructor']).forEach(d => { const m = K.etaMin(cfg, d); es(Number.isInteger(m) && m > 0, 'minutos-de-llegada', '«' + d + '» → ' + m) });
-  Object.keys(cfg.cat).forEach(k => [10, 21].forEach(tipo => [false, true].forEach(urg => { const p = K.precio(cfg, [{ k }], { urg, tipo }); es(p.total > 0 && p.base + p.iva === p.total && Number.isInteger(p.total), 'precio-de-cada-concepto', k) })));
+  Object.keys(cfg.cat).forEach(k => [10, 21].forEach(tipo => ['', 'noche', 'festivo'].forEach(rec => { const p = K.precio(cfg, [{ k }], { rec, tipo }), i = N.catalogo[k], p0 = K.precio(cfg, [{ k }], { tipo }).total; es(i.u && !i.mat && k !== N.sinTrabajo && rec ? p.total >= p0 && p.total <= p0 * (1 + cfg.recargo) + .001 : p.total === p0, 'recargo-solo-donde-toca', k + ' ' + rec); es(p.total > 0 && p.base + p.iva === p.total && Number.isInteger(p.total), 'precio-de-cada-concepto', k) })));
   ['__proto__', 'constructor', 'toString'].forEach(k => { const p = K.precio(cfg, [{ k }, { k, q: 2 }], {}); es(p.total === 0 && p.lineas.length === 0, 'claves-raras-no-cuelan', 'precio de «' + k + '» = ' + p.total); es(K.rango(cfg, k, false) === null, 'claves-raras-no-cuelan', 'rango de «' + k + '»') });
   // el reloj del núcleo contra otro cálculo de la hora de Madrid, hecho por otro camino
   const r = dado(7), ind = t0 => { const s = new Date(t0).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid', hour12: false }), [f, h] = s.split(' '), [hh, mm] = h.split(':').map(Number); return { date: f, min: (hh % 24) * 60 + mm, day: new Date(f + 'T12:00:00Z').getUTCDay() } };
   const bordes = []; ['2026-03-29', '2026-10-25', '2027-03-28', '2027-10-31', '2026-12-31', '2028-02-29'].forEach(f => { for (let m = -180; m <= 180; m += 7) bordes.push(Date.parse(f + 'T00:00:00Z') + m * M) });
   for (let i = 0; i < 4000; i++) bordes.push(Date.parse('2026-01-01T00:00:00Z') + Math.floor(r() * 1000 * D));
   bordes.forEach(x => { const a = K.madrid(x), b = ind(x); es(a.date === b.date && a.min === b.min && a.day === b.day, 'hora-de-madrid', new Date(x).toISOString() + ': ' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b));
-    const urg = b.day === 0 || b.day === 6 || cfg.festivos.includes(b.date) || b.min < cfg.dia[0] || b.min >= cfg.dia[1]; es(K.urgente(cfg, x) === urg, 'urgencia-segun-el-reloj', new Date(x).toISOString()) });
+    const rec = b.day === 0 || cfg.festivos.includes(b.date) ? 'festivo' : b.min >= 1320 || b.min < 360 ? 'noche' : ''; es(K.franjaRec(cfg, x) === rec, 'recargo-segun-el-reloj', new Date(x).toISOString()) });
+  // un rato al azar, de cero a veinte horas: hay recargo solo si todos sus minutos caen dentro
+  for (let i = 0; i < 160; i++) { const x = bordes[Math.floor(r() * bordes.length)] + Math.floor(r() * 2880) * M, min = Math.floor(r() * (i % 3 ? 300 : 1200)); es(K.recargoEn(cfg, x, min) === recI(N, x, min), 'recargo-solo-si-cae-entero', new Date(x).toISOString() + ' y ' + min + ' minutos') }
   // cualquier cosa que no sea texto y números: no revienta y no cambia nada
   const juntos = [undefined, NaN, Infinity, () => 1, Symbol.iterator, new Date(0), /x/, new Map(), 12n];
   juntos.forEach(x => juntos.forEach(y => { const antes = JSON.stringify(S); let R2; try { R2 = K.aplicar(S, cfg, { tipo: 'pedir', av: x, cli: { nombre: y, tel: x, dir: y, cp: x } }, { rol: y }, t) } catch (e) { rota('no-revienta', 'pedir con ' + String(x && x.constructor && x.constructor.name) + ': ' + e.message) } es(R2 && R2.ok === false && JSON.stringify(S) === antes, 'rechazo-limpio', 'pedir con datos imposibles') }));
@@ -681,8 +699,8 @@ function sinCitaEn(dia, f) { const R = K.repartoDia(S_, cfg_, dia).S; return Obj
 
 /* ---------- variantes extremas de un negocio ---------- */
 function variantes(N) {
-  const min = clon(N); min.id += '-min'; min.tecnicos = min.tecnicos.slice(0, 1); min.franjas = min.franjas.slice(0, 1); min.cupo = 1; min.tarifa = { dia: [0, 1440], recargo: 0 }; min.festivos = []; min.garantiaMeses = 1;
-  const max = clon(N); max.id += '-max'; max.cupo = 5; max.tarifa = { dia: [600, 720], recargo: 1 }; max.garantiaMeses = 36;
+  const min = clon(N); min.id += '-min'; min.tecnicos = min.tecnicos.slice(0, 1); min.franjas = min.franjas.slice(0, 1); min.cupo = 1; min.tarifa = { recargo: 0 }; min.festivos = []; min.garantiaMeses = 1;
+  const max = clon(N); max.id += '-max'; max.cupo = 5; max.tarifa = { recargo: 1 }; max.garantiaMeses = 36;
   max.franjas = [450, 570, 690, 870, 990, 1110].map((de, i) => ({ id: 'x' + i, de, a: de + 120 }));
   const todo = { 1: [[0, 1440]], 2: [[0, 1440]], 3: [[0, 1440]], 4: [[0, 1440]], 5: [[0, 1440]] };
   const sinH = X => { X.tecnicos.forEach(x => { delete x.horario; delete x.guardia }); delete X.horario; delete X.citas; return X };

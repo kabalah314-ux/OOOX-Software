@@ -174,7 +174,7 @@ async def main():
             es(N['razon'] in t and N['nif'] in t and N['marca'][0] in t, f'{doc}: lleva la razón social, el NIF y el rótulo del negocio')
             if doc != 'garantia': es(N['ciudad'] in t and 'Clara Prueba' in t, f'{doc}: el cliente, con la ciudad del negocio')
 
-        # ---------- 4. una urgencia: el recargo que se lee es el del negocio ----------
+        # ---------- 4. una urgencia en domingo: el recargo de festivo que se lee es el del negocio ----------
         await pon_hora(ctx, '2026-11-15T11:00:00+01:00')      # domingo
         u = await tl.evaluate(f"Oficio.hacer({{tipo:'pedir',av:'{N['averias'][0]['id']}',origen:'llamada',cli:{{nombre:'Urge Domingo',apellidos:'Prueba',tel:'633445566',dir:'C/ de la Prisa 1',cp:'{cp}'}}}},{{rol:'centralita'}}).id")
         tu = await tl.evaluate(f"(()=>{{const S=Oficio.estado(),A=S.avisos.find(a=>a.id==='{u}');return Object.keys(Oficio.cfg.tec).find(x=>!OficioNucleo.puedeIr(S,Oficio.cfg,A,x,Date.now()))}})()")
@@ -195,7 +195,8 @@ async def main():
         await tl.goto(B + f'app.html?papel=tecnico&tec={tec}#/aviso/{u}'); await tl.wait_for_selector('[data-a=voy]'); await tl.click('[data-a=voy]'); await tl.wait_for_selector('[data-a=empezar]')
         await tl.click('[data-a=empezar]'); await tl.wait_for_selector('dialog[open] #pL'); t = await guarda(tl, 'presupuesto urgente')
         pct = round(N['tarifa']['recargo'] * 100)
-        es(f'un {pct} % más' in t and (pct == 40 or '40 %' not in t.replace('del 40 % del trabajo', '')), f'urgencia: se lee el recargo del negocio ({pct} %)')
+        es(f'Festivo: un {pct} % más' in t and f'con el {pct} % de festivo' in t and (pct == 40 or '40 %' not in t.replace('del 40 % del trabajo', '')), f'un domingo se lee el recargo del negocio ({pct} %), arriba y en las líneas que lo llevan')
+        es(all('%' not in x for x in await tl.evaluate("(()=>{const K=OficioNucleo;return [...document.querySelectorAll('#pL li .lt')].map(e=>e.textContent).filter(x=>x.startsWith(Oficio.N.catalogo[Oficio.N.sinTrabajo].t))})()")), 'y la visita no lo lleva')
 
         # ---------- 5. ni rastro del negocio de muestra ----------
         if not mismo:

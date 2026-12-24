@@ -340,26 +340,32 @@ const DES = {
 /* el presupuesto que firma el cliente y, con otra forma, la ampliación */
 function hPrecio(A, ampliar) {
   const av = cfg.av[A.av],
-    urg = ampliar ? A.tot.urg : K.tarifaDe(cfg, A),
+    /* el recargo de noche o festivo de lo que se firma aquí: lo decide la hora de ahora (se empieza al firmar) y que el trabajo
+       entero caiga dentro; en una ampliación, además, que el trabajo ya lo llevara */
+    recAhora = () => (ampliar ? K.recargoMas(cfg, A, lin, Date.now()) : K.recargoDe(cfg, A, lin, Date.now())),
     GR = K.gratisDe(A),
     GA = K.garanDe(A);
   let lin = ampliar ? [] : K.iniDe(cfg, A).map(l => ({ k: l.k, q: l.q || cfg.cat[l.k].min })),
     local = ampliar ? A.local : false,
     pad,
     otro = false,
-    pide = false;
-  const base = ampliar ? A.lin.map(l => Object.assign({}, l)) : [],
-    hayMo = base.some(l => cfg.cat[l.k] && cfg.cat[l.k].un === 'h'),
+    pide = false,
+    rec = '';
+  const hayMo = !!ampliar && A.lin.some(l => cfg.cat[l.k] && cfg.cat[l.k].un === 'h'),
     PASO = HIT ? HIT.paso : 0.25,
     minMo = ampliar && hayMo ? PASO : HIT ? HIT.min : 1;
-  const junto = () => {
-    const J = base.map(l => Object.assign({}, l));
-    lin.forEach(l => {
-      const ya = l.k !== 'otro' && J.find(x => x.k === l.k);
-      if (ya) ya.q += l.q;
-      else J.push(Object.assign({}, l));
-    });
-    return J;
+  /* lo que se lee arriba, para el técnico: la tarifa y por qué */
+  const tarTxt = () => {
+    if (rec)
+      return (
+        (rec === 'festivo' ? 'Festivo' : 'De noche') +
+        ': un ' +
+        Math.round((ampliar ? A.tot.por : cfg.recargo) * 100) +
+        ' % más en la mano de obra y los trabajos a precio fijo. Ni el material ni el desplazamiento lo llevan.' +
+        (ampliar ? '' : ' Queda fijado al firmar.')
+      );
+    const f = !A.cita && cfg.recargo > 0 && (!ampliar || A.tot.rec) ? K.franjaRec(cfg, Date.now()) : '';
+    return f ? 'Tarifa normal: ' + (f === 'festivo' ? 'hoy es festivo' : 'es de noche') + ', pero el trabajo acabaría fuera del horario del recargo.' : 'Tarifa normal.';
   };
   /* paso a paso (20-11-2026): lo que se hace, el precio y, al final, lo que lee y firma el cliente. «No acepta el precio»
     sale desde el precio */
@@ -375,10 +381,8 @@ function hPrecio(A, ampliar) {
       esc(A.cli.dir) +
       '</p>' +
       (ampliar
-        ? '<p class="tar">Presupuesto firmado: ' + K.eur(A.tot.total) + '. Lo que añadas aquí se firma aparte.</p>'
-        : '<p class="tar">' +
-          (urg ? 'Tarifa de urgencia: un ' + PCT + ' % más en todo menos el material. El aviso entró ' + cuandoT(A.t) + '.' : 'Tarifa normal.') +
-          '</p>') +
+        ? '<p class="tar">Presupuesto firmado: ' + K.eur(A.tot.total) + '. Lo que añadas aquí se firma aparte.' + (A.tot.rec ? ' <span id="pR"></span>' : '') + '</p>'
+        : '<p class="tar" id="pR"></p>') +
       '<ul class="plin" id="pL"></ul><div class="campo"><span class="lb">Añadir</span><div class="ops" id="pC"></div><div id="pO"></div></div></section>' +
       '<section class="hpaso" data-t="' +
       (ampliar ? 'El precio nuevo' : 'El precio') +
@@ -426,9 +430,19 @@ function hPrecio(A, ampliar) {
         ? ''
         : '<p class="dn"' + (l ? ' lang="' + l + '"' : '') + '>' + esc(_c(DES.urgente, null, l)) + '</p>';
   };
+  let pintado = false;
   const p = cambia => {
-    const T = K.precio(cfg, junto(), { urg, local, gratis: GR, garan: GA }),
-      solo = K.precio(cfg, lin, { urg, tipo: T.tipo, sinMin: ampliar && hayMo, gratis: GR, garan: GA });
+    /* al cambiar lo que se hace, cambia lo que se calcula que dura; y la hora corre: el recargo se mira cada vez que se pinta */
+    const antes = rec,
+      por = ampliar ? A.tot.por : cfg.recargo;
+    rec = recAhora();
+    if (pintado && rec !== antes) cambia = true;
+    pintado = true;
+    const T = ampliar
+        ? K.precio(cfg, K.juntaLin(cfg, A, lin, rec), { rec: A.tot.rec, por, local, gratis: GR, garan: GA })
+        : K.precio(cfg, lin, { rec, local, gratis: GR, garan: GA }),
+      solo = K.precio(cfg, lin, { rec, por, tipo: T.tipo, sinMin: ampliar && hayMo, gratis: GR, garan: GA });
+    if ($('#pR', d)) $('#pR', d).textContent = tarTxt();
     $('#pL', d).innerHTML =
       solo.lineas
         .map((l, i) => {
@@ -436,7 +450,7 @@ function hPrecio(A, ampliar) {
             fijo = !ampliar && !l.mat && l.un !== 'h';
           const g = [
             lq(l),
-            l.u ? 'con el ' + PCT + ' % de urgencia' : '',
+            l.u ? OficioPapeles.rec(l, solo) : '',
             !A.cita && it && it.extra ? 'añadido, con desistimiento' : '',
             l.con ? 'incluido en su contrato' : '',
             l.gar ? 'va en la garantía' : ''
@@ -475,7 +489,11 @@ function hPrecio(A, ampliar) {
           '<small>' +
           (k !== HK && (GR.includes(k) || GA.includes(k))
             ? 'incluido'
-            : K.eur(k === HK ? porPaso(HIT, T.tipo, urg) * (hayMo ? 1 : Math.round(HIT.min / HIT.paso)) : precioDe(k, T.tipo))) +
+            : K.eur(
+                k === HK
+                  ? K.precio(cfg, [{ k: HK, q: hayMo ? HIT.paso : HIT.min }], { rec, por, tipo: T.tipo, sinMin: true }).total
+                  : precioDe(k, T.tipo)
+              )) +
           '</small></button>'
       ).join('') + '<button type="button" class="op" data-otro>Otro material</button>';
     $('#pO', d).innerHTML = otro
@@ -499,7 +517,9 @@ function hPrecio(A, ampliar) {
       '</p>';
     $('#pT', d).innerHTML =
       tot + (T.motivo === 'material' ? '<p class="sube">El material pasa del 40 % del trabajo: Hacienda pide el IVA del 21 % en todo el trabajo.</p>' : '');
-    $('#pT2', d).innerHTML = tot;
+    /* lo que lee el cliente antes de firmar: el total y, si hay recargo, por qué, en su idioma */
+    $('#pT2', d).innerHTML =
+      tot + (rec ? '<p class="dn"' + (A.idioma ? ' lang="' + A.idioma + '"' : '') + '>' + esc(conIdioma(A.idioma, () => OficioPapeles.notaRec(solo))) + '</p>' : '');
     $('#pD', d).innerHTML = bDes();
     if (cambia && pad && !pad.vacia()) {
       pad.borrar();
@@ -510,8 +530,7 @@ function hPrecio(A, ampliar) {
   const precioDe = (k, tipo) => {
       const it = cfg.cat[k];
       return tipo === 21 ? it.p21 : it.p10;
-    },
-    porPaso = (it, tipo, u) => Math.round((tipo === 21 ? it.p21 : it.p10) * it.paso * (u && it.u ? 1 + cfg.recargo : 1));
+    };
   p(false);
   pad = Oficio.firma($('#pF', d), listo);
   pasosHoja(d, { ok: [() => (lin.length ? '' : 'Añade lo que se hace.')], al: [null, null, () => pad.medir()] });
@@ -554,11 +573,18 @@ function hPrecio(A, ampliar) {
       p(true);
     } else if (b.id === 'pNo') {
       d.close();
-      hNoAcepta(A, local, ampliar ? null : lin);
+      hNoAcepta(A, local, ampliar ? null : lin, rec);
     } else if (b.id === 'pOk') {
+      /* si mientras firmaba ha dejado de tocar el recargo, baja el precio y se firma el bueno. Al revés no: se queda con el
+         precio que ha firmado, sin recargo («rec» dice a las reglas lo que llevaba) */
+      if (rec && !recAhora()) {
+        p(true);
+        toast('Ya no toca recargo: ha bajado el precio. Que lo firme otra vez.');
+        return;
+      }
       const r = ampliar
-        ? hacer({ tipo: 'ampliar', id: A.id, lineas: lin, firma: pad.ruta(), pide })
-        : hacer({ tipo: 'empezar', id: A.id, pres: { lineas: lin, local, firma: pad.ruta(), pide } });
+        ? hacer({ tipo: 'ampliar', id: A.id, lineas: lin, rec, firma: pad.ruta(), pide })
+        : hacer({ tipo: 'empezar', id: A.id, pres: { lineas: lin, local, rec, firma: pad.ruta(), pide } });
       if (r.ok) {
         d.close();
         toast(ampliar ? 'Ampliación firmada: ' + K.eur(r.dif) + ' más.' : 'Presupuesto firmado. Empieza el trabajo.');
@@ -566,10 +592,11 @@ function hPrecio(A, ampliar) {
     }
   });
 }
-function hNoAcepta(A, local, lin) {
+function hNoAcepta(A, local, lin, rec) {
   let modo = '';
-  const pres = Array.isArray(lin) && lin.length ? { pres: { lineas: lin } } : {};
-  const T = K.precio(cfg, [{ k: N.sinTrabajo, q: 1 }], { urg: K.tarifaDe(cfg, A), local, gratis: K.gratisDe(A), garan: K.garanDe(A) });
+  const pres = Array.isArray(lin) && lin.length ? { pres: { lineas: lin, rec: rec || '' } } : {};
+  /* la visita, a su precio de siempre: sin recargo a ninguna hora */
+  const T = K.precio(cfg, [{ k: N.sinTrabajo, q: 1 }], { local, gratis: K.gratisDe(A), garan: K.garanDe(A) });
   if (!T.total) {
     const d = hoja(
       hc('No acepta el precio') +
@@ -591,9 +618,7 @@ function hNoAcepta(A, local, lin) {
       K.eur(T.total) +
       '</span></div><p class="iva">IVA del ' +
       T.tipo +
-      ' % incluido' +
-      (T.urg ? ' · tarifa de urgencia' : '') +
-      '</p><div class="campo"><span class="lb">¿Cómo paga?</span><div id="nM">' +
+      ' % incluido</p><div class="campo"><span class="lb">¿Cómo paga?</span><div id="nM">' +
       modos(['efectivo', 'tarjeta', 'bizum', 'pendiente'], '') +
       '</div></div></div><div class="hp"><button class="btn pri ancho" id="nOk" disabled>Cerrar el aviso</button></div>',
     { papel: 1, fijo: 1 }
@@ -635,7 +660,7 @@ function hCierre(A) {
           l =>
             '<li><span class="lt">' +
             esc(l.t) +
-            (lq(l) ? '<small>' + lq(l) + '</small>' : '') +
+            (lq(l) || l.u ? '<small>' + [lq(l), OficioPapeles.rec(l, T)].filter(Boolean).join(' · ') + '</small>' : '') +
             '</span><span></span><b class="num">' +
             (l.con || l.gar ? 'Incluido' : K.eur(l.imp)) +
             '</b></li>'
@@ -746,7 +771,8 @@ function hCorrPago(A) {
 function hRebajar(A) {
   const L0 = A.lin.map(l => Object.assign({}, l)),
     L = L0.map(l => Object.assign({}, l)),
-    o = { urg: A.tot.urg, local: A.local, gratis: K.gratisDe(A), garan: K.garanDe(A) };
+    o = { rec: A.tot.rec, por: A.tot.por, local: A.local, gratis: K.gratisDe(A), garan: K.garanDe(A) },
+    precioDe = () => K.precio(cfg, K.rebajaLin(A, vivos()), o); /* lo que queda conserva el recargo que ya llevaba */
   const paso = l => {
       const it = cfg.cat[l.k];
       return it && it.un === 'h' ? it.paso : 1;
@@ -772,7 +798,7 @@ function hRebajar(A) {
         '</textarea></div></section></div><div class="hp"><button class="btn pri ancho" id="rOk" disabled>Rebajar</button></div>')
   );
   const pinta = () => {
-    const T = K.precio(cfg, vivos(), o),
+    const T = precioDe(),
       mot = $('#rM', d).value.trim().length >= 3;
     $('#rL', d).innerHTML = L.map((l, i) => {
       const it = cfg.cat[l.k],
@@ -825,14 +851,14 @@ function hRebajar(A) {
   pasosHoja(d, {
     ok: [
       () => {
-        const T = K.precio(cfg, vivos(), o);
+        const T = precioDe();
         return !vivos().length ? 'Tiene que quedar algo.' : T.total < A.tot.total ? '' : 'Quita algo: el precio solo puede bajar.';
       }
     ],
     al: [
       null,
       () => {
-        const T = K.precio(cfg, vivos(), o);
+        const T = precioDe();
         $('#rQ', d).textContent =
           'De ' + K.eur(A.tot.total) + ' a ' + K.eur(T.total) + (cobrado ? '. Hay que devolverle ' + K.eur(A.tot.total - T.total) + '.' : '.');
       }

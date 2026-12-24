@@ -26,7 +26,9 @@ Ramírez): eso es OOOX Local, aparte. La copia solo trae la cita, la app y la zo
 - **El negocio:** nombre, marca (una o dos palabras), razón social, NIF y dirección completa (calle, número, código
   postal y ciudad). También teléfono, correo y el enlace de sus reseñas de Google.
 - **Las condiciones:** garantía en meses (en Cataluña, al menos 6) y cómo cobra (Bizum o cuenta).
-  También la tarifa: horario normal y recargo de urgencia.
+  También el recargo de noche o festivo, si lo cobra: uno solo, en tanto por ciento, sobre la mano de obra y los trabajos a
+  precio fijo de lo que se hace entero de 22 a 6 h, en domingo o en fiesta. Cobrar por la urgencia no se puede (Ley 22/2010
+  de Catalunya, art. 251-7): si hoy lo cobra, se le explica y no se pone. El desplazamiento y el material no llevan recargo.
 - **Los festivos de su municipio:** el calendario laboral oficial y los dos festivos locales. No se copian de otro
   negocio sin mirarlos.
 - **El equipo:** de cada técnico, nombre, apellidos, horario de la semana, si hace guardias y quién es el dueño.

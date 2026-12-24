@@ -13,9 +13,7 @@ const incluye = x => {
   return (
     [
       (P.revisiones === 1 ? 'Una revisión' : P.revisiones + ' revisiones') + ' al año, con el desplazamiento',
-      P.desp || cfg.urge
-        ? 'en las urgencias sin ' + [P.desp ? 'desplazamiento' : '', cfg.urge ? 'suplemento de urgencia' : ''].filter(Boolean).join(' ni ')
-        : '',
+      P.desp ? 'en las urgencias sin desplazamiento' : '',
       P.prioridad ? 'y sus avisos van primero' : ''
     ]
       .filter(Boolean)
@@ -56,10 +54,7 @@ function bContrato(A, sinOferta) {
     (A.con.rev
       ? 'la revisión y el desplazamiento van incluidos'
       : A.urg && A.av !== K.REV && K.gratisDe(A).length
-        ? 'en esta urgencia no se cobra ' +
-          K.gratisDe(A)
-            .map(k => (k === cfg.urge ? 'el suplemento de urgencia' : 'el desplazamiento'))
-            .join(' ni ')
+        ? 'en esta urgencia no se cobra el desplazamiento'
         : 'sus avisos van primero') +
     '.</p>'
   );
