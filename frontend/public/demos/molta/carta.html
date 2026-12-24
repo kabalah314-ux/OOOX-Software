@@ -99,7 +99,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .fly img{width:100%;height:100%;border-radius:50%}
 
 /* la carta entera: una hoja de papel que sube */
-.scrim{position:fixed;inset:0;z-index:50;background:rgba(19,34,63,.52);opacity:0;visibility:hidden;transition:opacity var(--t-ui) ease,visibility 0s var(--t-ui)}
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(10,12,16,.52);opacity:0;visibility:hidden;transition:opacity var(--t-ui) ease,visibility 0s var(--t-ui)}
 .sheet-open .scrim,.cart-open .scrim{opacity:1;visibility:visible;transition:opacity var(--t-ui) ease,visibility 0s}
 .sheet{position:fixed;left:50%;bottom:0;z-index:51;width:min(1120px,100%);height:min(93%,920px);display:flex;flex-direction:column;background:var(--bg);transform:translate(-50%,102%);visibility:hidden;transition:transform .28s var(--ease-out),visibility 0s .28s}
 .sheet-open .sheet{transform:translate(-50%,0);visibility:visible;transition:transform .45s var(--ease-drawer),visibility 0s}
