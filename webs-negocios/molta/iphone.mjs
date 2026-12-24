@@ -53,7 +53,9 @@ const est = () => js("async()=>{let e;for(let i=0;i<120;i++){await new Promise(r
 const lista = () => js("async()=>{for(let i=0;i<200;i++){if(typeof M!=='undefined'&&M&&document.querySelector('#carta.lista'))return 1;await new Promise(r=>setTimeout(r,100))}throw new Error('la página no arranca')}");
 const ve = async u => { await js("u=>{setTimeout(()=>location.href=u,60);return 1}", u); await espera(1500); await lista(); await espera(1500) };
 const va = async (k, ms) => { await js("k=>{M.ir(k,{sinAnimar:true})}", k); await espera(ms) };
-let bien = 0; const mal = [], C = async (n, f) => { let r; try { r = await f() } catch (e) { r = e.message } if (r === true) { bien++; console.log('  bien  ' + n) } else { mal.push(n + ' → ' + (typeof r === 'string' ? r : JSON.stringify(r))); console.log('  MAL   ' + mal[mal.length - 1]); foto('MAL-' + n.replace(/[^\wáéíóúñ]+/gi, '-').slice(0, 60)) } };
+/* la pausa más larga de la página y en qué paso ha sido */
+let peor = [0, '']; const mide = async n => { const t = await js("()=>Math.round(window.__parada||0)").catch(() => 0); if (t > peor[0]) peor = [t, n] };
+let bien = 0; const mal = [], C = async (n, f) => { let r; try { r = await f() } catch (e) { r = e.message } await mide(n); if (r === true) { bien++; console.log('  bien  ' + n) } else { mal.push(n + ' → ' + (typeof r === 'string' ? r : JSON.stringify(r))); console.log('  MAL   ' + mal[mal.length - 1]); foto('MAL-' + n.replace(/[^\wáéíóúñ]+/gi, '-').slice(0, 60)) } };
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b) || JSON.stringify(a) + ' y tenía que ser ' + JSON.stringify(b);
 
 /* ---------- empezar ---------- */
@@ -69,7 +71,10 @@ try {
 } catch (e) { console.log('no se puede empezar: ' + e.message + '\n' + regX.slice(-3000)); foto('sin-empezar'); acaba(2) }
 
 for (const m of ar('modelo') ? [ar('modelo')] : ['disco', 'plato', 'rotulo', 'mitad']) {
-  await ve(WEB + '?lang=es&modelo=' + m); if (bien + mal.length === 0) { await manda({ t: 'arrastra', x0: 200, y0: 560, x1: 200, y1: 300, v: 900 }); await espera(2500); await js("()=>{M.ir(0,{sinAnimar:true})}"); await espera(400) }   // el consejo que Safari enseña la primera vez se come el primer gesto
+  await ve(WEB + '?lang=es&modelo=' + m); if (bien + mal.length === 0) { await manda({ t: 'arrastra', x0: 200, y0: 560, x1: 200, y1: 300, v: 900 }); await espera(2500); await js("()=>{M.ir(0,{sinAnimar:true})}"); await espera(400);   // el consejo que Safari enseña la primera vez se come el primer gesto
+    /* un iPhone recién encendido tarda en sacar el teclado la primera vez, sea la web que sea: se le hace sacar antes, con un campo vacío, y se apunta cuánto */
+    await js("()=>{const i=document.createElement('input');i.id='__cal';i.style.cssText='position:fixed;left:20px;top:80px;width:200px;height:60px;z-index:99999;font-size:20px';document.body.append(i);__parada=0}"); await toque('#__cal'); await espera(6000); await js("()=>{const i=document.querySelector('#__cal');i.blur();i.remove()}"); await espera(1500);
+    console.log('  el primer teclado del simulador, en un campo vacío, para la página ' + await js("()=>{const t=Math.round(__parada);__parada=0;return t}") + ' ms') } peor = [0, ''];
   const { w, h, dir, agente } = await js("()=>{window.__e=[];addEventListener('error',e=>__e.push(e.message));return{w:innerWidth,h:innerHeight,dir:!!LOCAL.cfg.directa,agente:navigator.userAgent}}"), n = m + ' · ', x = w / 2, sube = ms => dedo(x, h * .72, x, h * .28, ms), baja = ms => dedo(x, h * .3, x, h * .74, ms); if (bien + mal.length === 0) console.log('  pantalla útil ' + w + '×' + h + ' · ' + agente);
   foto(m + '-1-portada');
   await C(n + 'con el dedo, de arriba abajo y vuelta', async () => { const v = []; let uno = ''; if (!dir) { await sube(); uno = (await est()).join(' fase '); await espera(300); foto(m + '-2-bienvenida') } for (let k = 1; k <= 4; k++) { await sube(); v.push((await est())[0]); await espera(700); foto(m + '-' + (k + 2)) } for (let k = 0; k < 4; k++) { await baja(); v.push((await est())[0]); await espera(250) } const r = igual(v, [1, 2, 3, 4, 3, 2, 1, 0]); return r === true || (uno && 'tras el primer gesto, panel ' + uno + '; después, ') + r });
@@ -86,7 +91,7 @@ for (const m of ar('modelo') ? [ar('modelo')] : ['disco', 'plato', 'rotulo', 'mi
   await C(n + 'la tarjeta: alta con el teclado', async () => {
     await va(2, 900); await toque('#joinOpen'); await espera(1200); for (const [q, t] of [['#nm', 'Prueba'], ['#tel', '612345678']]) { if (q !== '#nm') { await toque(q); await espera(1200) } await escribe(q, t, m + '-tarjeta-teclado-' + q.slice(1)); await js("()=>{document.activeElement.blur()}"); await espera(900) }
     await toque('#ok'); await espera(300); await toque('#getCode'); await espera(2800); foto(m + '-tarjeta'); return igual(await js("()=>{const r=[document.querySelector('#mName').textContent,user&&user.count,scrollY];localStorage.clear();return r}"), ['Prueba', 1, 0]) });
-  await C(n + 'la página no se queda parada nunca', async () => { const t = await js("()=>Math.round(__parada)"); console.log('        la pausa más larga: ' + t + ' ms'); return t < 3000 || 'ha estado parada ' + t + ' ms' });
+  await C(n + 'la página no se queda parada nunca', async () => { console.log('        la pausa más larga: ' + peor[0] + ' ms, en «' + peor[1].slice(n.length) + '»'); return peor[0] < 3000 || 'ha estado parada ' + peor[0] + ' ms en «' + peor[1].slice(n.length) + '»' });
   await C(n + 'sin errores ni permisos raros', async () => { const a = await manda({ t: 'aviso' }); return a.aviso ? 'el iPhone pregunta: ' + a.aviso : igual((await js("()=>window.__e||[]")).filter(x => !/ResizeObserver loop/.test(x)), []) });
 }
 const fin = `iPhone: ${bien} bien, ${mal.length} mal`; console.log('\n' + fin); fs.writeFileSync(path.join(SALIDA, 'RESULTADO-iphone.md'), '# ' + fin + '\n\n' + (mal.length ? mal.map(x => '- ' + x).join('\n') : 'Sin fallos.') + '\n');
