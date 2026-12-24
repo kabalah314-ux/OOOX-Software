@@ -8,18 +8,18 @@
 'use strict';
 const K=g.SalaNucleo,DIAS=['dom','lun','mar','mié','jue','vie','sáb'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const hhmm=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+const hhmm=n=>Math.floor(n/60)%24+':'+String(n%60).padStart(2,'0');
 const sumar=(f,n)=>{const d=new Date(f+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const dow=f=>new Date(f+'T12:00:00Z').getUTCDay();
 
 function dias(cfg,ahora){const hoy=K.madrid(ahora||Date.now()).fecha,R=cfg.R,out=[];
- for(let i=0;i<=R.antelacion;i++){const f=sumar(hoy,i),ts=R.tramos[dow(f)]||[];
-  out.push({fecha:f,corto:i===0?'hoy':i===1?'mañana':DIAS[dow(f)]+' '+(+f.slice(8)),abierto:ts.length>0&&!R.cerrado.includes(f)})}
+ for(let i=0;i<=R.antelacion;i++){const f=sumar(hoy,i),ts=K.tramosDe(R,f);
+  out.push({fecha:f,corto:i===0?'hoy':i===1?'mañana':DIAS[dow(f)]+' '+(+f.slice(8)),abierto:ts.length>0})}
  return out}
 
-function html(S,cfg,fecha,op){op=op||{};const R=cfg.R,ts=R.tramos[dow(fecha)]||[];
+function html(S,cfg,fecha,op){op=op||{};const R=cfg.R,ts=K.tramosDe(R,fecha);
  const lista=(S.reservas||[]).filter(r=>r.fecha===fecha&&r.e==='ok');
- if(!ts.length||R.cerrado.includes(fecha))return `<p class="rp-vacio">Ese día el local está cerrado.</p>`;
+ if(!ts.length)return `<p class="rp-vacio">Ese día el local está cerrado.</p>`;
  const ini=Math.min(...ts.map(t=>t[0])),fin=Math.max(...ts.map(t=>t[1])),paso=R.paso,cols=(fin-ini)/paso;
  const nuevas=new Set(op.nuevas||[]);
  let h=`<div class="rp" style="--cols:${cols}" role="table" aria-label="Reservas del ${esc(fecha)}">`;

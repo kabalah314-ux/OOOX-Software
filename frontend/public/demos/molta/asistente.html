@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Asistente de reservas · molta</title>
-<meta name="description" content="Demo: un asistente de IA que reserva mesa en molta por chat o por teléfono, y la reserva aparece al momento en el panel del bar.">
+<title>Asistente de reservas</title>
+<meta name="description" content="Demo: un asistente de IA que reserva mesa por chat o por teléfono, y la reserva aparece al momento en el panel del bar.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#22160f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/reservas.css?v=20261217">
-<script src="data/negocio.js?v=20261216"></script>
-<script src="js/local.js?v=20261224b"></script>
+<link rel="stylesheet" href="css/base.css?v=7a0f023b">
+<link rel="stylesheet" href="css/reservas.css?v=1a41f1bd">
+<script src="data/negocio.js?v=b41aa5b4"></script>
+<script src="js/piezas.js?v=40517819"></script>
+<script src="js/local.js?v=1a262a02"></script>
 <style>
 /* La demo del asistente: un móvil (chat estilo WhatsApp y llamada) y, al lado, el panel del bar en vivo. */
 html,body{min-height:100%}
@@ -157,13 +158,13 @@ body{background:var(--field);color:var(--field-ink);font:400 var(--step-body)/1.
  <section class="lado-tel" aria-label="El móvil del cliente">
   <div class="tel"><div class="pant" id="pant">
    <header class="wa-cab">
-    <span class="av" aria-hidden="true">m</span>
-    <div><b>molta</b><small id="estado">asistente virtual · en línea</small></div>
-    <button class="ib" id="b-llamar" aria-label="Llamar a molta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5z"/></svg></button>
+    <span class="av" aria-hidden="true"><i data-ini></i></span>
+    <div><b data-t="nombre">molta</b><small id="estado">asistente virtual · en línea</small></div>
+    <button class="ib" id="b-llamar" aria-label="Llamar al local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5z"/></svg></button>
    </header>
    <div class="wa-chat" id="chat" aria-live="polite">
     <span class="fch">Hoy</span>
-    <p class="aviso">🔒 Demo: los mensajes pasan por Cloudflare y por un modelo de IA para responder. No escribas datos reales. molta es una cafetería inventada.</p>
+    <p class="aviso">🔒 Demo: los mensajes pasan por Cloudflare y por un modelo de IA para responder. No escribas datos reales. <span data-t="textos.cierre.demo">molta no existe: el local, las fotos, la carta, los precios y los premios son de ejemplo.</span></p>
     <div id="ts"></div>
    </div>
    <div class="ejs" id="ejs" aria-label="Ejemplos">
@@ -183,8 +184,8 @@ body{background:var(--field);color:var(--field-ink);font:400 var(--step-body)/1.
     <div class="acc"><button class="btn" type="button" data-a="cierraT">Cerrar</button><button class="btn pri" type="button" data-a="reservaT">Reservar</button></div>
    </section>
 
-   <section class="llam" id="llam" data-e="" aria-label="Llamada con molta" inert>
-    <div class="quien"><span class="av" aria-hidden="true">m</span><h3>molta</h3><p class="est" id="lEst">Llamando…</p>
+   <section class="llam" id="llam" data-e="" aria-label="Llamada con el local" inert>
+    <div class="quien"><span class="av" aria-hidden="true"><i data-ini></i></span><h3 data-t="nombre">molta</h3><p class="est" id="lEst">Llamando…</p>
      <div class="idi" id="lIdi"><button data-l="es-ES" aria-pressed="true">ES</button><button data-l="ca-ES" aria-pressed="false">CA</button><button data-l="en-GB" aria-pressed="false">EN</button></div></div>
     <div class="subt" id="lSub"></div>
     <div><div class="ondas" id="ondas" aria-hidden="true"></div>
@@ -199,21 +200,22 @@ body{background:var(--field);color:var(--field-ink);font:400 var(--step-body)/1.
  </section>
 
  <section class="bar" aria-label="El panel del bar">
-  <div class="vhd"><h2 id="barT">el panel del bar.</h2><p>Lo que ve el personal de molta. Cada reserva cae en su mesa y su hora. Las mesas 7+8 y 9+10 se juntan para grupos.</p></div>
+  <div class="vhd"><h2 id="barT">el panel del bar.</h2><p>Lo que ve el personal del local. Cada reserva cae en su mesa y su hora. <span id="juntas"></span></p></div>
   <div class="caja"><nav class="rp-dias" id="dias" aria-label="Día"></nav><div id="panel"></div></div>
   <div class="caja"><div class="cab2"><h3>Lo que hace el asistente</h3><span class="chip" id="modelo">—</span></div><ol class="pasos" id="pasos"><li class="nada">Cuando escribas o llames, aquí verás cada paso: qué consulta, qué le contesta el motor de reservas y qué hace.</li></ol></div>
  </section>
 </main>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden>Ver</button></div>
 
-<script src="js/sala-nucleo.js?v=20261216"></script>
-<script src="js/sala.js?v=20261216"></script>
-<script src="js/asistente-nucleo.js"></script>
-<script src="js/reservas-panel.js"></script>
+<script src="js/sala-nucleo.js?v=2707a713"></script>
+<script src="js/sala.js?v=d8dbb309"></script>
+<script src="js/asistente-nucleo.js?v=3a205280"></script>
+<script src="js/reservas-panel.js?v=1351217c"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const N=window.NEGOCIO,K=window.SalaNucleo,A=window.AsistenteNucleo,esc=LOCAL.esc;
-LOCAL.pintar();
+LOCAL.pintar();document.title='Asistente de reservas de '+N.nombre;$$('[data-ini]').forEach(e=>{e.textContent=N.nombre.trim().charAt(0).toLowerCase();e.style.fontStyle='normal'});
+{const j=(SALA.cfg.R||{}).juntar||[];$('#juntas').textContent=j.length?'Para grupos se juntan las mesas '+j.map(g=>g.join('+')).join(' y ')+'.':''}
 const Q=new URLSearchParams(location.search);
 /* el Worker con el modelo: ?worker= para probar en local; si no, el de NEGOCIO.reservas.asistente */
 const WORKER=(Q.get('worker')||(N.reservas&&N.reservas.asistente)||'').replace(/\/$/,'');
@@ -311,9 +313,9 @@ function cierraT(){const h=$('#hojaT');h.classList.remove('on');h.inert=true}
 /* ---------- la llamada ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let lang='es-ES',enLlamada=false,rec=null,t0=0,reloj=null,ac=null,analiz=null,ondaRaf=0,silencios=0;
-const SALUDO={'es-ES':'Hola, has llamado a molta. Soy el asistente virtual de reservas, una inteligencia artificial. ¿En qué te ayudo?',
- 'ca-ES':'Hola, has trucat a molta. Sóc l\'assistent virtual de reserves, una intel·ligència artificial. En què et puc ajudar?',
- 'en-GB':'Hi, you\'ve called molta. I\'m the virtual booking assistant, an artificial intelligence. How can I help?'};
+const SALUDO={'es-ES':'Hola, has llamado a '+N.nombre+'. Soy el asistente virtual de reservas, una inteligencia artificial. ¿En qué te ayudo?',
+ 'ca-ES':'Hola, has trucat a '+N.nombre+'. Sóc l\'assistent virtual de reserves, una intel·ligència artificial. En què et puc ajudar?',
+ 'en-GB':'Hi, you\'ve called '+N.nombre+'. I\'m the virtual booking assistant, an artificial intelligence. How can I help?'};
 const ll=$('#llam');
 function estadoL(e,txt){ll.dataset.e=e;$('#lEst').textContent=txt||'';$('#lCorta').hidden=e!=='habla'}
 function sub(quien,t){const s=$('#lSub');if(quien==='tu'){let p=s.querySelector('.tu');if(!p){p=document.createElement('p');p.className='tu';s.appendChild(p)}p.textContent='«'+t+'»'}
@@ -326,7 +328,7 @@ function voz(l){const vs=speechSynthesis.getVoices(),b=l.slice(0,2);return vs.fi
 /* algunos navegadores no avisan al terminar de hablar: por si acaso, se sigue tras el tiempo que llevaría decirlo */
 function di(texto){return new Promise(ok=>{if(!enLlamada)return ok();const limpio=quitaEmoji(texto),u=new SpeechSynthesisUtterance(limpio);u.lang=lang;const v=voz(lang);if(v)u.voice=v;u.rate=1.04;
  let hecho=false;const fin=()=>{if(hecho)return;hecho=true;clearTimeout(tope);ok()};const tope=setTimeout(()=>{speechSynthesis.cancel();fin()},2500+limpio.split(/\s+/).length*420);
- u.onend=u.onerror=fin;di.fin=fin;estadoL('habla','molta está hablando…');sub('el',texto);speechSynthesis.cancel();speechSynthesis.speak(u)})}
+ u.onend=u.onerror=fin;di.fin=fin;estadoL('habla',N.nombre+' está hablando…');sub('el',texto);speechSynthesis.cancel();speechSynthesis.speak(u)})}
 function escucha(){if(!enLlamada)return;estadoL('escucha','Te escucho…');
  rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;let final='';
  rec.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)final+=e.results[i][0].transcript}sub('tu',final||t)};
@@ -335,7 +337,7 @@ function escucha(){if(!enLlamada)return;estadoL('escucha','Te escucho…');
   if(!t){if(++silencios>=3){await di(lang==='en-GB'?'I can\'t hear you. I\'ll hang up; you can write to me instead.':'No te oigo. Cuelgo y, si quieres, me escribes por aquí.');return cuelga()}
    if(silencios===2)await di(lang==='en-GB'?'Are you still there?':lang==='ca-ES'?'Encara hi ets?':'¿Sigues ahí?');return escucha()}
   silencios=0;linea('Tú',t);estadoL('piensa','Pensando…');const r=await habla(t,'voz');if(!enLlamada)return;
-  const resp=r&&r.texto?r.texto:'Perdona, no te he entendido.';linea('molta',resp);await di(resp);
+  const resp=r&&r.texto?r.texto:'Perdona, no te he entendido.';linea(N.nombre,resp);await di(resp);
   if(r&&r.caido)return cuelga();escucha()};
  try{rec.start()}catch(e){setTimeout(escucha,300)}}
 let trans=[];function linea(q,t){trans.push([q,t])}
@@ -347,7 +349,7 @@ async function llama(){if(enLlamada)return;enLlamada=true;trans=[];silencios=0;l
  estadoL('sonando','Llamando…');tono();micOndas();t0=0;
  await new Promise(r=>setTimeout(r,3200));if(!enLlamada)return;
  t0=Date.now();reloj=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);if(ll.dataset.e==='escucha')$('#lEst').textContent='Te escucho… '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},500);
- const sal=SALUDO[lang];conv.push({role:'assistant',content:sal});linea('molta',sal);await di(sal);escucha()}
+ const sal=SALUDO[lang];conv.push({role:'assistant',content:sal});linea(N.nombre,sal);await di(sal);escucha()}
 function cuelga(){if(!enLlamada)return;enLlamada=false;try{rec&&rec.abort()}catch(e){}speechSynthesis.cancel();clearInterval(reloj);cancelAnimationFrame(ondaRaf);
  try{micOndas.st&&micOndas.st.getTracks().forEach(t=>t.stop())}catch(e){}
  ll.classList.remove('on');ll.inert=true;estadoL('','');
@@ -378,7 +380,7 @@ const ACC={dia:d=>{dia=d.f;pintaPanel()},abreT,cierraT,reservaT,reiniciar,
  siVoz:()=>{vozOk=true;$('#mVoz').classList.remove('on');llama()}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACC[b.dataset.a];if(f)f(b.dataset)});
 /* la primera vez, el panel no sale vacío: unas reservas de ejemplo hechas «por el local» */
-async function ejemplo(){try{if(localStorage.getItem('molta_ejemplo')||SALA.reservas().length)return;localStorage.setItem('molta_ejemplo','1')}catch(e){return}
+async function ejemplo(){try{if(localStorage.getItem(N.slug+'_ejemplo')||SALA.reservas().length)return;localStorage.setItem(N.slug+'_ejemplo','1')}catch(e){return}
  const gente=[['Laura',2],['Jordi',4],['Elena',3],['Marc',6],['Núria',2]];let k=0,primero='';
  for(const d of PanelReservas.dias(SALA.cfg).filter(d=>d.abierto).slice(0,2))for(let i=0;i<(primero?2:3)&&k<gente.length;i++){
   const [nombre,personas]=gente[k++],hs=SALA.disponibilidad({fecha:d.fecha,personas}).horas||[];if(!hs.length)continue;
@@ -388,7 +390,7 @@ pintaPanel();ejemplo();
 if(!WORKER)$('#modelo').textContent='sin conectar';
 /* el enlace a las pruebas solo sale cuando hay resultados publicados */
 /* si no existe, Pages devuelve la portada con 200: por eso se mira que sea JSON */
-fetch('data/pruebas-asistente.json',{method:'HEAD'}).then(r=>{if(r.ok&&/json/.test(r.headers.get('content-type')||''))$('#aPruebas').hidden=false}).catch(()=>{});
+if((N.reservas||{}).medicion)fetch('data/pruebas-asistente.json',{method:'HEAD'}).then(r=>{if(r.ok&&/json/.test(r.headers.get('content-type')||''))$('#aPruebas').hidden=false}).catch(()=>{});
 </script>
 </body>
 </html>

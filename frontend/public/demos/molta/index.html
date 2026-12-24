@@ -6,11 +6,13 @@
 <title>molta, cafè d'especialitat: café tostado aquí y desayunos en Gràcia</title>
 <meta name="description" content="molta: café de especialidad tostado en el local y desayunos sin prisa en el Carrer de Verdi, Gràcia, Barcelona. Mira la carta, pide desde tu mesa y saca tu tarjeta de la casa.">
 <meta name="theme-color" content="#22160f">
+<!--ficha--><meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="molta, cafè d'especialitat"><meta property="og:title" content="molta, cafè d'especialitat: café tostado aquí y desayunos en Gràcia"><meta property="og:description" content="molta: café de especialidad tostado en el local y desayunos sin prisa en el Carrer de Verdi, Gràcia, Barcelona. Mira la carta, pide desde tu mesa y saca tu tarjeta de la casa."><!--/ficha-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/base.css">
-<script src="data/negocio.js?v=20261216"></script>
-<script src="js/local.js?v=20261224b" data-portada></script>
+<link rel="stylesheet" href="css/base.css?v=7a0f023b">
+<script src="data/negocio.js?v=b41aa5b4"></script>
+<script src="js/piezas.js?v=40517819"></script>
+<script src="js/local.js?v=1a262a02" data-portada></script>
 <style>
 html{background:var(--field);overflow-x:clip}
 body{overflow-x:clip}
@@ -42,6 +44,7 @@ body[data-hdr="cupones"] .top,body[data-hdr="fin"] .top{background:var(--field);
 .cartpill b{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--tf);color:var(--tb);font:500 var(--step-small)/1 var(--font)}
 .cartpill #cpT{display:none}
 .in-carta .cartpill,.hascart .cartpill{display:inline-flex}
+.sinpedido .cartpill{display:none!important}
 .cartpill.bump{animation:bump .45s var(--ease-out)}
 @keyframes bump{40%{transform:scale(1.08)}}
 .navb{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px;border-radius:50%;color:inherit}
@@ -308,9 +311,9 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
   <a class="wm" href="#" id="home" aria-label="Volver a la entrada"><span data-t="nombre">molta</span> <small data-t="apellido">cafè d'especialitat</small></a>
   <nav class="tlinks" aria-label="Secciones">
     <a href="#carta" data-go="carta">Carta</a>
-    <a href="#cupones" data-go="cupones">Tarjeta</a>
+    <a href="#cupones" data-go="cupones" data-si="tarjeta">Tarjeta</a>
     <a href="#visita" data-go="visita">Visita</a>
-    <a href="#resena" data-go="resena">Reseña</a>
+    <a href="#resena" data-go="resena" data-si="opinion">Reseña</a>
   </nav>
   <div class="tact">
     <button class="btn cartpill" id="cartPill" aria-label="Ver tu pedido"><span>Pedido</span><b id="cpN">0</b><span id="cpT"></span></button>
@@ -330,9 +333,9 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
         <p class="hola" id="hola">bienvenido a molta.</p>
         <p class="lead" data-t="textos.entrada.saludo">Bon dia. ¿Qué te apetece?</p>
         <a class="ix" href="#carta" data-go="carta"><img src="assets/carta/d-flatwhite.webp" alt="" width="88" height="88"><span class="iw"><b>carta</b><i id="ixCarta">26 cosas ricas</i></span></a>
-        <a class="ix" href="#cupones" data-go="cupones"><img src="assets/carta/d-tostadahuevo.webp" alt="" width="88" height="88"><span class="iw"><b>tarjeta</b><i data-t="textos.indice.tarjeta">al sexto, invita molta</i></span></a>
+        <a class="ix" href="#cupones" data-go="cupones" data-si="tarjeta"><img src="assets/carta/d-tostadahuevo.webp" alt="" width="88" height="88"><span class="iw"><b>tarjeta</b><i data-t="textos.indice.tarjeta">al sexto, invita molta</i></span></a>
         <a class="ix" href="#visita" data-go="visita"><img src="assets/carta/d-tortitas.webp" alt="" width="88" height="88"><span class="iw"><b>visita</b><i id="ixOpen">Carrer de Verdi, 52</i></span></a>
-        <a class="ix" href="#resena" data-go="resena"><img src="assets/carta/d-porridge.webp" alt="" width="88" height="88"><span class="iw"><b>reseña</b><i data-t="textos.indice.resena">cuéntanos qué tal</i></span></a>
+        <a class="ix" href="#resena" data-go="resena" data-si="opinion"><img src="assets/carta/d-porridge.webp" alt="" width="88" height="88"><span class="iw"><b>reseña</b><i data-t="textos.indice.resena">cuéntanos qué tal</i></span></a>
       </nav>
     </div>
     <div class="intro" id="intro">
@@ -347,7 +350,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
     <iframe id="cartaF" title="La carta de molta" allow="clipboard-write"></iframe><noscript><a href="carta.html">La carta</a></noscript>
   </section>
 
-  <section class="sx field" id="cupones" aria-labelledby="cT" data-larga=".in">
+  <section class="sx field" id="cupones" data-si="tarjeta" aria-labelledby="cT" data-larga=".in">
     <div class="in cgrid">
       <div class="ctext">
         <div class="chead"><h2 class="head big" id="cT">al sexto café,<br>invita molta.</h2></div>
@@ -367,7 +370,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
             <button class="btn pri wide" id="getCode" type="submit">Crear mi tarjeta</button>
           </form>
           <div class="mon" id="mon" hidden>
-            <div class="cact"><button class="btn pri" id="payBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8.5 7.5a6.5 6.5 0 0 1 0 9M12 5a10 10 0 0 1 0 14M5 10a2.5 2.5 0 0 1 0 4"/></svg>Pagar en barra con el móvil</button><button class="tb" id="logout">Salir</button></div>
+            <div class="cact"><button class="btn pri" id="payBtn" data-si="pago"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8.5 7.5a6.5 6.5 0 0 1 0 9M12 5a10 10 0 0 1 0 14M5 10a2.5 2.5 0 0 1 0 4"/></svg>Pagar en barra con el móvil</button><button class="tb" id="logout">Salir</button></div>
           </div>
           <div class="hist" id="hist" hidden></div>
         </div>
@@ -404,8 +407,8 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
         </div>
         <div class="vbody">
           <table class="hrs" id="hrs"><caption>Horario de la semana</caption><tbody></tbody></table>
-          <p data-t="lugar.como">Metro Fontana (L3) o Joanic (L4). Sin reserva: entra y pide en barra o desde tu mesa con el QR.</p>
-          <div class="cact"><a class="btn pri" data-href="lugar.mapa" href="https://www.google.com/maps/search/?api=1&amp;query=Carrer+de+Verdi+Barcelona" target="_blank" rel="noopener">Cómo llegar</a><a class="btn ig" href="#" target="_blank" rel="noopener" hidden>Instagram</a></div>
+          <p data-t="lugar.como">Metro Fontana (L3) o Joanic (L4). Reserva por chat o por teléfono con nuestro asistente, o entra y pide en barra o desde tu mesa con el QR.</p>
+          <div class="cact"><a class="btn pri" data-href="lugar.mapa" href="https://www.google.com/maps/search/?api=1&amp;query=Carrer+de+Verdi+Barcelona" target="_blank" rel="noopener">Cómo llegar</a><a class="btn" id="aTel" href="tel:" hidden>Llamar</a><a class="btn" id="aWa" href="https://wa.me/" target="_blank" rel="noopener" hidden>WhatsApp</a><a class="btn ig" href="#" target="_blank" rel="noopener" hidden>Instagram</a></div>
         </div>
       </div>
       <figure class="vpics">
@@ -419,7 +422,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
   <footer class="sx field fin" id="fin" aria-label="molta" data-larga=".in">
     <div class="in">
       <p class="mark" id="mark"><span class="vh" data-t="nombre">molta</span><span aria-hidden="true"><span id="mkA">m</span><span class="o"><img src="assets/carta/disc-flatwhite.webp" alt="" width="1000" height="1000" loading="lazy"></span><br><span id="mkB">lta</span></span></p>
-      <nav class="fnav" aria-label="Secciones"><a href="#carta" data-go="carta">Carta</a><a href="#cupones" data-go="cupones">Tarjeta</a><a href="#visita" data-go="visita">Visita</a><a href="#resena" data-go="resena">Reseña</a></nav>
+      <nav class="fnav" aria-label="Secciones"><a href="#carta" data-go="carta">Carta</a><a href="#cupones" data-go="cupones" data-si="tarjeta">Tarjeta</a><a href="#visita" data-go="visita">Visita</a><a href="#resena" data-go="resena" data-si="opinion">Reseña</a></nav>
       <div class="fgrid">
         <p><span data-t="textos.cierre.linea">Cafè d'especialitat. Carrer de Verdi, 52, Gràcia, Barcelona.</span> <a class="ig" id="igF" href="#" target="_blank" rel="noopener" hidden></a></p>
         <p class="muted" id="demoP">Esta web es una demo de <a href="https://ooox.es">OOOX</a>: <span data-t="textos.cierre.demo">molta no existe: el local, las fotos, la carta, los precios y los premios son de ejemplo.</span> <span id="aMod" hidden><a href="modelos.html">Ver los cuatro diseños</a>.</span></p>
@@ -435,9 +438,9 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
   <div class="sbody">
     <p>Diez segundos. Lo leemos todo.</p>
     <div class="stars" id="starsel" role="group" aria-label="Tu nota, de una a cinco estrellas"></div>
-    <a class="btn pri wide" id="gReview" data-href="lugar.resena" href="https://www.google.com/maps/search/?api=1&amp;query=Carrer+de+Verdi+Barcelona" target="_blank" rel="noopener">Escribir la reseña en Google</a>
-    <label class="fld"><span>¿Algo que mejorar? Esto solo lo lee el equipo.</span><textarea id="priv"></textarea></label>
-    <button class="btn wide" id="sendPriv" data-t="textos.resena.privado">Enviar solo a molta</button>
+    <a class="btn pri wide" id="gReview" data-si="resena" data-href="lugar.resena" href="https://www.google.com/maps/search/?api=1&amp;query=Carrer+de+Verdi+Barcelona" target="_blank" rel="noopener">Escribir la reseña en Google</a>
+    <label class="fld" data-si="privado"><span>¿Algo que mejorar? Esto solo lo lee el equipo.</span><textarea id="priv"></textarea></label>
+    <button class="btn wide" id="sendPriv" data-si="privado" data-t="textos.resena.privado">Enviar solo a molta</button>
   </div>
 </section>
 
@@ -445,16 +448,16 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
   <button class="rb" id="navClose" aria-label="Cerrar el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <nav aria-label="Secciones">
     <a class="ix" href="#carta" data-go="carta"><span class="iw"><b>carta</b></span></a>
-    <a class="ix" href="#cupones" data-go="cupones"><span class="iw"><b>tarjeta</b></span></a>
+    <a class="ix" href="#cupones" data-go="cupones" data-si="tarjeta"><span class="iw"><b>tarjeta</b></span></a>
     <a class="ix" href="#visita" data-go="visita"><span class="iw"><b>visita</b></span></a>
-    <a class="ix" href="#resena" data-go="resena"><span class="iw"><b>reseña</b></span></a>
+    <a class="ix" href="#resena" data-go="resena" data-si="opinion"><span class="iw"><b>reseña</b></span></a>
   </nav>
   <p id="navFacts">Carrer de Verdi, 52. Gràcia, Barcelona.</p>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<div class="nfc field" id="nfc" role="dialog" aria-modal="true" aria-labelledby="nfcT" aria-hidden="true" inert>
+<div class="nfc field" id="nfc" data-si="pago" role="dialog" aria-modal="true" aria-labelledby="nfcT" aria-hidden="true" inert>
   <div class="nfc-box">
     <div class="nfc-stage" aria-hidden="true">
       <div class="nfc-term"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5 9-10.5"/></svg></i></div>
@@ -467,8 +470,9 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
   </div>
 </div>
 
-<script src="js/gsap.min.js"></script>
-<script src="js/mazo.js?v=20261224b"></script>
+<script src="js/gsap.min.js?v=28033e44"></script>
+<script src="js/horario.js?v=506a7ab6"></script>
+<script src="js/mazo.js?v=e1aa2647"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -483,7 +487,7 @@ $('#mkA').textContent=N.marca.antes;$('#mkB').textContent=N.marca.despues;
 function encaja(m){m.style.fontSize='';const cs=getComputedStyle(m);if(cs.getPropertyValue('--encaja').trim()!=='1')return false;let fs=parseFloat(cs.fontSize);
  for(let k=0;k<2;k++){const r=document.createRange();r.selectNodeContents(m);const w=r.getBoundingClientRect().width;if(w>0){fs*=m.clientWidth/w;m.style.fontSize=fs.toFixed(1)+'px'}}return true}
 const encoge=e=>{const L=[e,...e.querySelectorAll('.ln')],no=()=>L.some(x=>x.scrollWidth>x.clientWidth+1);let fs=parseFloat(getComputedStyle(e).fontSize),n=0;while(no()&&fs>20&&n++<40){fs*=.96;e.style.fontSize=fs.toFixed(1)+'px'}};
-function titulo(e){if(!encaja(e))encoge(e)}
+function titulo(e){if(e&&!encaja(e))encoge(e)}
 function fitMark(){titulo($('#vT'));titulo($('#cT'));nombreCierre(false)}
 /* el nombre del cierre, de margen a margen; con alto=true además baja lo justo para que no empuje los botones fuera de la pantalla */
 function nombreCierre(alto){const m=$('#mark');if(!encaja(m)){m.style.fontSize='';let fs=parseFloat(getComputedStyle(m).fontSize),n=0;
@@ -494,24 +498,20 @@ addEventListener('load',fitMark);addEventListener('resize',fitMark);if(document.
 const marca=()=>LOCAL.marca($('.wm'));marca();addEventListener('load',marca);addEventListener('resize',marca);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(marca);
 $('#track').setAttribute('aria-label','Entrada a '+N.nombre);$('#cartaF').title='La carta de '+N.nombre;$('#fin').setAttribute('aria-label',N.nombre);
 $$('a.ig').forEach(a=>{if(N.instagram)a.href='https://www.instagram.com/'+N.instagram+'/';else a.hidden=true});if(N.instagram)$('#igF').textContent='@'+N.instagram;
-if(!N.demo)$('#demoP').innerHTML='Web y sistema de <a href="https://ooox.es">OOOX</a>.';else $('#aMod').hidden=!(N.diseno&&N.diseno.galeria);
+if(!N.demo)$('#demoP').innerHTML='<a href="legal.html">Aviso legal y privacidad</a>. Web de <a href="https://ooox.es">OOOX</a>.';else $('#aMod').hidden=!(N.diseno&&N.diseno.galeria);
 /* en las muestras con mesas, el cierre lleva a la prueba guiada del pedido en mesa */
 $('#aPrueba').hidden=!(N.demo&&N.plan&&N.plan!=='basico');
+/* llamar y escribir: solo si el local ha dado su teléfono o su WhatsApp */
+{const T=LOCAL.tiene;if(T.tel){$('#aTel').href='tel:'+T.tel;$('#aTel').hidden=false}if(T.wa){$('#aWa').href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. ');$('#aWa').hidden=false}}
 const DAYS=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 /* si el alojamiento bloquea los archivos de fuente, se cargan las mismas incrustadas */
-if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
+if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css?v=a41cc76b';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)};
 
-/* ===== abierto ahora ===== */
-function now(){const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());const g=t=>p.find(x=>x.type===t).value;return{d:{Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[g('weekday')],m:+g('hour')*60+ +g('minute')}}
-const mm=s=>{const[a,b]=s.split(':');return a*60+ +b};
-(function(){/* cada día puede tener varios tramos o ninguno (cerrado) */
- const n=now(),hoy=HOURS[n.d]||[],ab=hoy.find(r=>n.m>=mm(r[0])&&n.m<mm(r[1])),sig=hoy.find(r=>n.m<mm(r[0]));
- let k=1;while(k<8&&!(HOURS[(n.d+k)%7]||[]).length)k++;const nd=(n.d+k)%7,cuando=k===1?'mañana':'el '+DAYS[nd].toLowerCase(),pr=k<8?HOURS[nd][0][0]:'';
- const st=ab?'Ahora mismo está abierto, hasta las '+ab[1]+'.':sig?'Abre hoy a las '+sig[0]+'.':pr?'Ahora está cerrado: abre '+cuando+' a las '+pr+'.':'';
- $('#openLine').textContent=N.lugar.zona+'. '+st;
- $('#ixOpen').textContent=ab?'abierto hasta las '+ab[1]:sig?'abre hoy a las '+sig[0]:pr?'abre '+cuando+' a las '+pr:N.lugar.calle;
- $('#navFacts').textContent=N.lugar.calle+'. '+st;
+/* ===== abierto ahora: madrugadas, festivos y turnos partidos, en js/horario.js. Se repasa cada minuto y al volver a la página ===== */
+function abierto(){const f=Horario.frases(N);$('#openLine').textContent=N.lugar.zona+'. '+f.larga;$('#ixOpen').textContent=f.corta||N.lugar.calle;$('#navFacts').textContent=N.lugar.calle+'. '+f.larga}
+abierto();setInterval(abierto,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)abierto()});
+(function(){const n={d:Horario.ahora().dia};
  /* días seguidos con el mismo horario van en una sola fila */
  const G=[];[1,2,3,4,5,6,0].forEach(d=>{const r=HOURS[d]||[],k=r.length?r.map(x=>x.join('\u00a0a\u00a0')).join(' y '):'Cerrado',g=G[G.length-1];if(g&&g.k===k)g.d.push(d);else G.push({k,d:[d]})});
  $('#hrs tbody').innerHTML=G.map(g=>{const t=g.d.includes(n.d),a=DAYS[g.d[0]],b=DAYS[g.d[g.d.length-1]].toLowerCase();return`<tr class="${t?'today':''}"><th scope="row">${g.d.length>1?a+' a '+b:a}${t?' (hoy)':''}</th><td>${g.k}</td></tr>`}).join('')})();
@@ -541,7 +541,7 @@ if(MO!=='disco')(function(){const st=$('#stage'),sc=st.querySelector('.scrim');
   const s=$(sec);s.insertBefore(p,s.firstChild)},FO=CF.fotos||{};
  if(FO.visita)foto('#visita',FO.visita,(/poster/.test(FO.visita)?'La fachada de ':'El interior de ')+N.nombre);
  if(FO.cierre)foto('#fin',FO.cierre,'El interior de '+N.nombre);
- if(FO.tarjeta&&N.fotos&&N.fotos[0]){const im=document.createElement('img');im.className='cfoto';im.src=N.fotos[0].src;im.alt=N.fotos[0].alt||'';im.width=480;im.height=640;im.loading='lazy';$('#cupones .cgrid').appendChild(im)}
+ if(FO.tarjeta&&$('#cupones')&&N.fotos&&N.fotos[0]){const im=document.createElement('img');im.className='cfoto';im.src=N.fotos[0].src;im.alt=N.fotos[0].alt||'';im.width=480;im.height=640;im.loading='lazy';$('#cupones .cgrid').appendChild(im)}
  /* plato: el plato de la casa, enorme; luego lo que lleva; luego el local */
  if(MO==='plato'){
   HX.wipe=mk('div','hx-wipe');HX.t=titular(mk('h1','hx-t',tit),true);
@@ -609,9 +609,9 @@ function arrive(){if(ready)return;ready=true;document.body.classList.add('ready'
 function leave(){ready=false;document.body.classList.remove('ready');index.setAttribute('aria-hidden','true');index.inert=true}
 
 /* ===== el paso entre secciones: js/mazo.js. Aquí solo se dice qué secciones hay y qué cambia al moverse ===== */
-const SEC=['track','carta','cupones','visita','fin'],PAN=SEC.map(id=>document.getElementById(id));let openP=null,M=null;
-const blocked=()=>!!openP||$('#nfc').classList.contains('on');
-function goSec(id){closeAll();if(id==='resena'){openPanel('resena');return}M.ir(SEC.indexOf(id))}
+const SEC=['track','carta','cupones','visita','fin'].filter(id=>document.getElementById(id)),PAN=SEC.map(id=>document.getElementById(id));let openP=null,M=null;
+const pagando=()=>{const n=$('#nfc');return!!n&&n.classList.contains('on')},blocked=()=>!!openP||pagando();
+function goSec(id){closeAll();if(id==='resena'){openPanel('resena');return}if(SEC.includes(id))M.ir(SEC.indexOf(id))}
 $('#skip').onclick=()=>M.ir(1);
 $('#home').onclick=e=>{e.preventDefault();closeAll();M.ir(0)};
 $('#toTop').onclick=()=>M.ir(0);
@@ -666,7 +666,7 @@ let ENT={};if(!RM){
   fin:{pre:['#fin .mark'],run(){gsap.timeline()
      .fromTo('#fin .mark',{y:60,opacity:0},{y:0,opacity:1,duration:.9,ease:'expo.out'})
      .fromTo('#fin .mark .o',{x:-innerWidth*.5,rotation:-420},{x:0,rotation:0,duration:1.2,ease:'expo.out'},0)}}};
- Object.keys(E).forEach(id=>{gsap.set(E[id].pre.join(','),{opacity:0});if(E[id].ln){LN[E[id].ln]=true;gsap.set(L(E[id].ln),{yPercent:108})}});ENT=E}
+ Object.keys(E).filter(id=>SEC.includes(id)).forEach(id=>{gsap.set(E[id].pre.join(','),{opacity:0});if(E[id].ln){LN[E[id].ln]=true;gsap.set(L(E[id].ln),{yPercent:108})}});ENT=E}
 
 /* ===== en marcha ===== */
 M=Mazo({raiz:$('main'),paneles:PAN,portada:DIR?null:{dur:CF.dur||1.6,final:index},bloqueado:blocked,alMover,alVer:k=>{const e=ENT[SEC[k]];if(e)e.run()},alLlegar:avisaCarta,
@@ -687,9 +687,11 @@ addEventListener('load',()=>setTimeout(()=>$$('main img[loading="lazy"]').forEac
 let cLista=false;addEventListener('message',e=>{if(cLista||e.source!==cf.contentWindow||(e.data||{}).ooox!=='cart')return;cLista=true;$('#carta').classList.add('lista');if(curSec==='carta'){aCarta({ooox:'enter'});avisaCarta(1)}});
 
 /* llegar con enlace (#carta, #cupones, #visita, #resena) */
-(function(){let h=location.hash.slice(1);if(!h)return;if(h==='cafes'||h==='comidas')h='carta';history.replaceState(null,'',location.pathname);
- if(h==='dentro'||h==='resena')M.ir(0,{fase:DIR?0:1,sinAnimar:true});else if(SEC.includes(h))M.ir(SEC.indexOf(h),{sinAnimar:true});
- if(h==='resena')setTimeout(()=>openPanel('resena'),500)})();
+(function(){let h=location.hash.slice(1);if(!h)return;if(h==='cafes'||h==='comidas')h='carta';history.replaceState(null,'',location.pathname+location.search);
+ if(h==='dentro'||(h==='resena'&&LOCAL.tiene.opinion))M.ir(0,{fase:DIR?0:1,sinAnimar:true});else if(SEC.includes(h))M.ir(SEC.indexOf(h),{sinAnimar:true});
+ if(h==='resena'&&LOCAL.tiene.opinion)setTimeout(()=>openPanel('resena'),500)})();
+/* con la web ya abierta, un enlace a #visita también lleva a su sección */
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!h)return;history.replaceState(null,'',location.pathname+location.search);if(h!=='resena'||LOCAL.tiene.opinion)goSec(h)});
 
 /* cuando la carta abre una hoja (carta entera, pedido, gracias), la cabecera se aparta */
 addEventListener('message',e=>{const m=e.data||{};if(m.ooox==='overlay')document.body.classList.toggle('carta-ov',!!m.on)});
@@ -701,118 +703,13 @@ $('#cartPill').onclick=()=>{closeAll();M.ir(1,{luego:()=>aCarta({ooox:'openCart'
 let stars=0;const STAR='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
 $('#starsel').innerHTML=[1,2,3,4,5].map(i=>`<button data-s="${i}" aria-label="${i} ${i>1?'estrellas':'estrella'}" aria-pressed="false">${STAR}</button>`).join('');
 $$('#starsel button').forEach(b=>b.onclick=()=>{stars=+b.dataset.s;$$('#starsel button').forEach(x=>{const on=+x.dataset.s<=stars;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)})});
-$('#sendPriv').onclick=()=>{if(!$('#priv').value.trim()){toast('Escribe algo y se lo pasamos al equipo.');$('#priv').focus();return}$('#priv').value='';closeAll();toast(TX.resena.gracias)};
+/* el mensaje privado sale por el WhatsApp del local, con la nota si la ha puesto. En una muestra sin WhatsApp se explica, no se finge */
+if($('#sendPriv'))$('#sendPriv').onclick=()=>{const t=$('#priv').value.trim();if(!t){toast('Escribe algo y se lo pasamos al equipo.');$('#priv').focus();return}
+ if(!LOCAL.tiene.wa){closeAll();toast('En la web de verdad, esto llega al WhatsApp del local.');return}
+ const a=document.createElement('a');a.href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. Os escribo sobre mi visita'+(stars?' (nota: '+stars+' de 5)':'')+':\n'+t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();$('#priv').value='';closeAll();toast('Dale a enviar en WhatsApp y le llega al equipo.')};
 
-/* ===== tarjeta 3D: inclinación, reflejo y giro ===== */
-function card3d(bw,bc,onTap){let cx=0,cy=0,tx=0,ty=0,flipT=0,flipC=0,last=0,vis=false,raf=0;
- function tk(t){const n=performance.now();if(n-last>1600&&!RM){tx=Math.sin(t/1900)*3;ty=Math.sin(t/2600)*5}
-  cx+=(tx-cx)*.085;cy+=(ty-cy)*.085;flipC+=(flipT-flipC)*(RM?1:.075);
-  bc.style.transform=`rotateX(${cx.toFixed(2)}deg) rotateY(${(cy+flipC).toFixed(2)}deg)`;
-  bc.style.setProperty('--mx',(50+cy*3.2).toFixed(1)+'%');bc.style.setProperty('--my',(50-cx*4.5).toFixed(1)+'%');
-  raf=vis?requestAnimationFrame(tk):0}
- new IntersectionObserver(es=>{vis=es[0].isIntersecting;if(vis&&!raf)raf=requestAnimationFrame(tk)}).observe(bw);
- bw.addEventListener('pointermove',e=>{const r=bw.getBoundingClientRect();tx=-((e.clientY-r.top)/r.height-.5)*20;ty=((e.clientX-r.left)/r.width-.5)*28;last=performance.now()});
- bw.addEventListener('pointerleave',()=>{last=0});
- addEventListener('deviceorientation',e=>{if(e.beta==null||!vis)return;card3d.gyro=true;tx=Math.max(-18,Math.min(18,(e.beta-45)*.5));ty=Math.max(-24,Math.min(24,e.gamma*.7));last=performance.now()});
- const tap=()=>{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&!card3d.gyro){DeviceOrientationEvent.requestPermission().then(r=>{card3d.gyro=r==='granted'}).catch(()=>{})}onTap&&onTap()};
- bc.addEventListener('click',tap);bc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap()}});
- return{flip(x){flipT=x==null?(flipT?0:180):(x?180:0);return!!flipT},spin(){flipC=-360;flipT=0}}}
-
-/* QR de verdad: versión 1 (21×21), corrección M, modo byte, hasta 14 caracteres */
-function qr1(text){
- const N=21,data=[...new TextEncoder().encode(text)].slice(0,14),bits=[];
- const put=(x,n)=>{for(let i=n-1;i>=0;i--)bits.push(x>>i&1)};
- put(4,4);put(data.length,8);data.forEach(b=>put(b,8));put(0,Math.min(4,128-bits.length));
- while(bits.length%8)bits.push(0);
- const cw=[];for(let i=0;i<bits.length;i+=8)cw.push(parseInt(bits.slice(i,i+8).join(''),2));
- for(let p=0;cw.length<16;p^=1)cw.push(p?0x11:0xEC);
- const EXP=[],LOG=[];for(let i=0,x=1;i<255;i++){EXP[i]=x;LOG[x]=i;x<<=1;if(x&256)x^=0x11d}
- const mul=(a,b)=>a&&b?EXP[(LOG[a]+LOG[b])%255]:0;
- let gen=[1];for(let i=0;i<10;i++){const g=[...gen,0];for(let j=0;j<gen.length;j++)g[j+1]^=mul(gen[j],EXP[i]);gen=g}
- const rem=Array(10).fill(0);cw.forEach(b=>{const f=b^rem.shift();rem.push(0);for(let j=0;j<10;j++)rem[j]^=mul(gen[j+1],f)});
- const stream=[];[...cw,...rem].forEach(b=>{for(let i=7;i>=0;i--)stream.push(b>>i&1)});
- const m=Array.from({length:N},()=>Array(N).fill(0)),f=Array.from({length:N},()=>Array(N).fill(false));
- const fn=(r,c,x)=>{if(r<0||c<0||r>=N||c>=N)return;m[r][c]=x?1:0;f[r][c]=true};
- [[0,0],[0,N-7],[N-7,0]].forEach(([r0,c0])=>{for(let y=-1;y<=7;y++)for(let x=-1;x<=7;x++){const inb=x>=0&&x<=6&&y>=0&&y<=6;fn(r0+y,c0+x,inb&&(x===0||x===6||y===0||y===6||(x>=2&&x<=4&&y>=2&&y<=4)))}});
- for(let i=8;i<N-8;i++){fn(6,i,i%2===0);fn(i,6,i%2===0)}
- for(let i=0;i<9;i++){if(!f[8][i])fn(8,i,0);if(!f[i][8])fn(i,8,0)}
- for(let i=0;i<8;i++){fn(8,N-1-i,0);fn(N-1-i,8,0)}
- fn(N-8,8,1);
- let k=0,up=true;
- for(let c=N-1;c>0;c-=2){if(c===6)c--;for(let i=0;i<N;i++){const r=up?N-1-i:i;for(const cc of[c,c-1])if(!f[r][cc])m[r][cc]=stream[k++]||0}up=!up}
- const MASK=[(r,c)=>(r+c)%2===0,(r,c)=>r%2===0,(r,c)=>c%3===0,(r,c)=>(r+c)%3===0,(r,c)=>((r>>1)+Math.floor(c/3))%2===0,(r,c)=>(r*c)%2+(r*c)%3===0,(r,c)=>((r*c)%2+(r*c)%3)%2===0,(r,c)=>((r+c)%2+(r*c)%3)%2===0];
- const build=q=>{const g=m.map(r=>r.slice());for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!f[r][c]&&MASK[q](r,c))g[r][c]^=1;
-  let fm=q,rm=fm<<10;for(let i=14;i>=10;i--)if(rm>>i&1)rm^=0x537<<(i-10);fm=((fm<<10)|rm)^0x5412;const b=i=>fm>>i&1;
-  for(let i=0;i<=5;i++)g[i][8]=b(i);g[7][8]=b(6);g[8][8]=b(7);g[8][7]=b(8);for(let i=9;i<15;i++)g[8][14-i]=b(i);
-  for(let i=0;i<8;i++)g[8][N-1-i]=b(i);for(let i=8;i<15;i++)g[N-15+i][8]=b(i);g[N-8][8]=1;return g};
- const pen=g=>{let p=0,dark=0;
-  for(let r=0;r<N;r++)for(let rc=0;rc<2;rc++){let run=1;for(let c=1;c<N;c++){const a=rc?g[c][r]:g[r][c],b=rc?g[c-1][r]:g[r][c-1];if(a===b){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}
-   const line=(rc?g.map(x=>x[r]):g[r]).join('');for(const pat of['10111010000','00001011101']){let i=-1;while((i=line.indexOf(pat,i+1))>=0)p+=40}}
-  for(let r=0;r<N-1;r++)for(let c=0;c<N-1;c++){const x=g[r][c];if(x===g[r][c+1]&&x===g[r+1][c]&&x===g[r+1][c+1])p+=3}
-  g.forEach(r=>r.forEach(x=>dark+=x));return p+Math.floor(Math.abs(dark*20/(N*N)-10))*10};
- let best=null,bp=1e9;for(let q=0;q<8;q++){const g=build(q),p=pen(g);if(p<bp){bp=p;best=g}}
- return best}
-function drawQr(code){const c=$('#mQr'),x=c.getContext('2d'),g=qr1(code),N=g.length,q=2,s=c.width/(N+2*q);
- x.fillStyle='#efe7d6';x.fillRect(0,0,c.width,c.height);x.fillStyle='#1b1410';
- for(let r=0;r<N;r++)for(let k=0;k<N;k++)if(g[r][k])x.fillRect(Math.round((k+q)*s),Math.round((r+q)*s),Math.ceil(s),Math.ceil(s))}
-
-/* ===== socios: la tarjeta se sella con lo que te tomas ===== */
-const KEY=N.slug+'_club_v1',TJ=N.tarjeta,F=TJ.frases,MED=TJ.medio||3,PRE=String(TJ.prefijo||N.slug).toUpperCase().slice(0,9);
-{const V={tinta:'--card-ink',suave:'--card-soft',codigo:'--card-code',historial:'--card-hist',regalo:'--card-gift',regalo_tinta:'--card-gift-ink'},c={...(TJ.fondo?LOCAL.tintas(TJ.fondo):{}),...(TJ.colores||{})};for(const k in V)if(c[k])$('#mcw').style.setProperty(V[k],c[k])}
-const store={get(){try{return JSON.parse(localStorage.getItem(KEY))||{users:{},cur:null}}catch(e){return{users:{},cur:null}}},set(x){try{localStorage.setItem(KEY,JSON.stringify(x))}catch(e){}}};
-let user=null;
-const memberCard=card3d($('#mcw'),$('#mcard'),()=>{const b=memberCard.flip();$('#mcHint').textContent=b?'Toca otra vez para volver a la cara de delante.':'Toca la tarjeta para darle la vuelta.'});
-const SX=[10.4,26.1,42,57.9,73.6,89.8];
-const DEMO=(TJ.demo||PL.slice(0,6).map(d=>d.id)).map(id=>PL.find(d=>d.id===id)).filter(Boolean).map(d=>[d.id,d.name,d.price[0]]);
-{const li=$$('#rewards li');li[0].dataset.at=MED;li[0].querySelector('span').innerHTML='<b>'+MED+' sellos</b>'+LOCAL.esc(F.lista_medio);li[1].querySelector('span').innerHTML='<b>6 sellos</b>'+LOCAL.esc(F.lista_final)}
-const Falta=n=>falta(n).replace(/^t/,'T');
-const IGIFT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="1.5"/><path d="M12 9v11.5M3.5 13h17M12 9C10 4.6 5.8 5 6.3 7.4 6.7 9 12 9 12 9zM12 9c2-4.4 6.2-4 5.7-1.6C17.3 9 12 9 12 9z"/></svg>';
-const stampsOf=u=>u?u.uses.filter(x=>x.id).slice(-u.count):[];
-function drawStamps(){const n=user?user.count:0,ids=stampsOf(user);
- $('#mStamps').innerHTML=SX.map((x,k)=>k>=n?'':k===5?`<div class="m-st gift" style="left:${x}%">${IGIFT}</div>`:`<div class="m-st" style="left:${x}%;background-image:url(${LOCAL.plato((ids[k]&&ids[k].id)||DEMO[0][0])})"></div>`).join('')}
-function stampAnim(){const el=$('#mStamps').lastElementChild;if(!el||RM)return;
- const w=$('#mcw').clientWidth,dx=w*.5;gsap.fromTo(el,{x:dx,rotation:dx*360/(Math.PI*w*.108),opacity:0},{x:0,rotation:0,opacity:1,duration:1,ease:'power3.out'});
- setTimeout(()=>{const r=document.createElement('div');r.className='m-rip';r.style.left=el.style.left;$('#mStamps').appendChild(r);
-  gsap.fromTo(r,{scale:1,opacity:.9},{scale:1.9,opacity:0,duration:.7,ease:'power2.out',onComplete:()=>r.remove()});
-  gsap.fromTo('#mcw',{y:0},{y:4,duration:.08,yoyo:true,repeat:1})},900)}
-const falta=n=>n===1?'te falta 1':'te faltan '+n;
-function render(){const u=user,c=u?u.count:0,sec=$('#cupones');document.body.classList.toggle('club-on',!!u);
- $('#mName').textContent=u?(u.name||'Socio'):($('#nm').value.trim()||'Tu nombre');$('#mNum').textContent=u?'Socio n.º '+u.num:'Socio n.º ····';
- $('#mLeft').textContent=!u?'Únete y llévate el primer sello':c>=6?F.final_listo:c>=MED?F.medio_ganado+' '+Falta(6-c)+' '+F.falta_final:Falta(MED-c)+' '+F.falta_medio;
- drawStamps();$('#mCode').textContent=u?u.code:PRE+'-····';drawQr(u?u.code:PRE);
- $('#mHist').innerHTML=u&&u.uses.length?'<b>Lo último</b>'+u.uses.slice(-3).reverse().map(x=>`<span>${x.date} ${x.item}</span>`).join(''):'<span>Aquí verás lo último que te has tomado.</span>';
- $('#cT').innerHTML=u?'hola, '+(u.name||'socio').split(' ')[0].replace(/[<>&]/g,'')+'.':LOCAL.esc(TX.tarjeta.titulo).replace(/\n/g,' <br>');{const ls=partir($('#cT'));if(LN['#cT']&&window.gsap)gsap.set(ls,{yPercent:108})}
- $('#cLead').textContent=!u?TX.tarjeta.lead:c>=6?F.final_completo:c>=MED?`Llevas ${c} de 6 sellos. ${F.medio_tuyo} y ${falta(6-c)} ${F.falta_final_largo}.`:`Llevas ${c} de 6 sellos: ${falta(MED-c)} ${F.falta_medio_largo}.`;
- $$('#rewards li').forEach(li=>li.classList.toggle('got',c>=+li.dataset.at));
- $('#cJoin').hidden=!!u||sec.classList.contains('joining');$('#jform').hidden=!!u||!sec.classList.contains('joining');$('#mon').hidden=!u;
- const h=$('#hist'),us=u?u.uses.slice(-3).reverse():[];h.hidden=!us.length;
- h.innerHTML=us.length?'<h3>Lo último que te has tomado</h3><ul>'+us.map(x=>`<li><img src="${LOCAL.plato(x.id||DEMO[0][0])}" alt="" width="36" height="36"><span>${x.item}</span><time>${x.date}</time></li>`).join('')+'</ul>':''}
-function save(){if(!user)return;const s=store.get();s.users[user.tel]=user;s.cur=user.tel;store.set(s)}
-function useNow(item,id){if(!user)return;const d=new Date(),date=d.getDate()+'/'+(d.getMonth()+1);
- if(user.count>=6){user.count=0;user.rewards=(user.rewards||0)+1;user.uses.push({date,item:F.canje});save();render();toast(F.canje_aviso);return}
- user.count++;user.uses.push({date,item,id});save();memberCard.flip(false);$('#mcHint').textContent='Toca la tarjeta para darle la vuelta.';render();stampAnim();
- toast(user.count>=6?F.aviso_final:user.count===MED?F.aviso_medio:'Sello nuevo en tu tarjeta. '+Falta(user.count<MED?MED-user.count:6-user.count)+' '+(user.count<MED?F.falta_medio_corto:F.falta_final_largo)+'.')}
-/* sincronizado: si la cuenta cambia en otra pestaña (o en el panel del local), la tarjeta se actualiza sola */
-addEventListener('storage',e=>{if(e.key!==KEY||!user)return;const u=store.get().users[user.tel];if(!u)return;const old=user.count;user=u;render();if(u.count>old)stampAnim()});
-$('#joinOpen').onclick=()=>{$('#cupones').classList.add('joining');render();setTimeout(()=>$('#nm').focus({preventScroll:true}),150)};
-$('#nm').addEventListener('input',e=>{if(!user)$('#mName').textContent=e.target.value.trim()||'Tu nombre'});
-$('#jform').addEventListener('submit',e=>{e.preventDefault();const tel=$('#tel').value.replace(/\D/g,'');if(tel.length<9){toast('Pon tu número de WhatsApp, con sus 9 cifras.');$('#tel').focus();return}
- const s=store.get(),sec=$('#cupones');if(s.users[tel]){user=s.users[tel];sec.classList.remove('joining');save();render();memberCard.spin();toast('Hola de nuevo, '+(user.name||'socio')+'.');return}
- if(!$('#ok').checked){toast('Marca la casilla para crear tu tarjeta.');$('#ok').focus();return}
- const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
- user={tel,name:$('#nm').value.trim(),num:String(1000+Object.keys(s.users).length*7+Math.floor(Math.random()*7)),code:PRE+'-'+[0,1,2,3].map(()=>A[Math.floor(Math.random()*A.length)]).join(''),count:0,rewards:0,uses:[]};
- sec.classList.remove('joining');save();render();memberCard.spin();setTimeout(()=>useNow(F.bienvenida,DEMO[0][0]),1300)});
-$('#logout').onclick=()=>{const s=store.get();s.cur=null;store.set(s);user=null;$('#nm').value='';$('#tel').value='';$('#ok').checked=false;memberCard.flip(false);render();toast('Sesión cerrada en este navegador.')};
-/* pago con el móvil en barra (demo de cómo iría con NFC) */
-let nfcT=0;
-$('#payBtn').onclick=()=>{if(!user)return;const n=$('#nfc'),free=user.count>=6,it=DEMO[user.uses.length%DEMO.length];n.className='nfc field on';n.inert=false;n.removeAttribute('aria-hidden');
- $('#nfcT').textContent='acerca el móvil';$('#nfcS').textContent=free?F.nfc_gratis:it[1]+', '+eur(it[2])+'.';
- requestAnimationFrame(()=>n.classList.add('go'));
- nfcT=setTimeout(()=>{n.classList.add('ok');$('#nfcT').textContent=free?F.nfc_invita:'pago aceptado';$('#nfcS').textContent=free?'Empiezas una tarjeta nueva.':'Se sella en tu tarjeta.';
-  nfcT=setTimeout(()=>{n.className='nfc field';n.inert=true;n.setAttribute('aria-hidden','true');setTimeout(()=>useNow(it[1],it[0]),400)},1300)},2000)};
-$('#nfcX').onclick=()=>{clearTimeout(nfcT);const n=$('#nfc');n.className='nfc field';n.inert=true;n.setAttribute('aria-hidden','true')};
-/* al volver: si ya pusiste tu número en este navegador, entras directo */
-(function(){const s=store.get();if(s.cur&&s.users[s.cur]){user=s.users[s.cur];if(user.count==null)user.count=0;user.uses=user.uses||[]}render()})();
+/* ===== la tarjeta de la casa (js/tarjeta.js): solo en los locales que la tienen ===== */
+if(LOCAL.tiene.tarjeta){const s=document.createElement('script');s.src='js/tarjeta.js?v=37807015';document.body.appendChild(s)}
 </script>
 </body>
 </html>

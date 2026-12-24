@@ -8,9 +8,10 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#22160f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/base.css">
-<script src="data/negocio.js"></script>
-<script src="js/local.js?v=20261224b"></script>
+<link rel="stylesheet" href="css/base.css?v=7a0f023b">
+<script src="data/negocio.js?v=b41aa5b4"></script>
+<script src="js/piezas.js?v=40517819"></script>
+<script src="js/local.js?v=1a262a02"></script>
 <style>
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:var(--top);padding:env(safe-area-inset-top,0px) var(--m) 0}
 .wm{display:flex;align-items:baseline;gap:.45em;min-height:44px;font:700 1.625rem/1 var(--font);letter-spacing:-.05em;text-decoration:none}
@@ -76,7 +77,7 @@ main{padding:0 var(--m)}
 <script>
 const N=window.NEGOCIO;LOCAL.pintar();
 /* si el alojamiento bloquea los archivos de fuente, se cargan las mismas incrustadas */
-if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
+if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css?v=a41cc76b';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
 const INFO={
  disco:{idea:'El plato es el único motivo: todo lo que gira, se elige o se sella es un disco. Botones redondos y los colores del propio local.',foto:'Llena la portada. Al deslizar, sube la carta.',va:'Cafeterías de trato cercano, con una marca redonda y amable.',tipo:'Pilcrow Rounded. Los colores los pone el local.'},
  plato:{idea:'El plato de la casa llega enorme sobre un campo de color, se abre en lo que lleva y, al meterte en él, aparece el local.',foto:'Sale al final, a través del plato.',va:'Sitios con un producto estrella: brunch, pastelería, café de especialidad.',tipo:'Schibsted Grotesk. Negro, blanco roto y carmesí.'},

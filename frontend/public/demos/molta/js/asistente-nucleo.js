@@ -126,8 +126,8 @@ function motorDe(K,N,S,cfg,{aplicar,ahora}){const t=()=>ahora?ahora():Date.now()
 
 /* precios de la carta y horas de apertura, para revisar el texto libre */
 function guardas(M){const N=M.N,precios=new Set();N.carta.productos.forEach(p=>p.price.forEach(x=>precios.add(Math.round(x*100))));
- const tramos=[];Object.values(N.horario).forEach(ts=>ts.forEach(([a,b])=>{const f=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};tramos.push([f(a),f(b)])}));
- return{precios,horasOk:m=>tramos.some(([a,b])=>m>=a&&m<=b)}}
+ const tramos=[];Object.values(N.horario).forEach(ts=>ts.forEach(([a,b])=>{const f=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};const x=f(a),y=f(b);tramos.push([x,y<=x?y+1440:y])}));
+ return{precios,horasOk:m=>tramos.some(([a,b])=>(m>=a&&m<=b)||(m+1440>=a&&m+1440<=b))}}
 
 g.AsistenteNucleo={HERRAMIENTAS,contexto,turno,motorDe,revisar,PLANTILLA,MAX_MSG,MAX_TURNOS};
 })(typeof globalThis!=='undefined'?globalThis:this);

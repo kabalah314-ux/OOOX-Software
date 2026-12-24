@@ -36,6 +36,9 @@ async def main():
         d = await c.evaluate(f"Oficio.estado().avisos.find(a=>a.id==='{id1}').cli.dir")
         es('C/ Mayor 5' in d and 'portal B' in d and 'piso 3' in d and 'puerta 2ª' in d and 'timbre Prueba' in d, f'aviso: la dirección lleva portal, piso, puerta y timbre ({d})')
         es('Visitante Prueba' in await c.locator('main').inner_text(), 'aviso: se ve el nombre que ha escrito el visitante')
+        # en Chrome la pantalla cambia con una transición y la guía se repinta al acabar: se espera a que lo haga
+        try: await c.wait_for_function("document.querySelector('#rec').textContent.includes('2/6')", timeout=4000)
+        except Exception: pass
         es('2/6' in await c.locator('#rec').inner_text(), 'guía: pasa sola al paso 2')
         # lo urgente sin técnico sale arriba en Ahora
         await c.goto(B + '#/bandeja'); await c.wait_for_selector('.fila')

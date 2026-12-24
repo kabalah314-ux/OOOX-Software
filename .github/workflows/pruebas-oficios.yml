@@ -27,7 +27,7 @@ jobs:
   reglas:
     name: Reglas y datos
     runs-on: ubuntu-24.04   # sistema fijo, como la versión del probador: «latest» cambia solo con los años
-    timeout-minutes: 25
+    timeout-minutes: 60   # de noche van el triple de recorridos: con 25 se cortaba casi siempre (visto el 24-12-2026)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

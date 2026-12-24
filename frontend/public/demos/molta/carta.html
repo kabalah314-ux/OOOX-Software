@@ -9,10 +9,10 @@
 <meta name="theme-color" content="#f4eadc">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/carta/disc-flatwhite.webp" as="image" fetchpriority="high"><!-- el primer plato de la carta: así la mesa no sale vacía al abrir -->
-<link rel="stylesheet" href="css/base.css">
-<script src="data/negocio.js?v=20261216"></script>
-<script src="js/local.js?v=20261224b"></script>
+<link rel="stylesheet" href="css/base.css?v=7a0f023b">
+<script src="data/negocio.js?v=b41aa5b4"></script>
+<script src="js/piezas.js?v=40517819"></script>
+<script src="js/local.js?v=1a262a02"></script>
 <style>
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
@@ -182,6 +182,13 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .thanks{position:fixed;inset:0;z-index:70;display:grid;align-content:center;justify-items:start;gap:22px;padding:var(--top) var(--m) calc(28px + var(--sb));overflow:auto;opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s .4s}
 .thanks.on{opacity:1;visibility:visible;transition:opacity .4s ease,visibility 0s}
 .thanks h2{font:700 var(--step-display)/.92 var(--font);letter-spacing:-.05em;text-transform:lowercase;margin-left:-.04em}
+/* el pedido para recoger, tal como le llega al local por WhatsApp */
+.msj{width:min(440px,100%);max-height:38svh;overflow:auto;padding:16px 20px;border-radius:22px 22px 22px 6px;background:var(--field-surface);color:var(--field-ink);white-space:pre-line;line-height:1.45;overflow-wrap:anywhere}
+.thanks .btns{align-items:center}
+/* carta sin pedido (pedido:'no' o sin WhatsApp): se ve el precio y no hay nada que añadir */
+.precio{display:none;font:700 var(--step-lead)/1 var(--font);letter-spacing:-.03em;min-height:52px;align-items:center}
+.sinpedido .precio{display:flex}
+.sinpedido :is(.add,.cartbtn,.radd){display:none}
 .steps{display:flex;gap:clamp(18px,4vw,44px)}
 .steps li{display:flex;align-items:center;gap:10px;font-weight:500;color:var(--field-muted);transition:color .4s ease}
 .steps i{width:22px;height:22px;border-radius:50%;background:var(--field-surface);transition:background-color .4s ease,transform .5s var(--ease-out)}
@@ -243,6 +250,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
     <div class="buy sw" id="buy">
       <div class="seg" id="blend" role="group" aria-label="Opciones"></div>
       <button class="btn pri add" id="addBtn"><span id="addT">Añadir al pedido</span><b id="dPrice"></b></button>
+      <p class="precio" id="soloP"></p>
     </div>
 
     <div class="deck" id="deck">
@@ -262,7 +270,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
   <div class="shd"><h2 id="dT">tu pedido</h2><button class="rb" id="closeCart" aria-label="Cerrar el pedido"></button></div>
   <div class="items" id="items"></div>
   <div class="df" id="df">
-    <fieldset class="pick" id="pickF"><legend>Hora de recogida</legend><div class="chips" id="chips"></div></fieldset>
+    <fieldset class="pick" id="pickF"><legend id="pickL">Hora de recogida</legend><div class="chips" id="chips"></div></fieldset>
     <label class="fld" id="nameL"><span>Nombre para el pedido</span><input id="nameIn" autocomplete="given-name" maxlength="24" enterkeyhint="done"></label>
     <table class="tot">
       <tr><th scope="row">Subtotal</th><td id="sub">0,00 €</td></tr>
@@ -276,11 +284,10 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 </aside>
 
 <section class="thanks field" id="thanks" role="dialog" aria-modal="true" aria-labelledby="thx" aria-hidden="true" inert>
-  <h2 id="thx">gracias.</h2>
+  <h2 id="thx">casi está.</h2>
   <p class="lead" id="tline"></p>
-  <ol class="steps" aria-label="Estado del pedido"><li id="s1"><i></i>Recibido</li><li id="s2"><i></i>Preparando</li><li id="s3"><i></i>Listo</li></ol>
-  <ul class="sum" id="sumList"></ul>
-  <div class="btns"><button class="btn pri" id="back">Volver a la carta</button><a class="btn" id="waLink" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>
+  <p class="msj" id="tmsg" tabindex="0" aria-label="El mensaje con tu pedido"></p>
+  <div class="btns"><a class="btn pri" id="waLink" href="https://wa.me/" target="_blank" rel="noopener">Abrir WhatsApp</a><button class="btn" id="back">Ya lo he enviado</button><button class="tb" id="cambia">Cambiar algo</button></div>
 </section>
 
 <section class="thanks field mesav" id="mesaV" role="dialog" aria-modal="true" aria-labelledby="mvT" aria-hidden="true" inert>
@@ -304,17 +311,17 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 
 <div class="toast" id="ctoast" role="status" aria-live="polite"></div>
 
-<script src="js/gsap.min.js"></script>
-<script src="js/sala-nucleo.js?v=20261216"></script>
-<script src="js/sala.js?v=20261216"></script>
-<script src="js/mazo.js?v=20261224b"></script>
+<script src="js/gsap.min.js?v=28033e44"></script>
+<script src="js/horario.js?v=506a7ab6"></script>
+<script src="js/sala-nucleo.js?v=2707a713"></script>
+<script src="js/sala.js?v=d8dbb309"></script>
+<script src="js/mazo.js?v=e1aa2647"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const EMB=new URLSearchParams(location.search).has('embed');if(EMB)document.documentElement.classList.add('emb');
 const aWeb=m=>{if(EMB&&parent!==window)parent.postMessage(m,'*')};   // mensajes a la página que lleva la carta dentro
 let EJE='',QUIETA=true;   // EJE: de quién es el dedo ahora (x: del plato; y: de la página). QUIETA: la carta está parada en pantalla
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const WA=(window.NEGOCIO.whatsapp||'');
 const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const I={l:ic('M14.5 5.5 8 12l6.5 6.5'),r:ic('M9.5 5.5 16 12l-6.5 6.5'),up:ic('M5.5 14.5 12 8l6.5 6.5'),x:ic('M6 6l12 12M18 6 6 18'),plus:ic('M12 5v14M5 12h14'),minus:ic('M5 12h14'),ok:ic('M5 12.5l5 5 9-10.5')};
 
@@ -328,7 +335,8 @@ const GR=(()=>{const hay=[...new Set(D.map(d=>d.sec))],g=(C.grupos||[]).map(([n,
 const SECS=GR.length?GR.flatMap(x=>x[1]):[...new Set(D.map(d=>d.sec))],GOF={};GR.forEach(([n,ss])=>ss.forEach(s=>{GOF[s]=n}));
 const PARTES=GR.length?GR.map(x=>x[0]):SECS,solo=([n,ss])=>ss.length===1&&ss[0]===n;
 /* en la mesa: el QR de cada mesa abre carta.html?mesa=5 · con &sala=1 es el camarero tomando nota */
-const QS=new URLSearchParams(location.search),mq=parseInt(QS.get('mesa'),10)||0,MESA=mq>=1&&mq<=SALA.cfg.mesas?mq:0,STAFF=MESA>0&&QS.has('sala');
+const ROOT0=document.documentElement,QS=new URLSearchParams(location.search),mq=parseInt(QS.get('mesa'),10)||0,TI=LOCAL.tiene,MESA=TI.mesa&&mq>=1&&mq<=SALA.cfg.mesas?mq:0,STAFF=MESA>0&&QS.has('sala'),PED=TI.pedido||MESA>0;   // PED: se puede pedir
+ROOT0.classList.toggle('sinpedido',!PED);
 let OUT=new Set();
 LOCAL.pintar();if(!EMB){const mk=()=>LOCAL.marca($('.chead .wm'));mk();addEventListener('load',mk);addEventListener('resize',mk)}document.title='La carta de '+N.nombre+(N.apellido?', '+N.apellido:'');
 const eur=LOCAL.eur,P=i=>LOCAL.plato(D[i].id,true),T=i=>LOCAL.plato(D[i].id);
@@ -434,7 +442,7 @@ function fill(i){const d=D[i];
  $('#dAlg').textContent=notes(d)||'Sin alérgenos declarados.';
  if(i!==fill.last)blend=0;fill.last=i;
  const bl=$('#blend');bl.hidden=!d.opts;bl.innerHTML=d.opts?d.opts.map((o,k)=>`<button data-b="${k}" aria-pressed="${k===blend}">${o}</button>`).join(''):'';
- const out=OUT.has(d.id);$('#addBtn').disabled=out;$('#addT').textContent=out?'Agotado por hoy':d.opts&&innerWidth<=900?'Añadir':'Añadir al pedido';$('#dPrice').textContent=out?'':eur(priceOf(i));
+ const out=OUT.has(d.id);$('#addBtn').disabled=out;$('#addT').textContent=out?'Agotado por hoy':d.opts&&innerWidth<=900?'Añadir':'Añadir al pedido';$('#dPrice').textContent=out?'':eur(priceOf(i));$('#soloP').textContent=out?'Agotado por hoy':eur(priceOf(i));
  if(!out&&$('#addBtn').scrollWidth>$('#addBtn').clientWidth+1)$('#addT').textContent='Añadir';   // el precio no se sale nunca del botón
 
  const idx=D.map((x,k)=>k).filter(k=>D[k].sec===d.sec),nx=[];{let k=i;for(let n=0;n<(innerWidth>480?3:2);n++){k=libre(k,1);nx.push(k)}}
@@ -443,7 +451,7 @@ function fill(i){const d=D[i];
  pintaTabs();if(DOCK())veFila(i);
  $('#live').textContent=d.name+', '+eur(priceOf(i))+'. '+d.line;
  fitName();pre(i+1);pre(i-1);pre(i+2)}
-$('#blend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;blend=+b.dataset.b;[...$('#blend').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('#dPrice').textContent=eur(priceOf(cur));if(!RM)gsap.fromTo('#dPrice',{y:-8,opacity:0},{y:0,opacity:1,duration:.3,ease:'power2.out'})});
+$('#blend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;blend=+b.dataset.b;[...$('#blend').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('#dPrice').textContent=$('#soloP').textContent=eur(priceOf(cur));if(!RM)gsap.fromTo('#dPrice',{y:-8,opacity:0},{y:0,opacity:1,duration:.3,ease:'power2.out'})});
 
 /* ===== el plato: gira despacio, rueda con el dedo y sale rodando ===== */
 const st={x:0,a:0};const paint=()=>{rot.style.transform=`translate3d(${st.x.toFixed(1)}px,0,0) rotate(${st.a.toFixed(2)}deg)`};
@@ -559,7 +567,7 @@ function renderCart(bump){const{n,s}=totals();$('#cnt').textContent=n;
  $('#items').innerHTML=n?Object.entries(cart).map(([k,q])=>`<div class="it"><img src="${T(kIdx(k))}" alt="" width="52" height="52"><div><b>${kName(k)}</b><small>${eur(kPrice(k))}</small></div><div class="qty"><button class="rb" data-i="${k}" data-d="-1" aria-label="Quitar uno">${I.minus}</button><span>${q}</span><button class="rb" data-i="${k}" data-d="1" aria-label="Añadir uno">${I.plus}</button></div></div>`).join('')
   :'<div class="empty"><p class="lead">'+(MESA?'Tu pedido está vacío. Elige algo de la carta y te lo llevamos a la mesa.':'Tu pedido está vacío. Elige algo de la carta y lo tendrás listo en barra.')+'</p><button class="btn pri" id="emptyGo">Ver la carta</button></div>';
  $('#df').hidden=!n;$('#sub').textContent=eur(s);$('#iva').textContent=eur(s-s/(1+(C.iva||10)/100));$('#total').textContent=eur(s);
- $('#send').textContent=MESA?(STAFF?'Anotar en la mesa '+MESA:'Pedir a la mesa '+MESA):n?'Enviar pedido de '+eur(s):'Enviar pedido';postCart(bump);
+ $('#send').textContent=MESA?(STAFF?'Anotar en la mesa '+MESA:'Pedir a la mesa '+MESA):'Pedir por WhatsApp';postCart(bump);
  if(bump){const c=$('#cartBtn');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}}
 $('#items').addEventListener('click',e=>{if(e.target.closest('#emptyGo')){closeCart();openSheet();return}const b=e.target.closest('button[data-i]');if(!b)return;const i=b.dataset.i;cart[i]=(cart[i]||0)+ +b.dataset.d;if(cart[i]<=0)delete cart[i];renderCart()});
 $('#nameIn').addEventListener('input',()=>{$('#err').hidden=true});
@@ -569,25 +577,26 @@ $('#addBtn').onclick=()=>{if(OUT.has(D[cur].id))return;const k=keyOf(cur);cart[k
  f.firstChild.style.transform=`rotate(${st.a}deg)`;document.body.appendChild(f);
  const tx=to.left+to.width/2-(from.left+from.width/2),ty=to.top+to.height/2-(from.top+from.height/2);
  gsap.timeline({onComplete:()=>{f.remove();done()}}).to(f,{x:tx*.4,y:ty*.4-from.height*.25,scale:.45,rotation:120,duration:.32,ease:'power2.out'}).to(f,{x:tx,y:ty,scale:.06,rotation:300,duration:.36,ease:'power2.in'})};
-/* horas de recogida */
-function madrid(){const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());return(+p.find(x=>x.type==='hour').value)*60+(+p.find(x=>x.type==='minute').value)}
-let pick='';
-function chips(){const now=madrid();const ab=(C.abre||'9:00').split(':');let base=Math.max(now+25,ab[0]*60+ +ab[1]);base=Math.ceil(base/15)*15;const out=['En 10 minutos'];for(let k=0;k<3;k++){const m=base+k*15;out.push(Math.floor(m/60)%24+':'+('0'+m%60).slice(-2))}
- $('#chips').innerHTML=out.map((t,k)=>`<button type="button" class="chip" data-t="${t}" aria-pressed="${!k}">${t}</button>`).join('');pick=out[0]}
+/* horas de recogida: solo las que caen con el local abierto (js/horario.js). Sin horario en los datos no se pregunta la hora */
+let pick='';const horas=()=>Horario.recogida(N,null,{abre:C.abre,prepara:C.prepara||10});
+function chips(){const op=horas();pick=op.some(x=>x.frase===pick)?pick:op.length?op[0].frase:'';
+ $('#pickL').textContent=Horario.estado(N).abierto?'Hora de recogida':'Ahora está cerrado. ¿Cuándo lo recoges?';if(!MESA)$('#pickF').hidden=!op.length;
+ $('#chips').innerHTML=op.map(x=>`<button type="button" class="chip" data-t="${x.frase}" aria-pressed="${x.frase===pick}">${x.chip}</button>`).join('')}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$$('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));pick=b.dataset.t});
 function openCart(){closeSheet();chips();renderCart();document.body.classList.add('cart-open');modal($('#drawer'),true)}
 function closeCart(){if(!document.body.classList.contains('cart-open'))return;document.body.classList.remove('cart-open');modal($('#drawer'),false)}
 $('#cartBtn').onclick=openCart;$('#closeCart').onclick=closeCart;$('#scrim').onclick=()=>{closeCart();closeSheet()};
 /* enviar */
 $('#send').onclick=()=>{if(MESA){pedirMesa();return}const{n,s}=totals(),name=$('#nameIn').value.trim();if(!n)return;if(!name){$('#err').hidden=false;$('#nameIn').focus();return}
- const id=N.tarjeta.prefijo+'-'+(2300+Math.floor(Math.random()*700)),when=pick.startsWith('En')?'en 10 minutos':'a las '+pick;
- $('#thx').textContent='gracias, '+name.split(' ')[0]+'.';$('#tline').textContent=`Tu pedido ${id} estará ${when}. Pagas ${eur(s)} en barra al recogerlo.`;
- $('#sumList').innerHTML=Object.entries(cart).map(([k,q])=>`<li><span>${q} × ${kName(k)}</span><span>${eur(q*kPrice(k))}</span></li>`).join('');
- const msg=`Hola ${N.nombre}, pedido ${id} para recoger ${when}:\n`+Object.entries(cart).map(([k,q])=>`· ${q} × ${kName(k)}`).join('\n')+`\nTotal: ${eur(s)}\nA nombre de: ${name}`;
- $('#waLink').href='https://wa.me/'+(WA||'')+'?text='+encodeURIComponent(msg);
- closeCart();const th=$('#thanks');th.classList.add('on');modal(th,true);['#s1','#s2','#s3'].forEach(x=>$(x).classList.remove('on'));
- setTimeout(()=>$('#s1').classList.add('on'),500);setTimeout(()=>$('#s2').classList.add('on'),2400)};
-$('#back').onclick=()=>{const th=$('#thanks');th.classList.remove('on');modal(th,false);Object.keys(cart).forEach(k=>delete cart[k]);$('#nameIn').value='';renderCart()};
+ if(pick&&!horas().some(x=>x.frase===pick)){chips();aviso('Esa hora ya no se puede. Mira las que quedan.');return}   // la carta llevaba un rato abierta
+ /* el pedido sale escrito por el WhatsApp del local. La web no dice nunca que está recibido: eso lo contesta el local */
+ const msg=`Hola, ${N.nombre}. Soy ${name} y quiero pedir para recoger${pick?' '+pick:''}:\n`+Object.entries(cart).map(([k,q])=>`· ${q} × ${kName(k)}`).join('\n')+`\nTotal: ${eur(s)}. Lo pago al recogerlo.`;
+ $('#thx').textContent='casi está, '+name.split(' ')[0]+'.';$('#tmsg').textContent=msg;$('#waLink').href=Piezas.whatsapp(N,msg);
+ $('#tline').textContent=TI.wa?'Tu pedido está escrito en WhatsApp. Dale a enviar y el local te lo confirma por ahí.':'En la web de verdad, aquí se abre el WhatsApp del local con tu pedido ya escrito, y te lo confirman por ahí.';
+ closeCart();verEnvio(true);if(TI.wa)$('#waLink').click()};
+function verEnvio(on){const th=$('#thanks');th.classList.toggle('on',on);modal(th,on)}
+$('#back').onclick=()=>{verEnvio(false);Object.keys(cart).forEach(k=>delete cart[k]);$('#nameIn').value='';pick='';renderCart()};
+$('#cambia').onclick=()=>{verEnvio(false);openCart()};
 
 /* ===== en la mesa: pedir, sumarse con el código, llamar al camarero y pedir la cuenta ===== */
 const aviso=t=>{const e=$('#ctoast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3600)};
@@ -628,19 +637,19 @@ function pintaMesa(){const v=SALA.mesa(MESA);setOut(v.agotados);if(!MESA)return;
  ['mvMas','mvCam','mvCue','mvRes','mvTar','mvVol'].forEach(id=>{$('#'+id).hidden=!b.includes(id)});
  const cam=$('#mvCam');cam.disabled=!!v.avisos.camarero;cam.textContent=v.avisos.camarero?'Camarero avisado':'Llamar al camarero'}
 function pedirMesa(){const l=Object.entries(cart).map(([k,q])=>{const[i,b]=k.split('|');return{p:D[i].id,o:b==='-'?0:+b,q}});if(!l.length)return;
- (STAFF?SALA.nota(MESA,l):SALA.pedir(MESA,l)).then(r=>{if(r.error){if(r.error==='codigo'){closeCart();soloVer=false;abrirUnir();return}aviso(r.error==='vacio'?'Eso se acaba de agotar. Elige otra cosa.':'No se ha podido enviar. Prueba otra vez.');return}
+ (STAFF?SALA.nota(MESA,l):SALA.pedir(MESA,l)).then(r=>{if(r.error){if(r.error==='codigo'){closeCart();soloVer=false;abrirUnir();return}aviso({vacio:'Eso se acaba de agotar. Elige otra cosa.',espera:'Ya hay pedidos esperando en esta mesa. En cuanto el camarero los acepte, podrás pedir más.',llave:'Escanea otra vez el código QR de tu mesa para pedir.',despacio:'Demasiado rápido: espera un momento.'}[r.error]||'No se ha podido enviar: puede que no haya conexión. Prueba otra vez.');return}
   Object.keys(cart).forEach(k=>delete cart[k]);renderCart();closeCart();if(STAFF)aviso('Anotado en la mesa '+MESA+'. Sale a cocina y a barra.');else{visto.rech=SALA.mesa(MESA).rechazado||visto.rech;abrirMesa()}})}
 $('#mvMas').onclick=cerrarMesa;
 $('#mvVol').onclick=()=>{const v=SALA.mesa(MESA);if(v.rechazado)visto.rech=v.rechazado;if(v.cerrada)visto.cerr=v.cerrada;guardaVisto();cerrarMesa()};
 $('#mvRes').onclick=$('#mvTar').onclick=()=>{const v=SALA.mesa(MESA);if(v.cerrada)visto.cerr=v.cerrada;guardaVisto()};
-$('#mvCam').onclick=()=>SALA.avisar(MESA,'camarero').then(r=>{if(!r.error)aviso('Avisado. Ahora va alguien a tu mesa.')});
-$('#mvCue').onclick=()=>SALA.avisar(MESA,'cuenta');
+$('#mvCam').onclick=()=>SALA.avisar(MESA,'camarero').then(r=>aviso(r.error?'No se ha podido avisar. Prueba otra vez o acércate a la barra.':'Avisado. Ahora va alguien a tu mesa.'));
+$('#mvCue').onclick=()=>SALA.avisar(MESA,'cuenta').then(r=>{if(r.error)aviso('No se ha podido pedir la cuenta. Prueba otra vez o llama al camarero.')});
 $('#cuentaBtn').onclick=abrirMesa;
 $('#unV').onclick=()=>{soloVer=true;cerrarUnir()};
 $('#unC').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'');$('#unE').hidden=true});
 $('#unF').addEventListener('submit',e=>{e.preventDefault();const c=$('#unC').value;if(c.length<4){$('#unE').textContent='Son 4 cifras.';$('#unE').hidden=false;return}
  SALA.unirse(MESA,c).then(r=>{if(!r.error){cerrarUnir();aviso('Estás en la mesa '+MESA+'. Lo que pidas va a la misma cuenta.');return}
-  $('#unE').textContent=r.error==='bloqueado'?'Demasiados intentos. Espera unos minutos o avisa al camarero.':r.error==='cerrada'?'Esa mesa ya no está abierta.':'Ese no es el código de esta mesa.';$('#unE').hidden=false;$('#unC').select()})});
+  $('#unE').textContent=r.error==='bloqueado'?'Demasiados intentos. Espera unos minutos o avisa al camarero.':r.error==='cerrada'?'Esa mesa ya no está abierta.':r.error==='llave'?'Escanea otra vez el código QR de tu mesa.':r.error==='codigo'?'Ese no es el código de esta mesa.':'No se ha podido entrar. Prueba otra vez.';$('#unE').hidden=false;$('#unC').select()})});
 $('#ivaL').textContent='IVA incluido ('+(C.iva||10)+' %)';
 if(MESA){document.documentElement.classList.add('enmesa');$('#wmS').textContent=STAFF?'nota, mesa '+MESA:'mesa '+MESA;$('#dT').textContent=STAFF?'nota, mesa '+MESA:'pedido, mesa '+MESA;
  $('#pickF').hidden=$('#nameL').hidden=true;$('#noteP').textContent=STAFF?'Sale directo a cocina y a barra, a la cuenta de la mesa.':'El camarero lo confirma y sale a cocina y a barra. Se paga al final, en la mesa.';$('#aSala').hidden=!STAFF}
@@ -652,7 +661,7 @@ if(MODO!=='rodar')platter2.style.clipPath='inset(0 0 0 100%)';if(MODO==='arco')a
 pImg.src=P(cur);ROOT.style.setProperty('--pc',D[cur].c);platter.style.background=D[cur].c;fit();fill(cur);if(MODO==='arco')arcoPinta();renderCart();pintaMesa();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fit();fitName()});
 /* si el alojamiento bloquea los archivos de fuente, se cargan las mismas incrustadas y se vuelve a medir */
-if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css';l.onload=()=>document.fonts.load('700 16px "Pilcrow Rounded"').then(()=>{fit();fitName()},()=>{});document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
+if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css?v=a41cc76b';l.onload=()=>document.fonts.load('700 16px "Pilcrow Rounded"').then(()=>{fit();fitName()},()=>{});document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
 
 /* entrada: el plato llega rodando (al cargar y cada vez que vuelves a la carta) */
 function intro(){if(RM||busy||dragging)return;

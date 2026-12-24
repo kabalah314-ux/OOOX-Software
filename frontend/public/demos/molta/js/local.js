@@ -14,11 +14,17 @@
  const propio=MODELOS[(N.diseno||{}).modelo]?N.diseno.modelo:'disco';
  let M=new URLSearchParams(location.search).get('modelo');if(!MODELOS[M])M=propio;
  R.dataset.modelo=M;
+ /* en la carta, el primer plato se pide ya: así la mesa no sale vacía al abrir */
+ if(R.dataset.pg==='carta'){const p=new URLSearchParams(location.search).get('p'),D=(N.carta||{}).productos||[],d=(D.find(x=>x.id===p)||D[0]||{}).id;if(d){const l=document.createElement('link');l.rel='preload';l.as='image';l.fetchPriority='high';l.href='assets/carta/disc-'+d+'.webp';document.head.appendChild(l)}}
  /* en la portada, la imagen que se ve primero se pide ya, sin esperar al resto de la página: el plato en «plato», la foto del local en los demás */
  if((document.currentScript||{dataset:{}}).dataset.portada!=null){const c=MODELOS[M],l=document.createElement('link'),d=(N.destacados||[])[0]||(((N.carta||{}).productos||[])[0]||{}).id;
   l.rel='preload';l.as='image';l.fetchPriority='high';l.href=M==='plato'?'assets/carta/disc-'+d+'.webp':'assets/entrada-'+(c.ori||(matchMedia('(min-aspect-ratio:1/1)').matches?'h':'v'))+'-'+(c.foto||'poster')+'.jpg';document.head.appendChild(l)}
  /* los colores propios del local valen para su modelo; al probar otro con ?modelo= manda la paleta de ese modelo */
  if(M===propio)Object.entries(N.color||{}).forEach(([k,v])=>R.style.setProperty('--'+k,v));
+ /* qué piezas tiene este local (js/piezas.js). Lo marcado con data-si="pieza" no se enseña si falta, y pintar() lo quita */
+ const tiene=Piezas.de(N);
+ {const no=['tarjeta','pago','pedido','mesa','resena','privado','opinion','prueba'].filter(k=>!tiene[k]);if(no.length){const s=document.createElement('style');s.textContent=no.map(k=>'[data-si="'+k+'"]').join(',')+'{display:none!important}';document.head.appendChild(s)}}
+ if(!tiene.pedido)R.classList.add('sinpedido');
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],N);
  const css=k=>getComputedStyle(R).getPropertyValue(k).trim();
@@ -26,13 +32,16 @@
  let PLATO='';const reserva=()=>PLATO||(PLATO='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="'+(css('--field-surface')||'#22345c')+'"/><circle cx="50" cy="50" r="34" fill="'+(css('--field')||'#1b2b4e')+'"/></svg>'));
  document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&/assets\/carta\//.test(t.getAttribute('src')||''))t.src=reserva()},true);
  /* al probar un modelo que no es el del local, los enlaces entre páginas lo conservan */
- const con=u=>{if(M===propio||/[?&]modelo=/.test(u))return u;const k=u.indexOf('#'),a=k<0?u:u.slice(0,k),h=k<0?'':u.slice(k);return a+(a.includes('?')?'&':'?')+'modelo='+M+h};
+ /* Cloudflare Pages y Vercel quitan el «.html» con una redirección: pidiendo ya la dirección limpia, la carta llega antes */
+ const EN_LINEA=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname),PAG=/^(index|carta|sala|prueba|modelos|asistente|legal)\.html/;
+ const limpia=u=>EN_LINEA?u.replace(/^index\.html/,'./').replace(PAG,'$1'):u;
+ const con=u=>limpia(conModelo(u)),conModelo=u=>{if(M===propio||/[?&]modelo=/.test(u))return u;const k=u.indexOf('#'),a=k<0?u:u.slice(0,k),h=k<0?'':u.slice(k);return a+(a.includes('?')?'&':'?')+'modelo='+M+h};
  window.LOCAL={
-  N,esc,get,con,MODELOS,
+  N,esc,get,con,MODELOS,tiene,
   modelo:M,propio,cfg:MODELOS[M],
   /* la hoja del modelo va después de los estilos de la página, para que mande ella. Escrita al vuelo, el navegador la espera
      antes de seguir; si el alojamiento no deja escribirla así, se cuelga a mano y la página se vuelve a medir cuando llega */
-  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=20261224b',hay=()=>document.querySelector('link[href="'+h+'"]');
+  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=fc70e402',hay=()=>document.querySelector('link[href="'+h+'"]');
    try{if(document.readyState==='loading')document.write('<link rel="stylesheet" href="'+h+'">')}catch(e){}
    if(!hay()){const l=document.createElement('link');l.rel='stylesheet';l.href=h;l.onload=()=>dispatchEvent(new Event('resize'));document.head.appendChild(l)}},
   /* lo que la web escribe encima de la tarjeta, según el color de su fondo: letra clara sobre oscuro y al revés */
@@ -47,11 +56,12 @@
   plato:(id,grande)=>'assets/carta/'+(grande?'disc-':'d-')+id+'.webp',
   /* rellena lo marcado con data-t (texto), data-href (enlace) y data-src (imagen) */
   pintar(raiz){const r=raiz||document;
+   r.querySelectorAll('[data-si]').forEach(e=>{if(!tiene[e.dataset.si])e.remove()});
    r.querySelectorAll('[data-t]').forEach(e=>{const v=get(e.dataset.t);if(v==null)return;const h=esc(v).replace(/\n/g,' <br>');if(e.innerHTML!==h)e.innerHTML=h});
    r.querySelectorAll('[data-href]').forEach(e=>{const v=get(e.dataset.href);if(v)e.setAttribute('href',v)});
    r.querySelectorAll('[data-src]').forEach(e=>{const v=get(e.dataset.src);if(v&&e.getAttribute('src')!==v)e.setAttribute('src',v)});
    r.querySelectorAll('[data-alt]').forEach(e=>{const v=get(e.dataset.alt);if(v!=null)e.setAttribute('alt',v)});
-   if(M!==propio)r.querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(/^(index|carta|sala|prueba)\.html/.test(h))a.setAttribute('href',con(h))});
+   if(M!==propio||EN_LINEA)r.querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(PAG.test(h))a.setAttribute('href',con(h))});
    if(M!=='disco'&&r===document){const m=document.querySelector('meta[name="theme-color"]'),c=css('--tema');if(m&&c)m.content=c}}
  };
 })();

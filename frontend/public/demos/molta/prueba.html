@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#22160f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/carta/disc-flatwhite.webp" as="image"><!-- la carta del móvil de la mesa abre con el flat white -->
-<link rel="stylesheet" href="css/base.css">
-<script src="data/negocio.js?v=20261216"></script>
-<script src="js/local.js?v=20261224b"></script>
+<link rel="stylesheet" href="css/base.css?v=7a0f023b">
+<script src="data/negocio.js?v=b41aa5b4"></script>
+<script src="js/piezas.js?v=40517819"></script>
+<script src="js/local.js?v=1a262a02"></script>
 <style>
 /* Prueba guiada: el móvil del cliente y el local, en una sola pantalla, para enseñar el sistema entero. */
 html,body{height:100%}
@@ -81,13 +81,13 @@ body{display:grid;grid-template-rows:auto auto minmax(0,1fr);background:var(--fi
   <button data-f="local" aria-pressed="false">Local<i hidden></i></button>
 </nav>
 
-<script src="js/sala-nucleo.js?v=20261216"></script>
-<script src="js/sala.js?v=20261216"></script>
+<script src="js/sala-nucleo.js?v=2707a713"></script>
+<script src="js/sala.js?v=d8dbb309"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const N=window.NEGOCIO,M=Math.min(5,SALA.cfg.mesas);
 LOCAL.pintar();document.title='Prueba una mesa de '+N.nombre;
-if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
+if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"'),alt=()=>{if(ok())return;const l=document.createElement('link');l.rel='stylesheet';l.href='css/fuentes.css?v=a41cc76b';document.head.appendChild(l)};document.fonts.load('700 16px "Pilcrow Rounded"').then(alt,alt)}
 $('#capC').textContent='El móvil del cliente, mesa '+M;
 $('#ifC').src=LOCAL.con('carta.html?mesa='+M+'&disp=cliente');$('#ifL').src=LOCAL.con('sala.html');
 let cargadoA=false,ver='cliente';

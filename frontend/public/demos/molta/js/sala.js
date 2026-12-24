@@ -10,7 +10,7 @@ window.SALA=(function(){
  const N=window.NEGOCIO,K=window.SalaNucleo,cfg=K.cfgDe(N),KEY='ooox_sala_'+N.slug,subs=[];
  const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
  const q=new URLSearchParams(location.search),URLB=((N.sala&&N.sala.servidor)||'').replace(/\/$/,'');
- let disp=ls.get('ooox_disp');if(!disp){disp='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);ls.set('ooox_disp',disp)}
+ let disp=ls.get('ooox_disp');if(!disp){disp='d'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);if((!window.LOCAL||LOCAL.tiene.mesa)&&(q.get('mesa')||/sala|prueba|asistente/.test(location.pathname)))ls.set('ooox_disp',disp)}
  if(q.get('disp')&&!URLB)disp='demo-'+q.get('disp').slice(0,12);   /* en la demo, un segundo «móvil» */
  const emit=()=>subs.forEach(f=>{try{f()}catch(e){console.error(e)}});
 
@@ -30,25 +30,36 @@ window.SALA=(function(){
  function local(tipo,d,rol){load();const r=K.aplicar(mem,cfg,Object.assign({tipo},d),{rol,disp});save();emit();return Promise.resolve(r)}
 
  /* ---------- con servidor ---------- */
- let vista=null,todo=null,ws=null,reint=0,miMesa=+q.get('mesa')||0;
- const clave=()=>ls.get('ooox_clave_'+N.slug)||'';
+ let vista=null,todo=null,ws=null,reint=0,miMesa=+q.get('mesa')||0,red='abriendo',latido=0,visto=0;   // red: abriendo · bien · cortada · clave (la clave guardada no vale)
+ const clave=()=>ls.get('ooox_clave_'+N.slug)||'',b64=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ /* la llave de la mesa viene en su QR (&k=). Se recuerda en el móvil por si se recarga la página sin ella */
+ const KK='ooox_llave_'+N.slug+'_'+miMesa;if(q.get('k'))ls.set(KK,q.get('k').slice(0,20));const llave=()=>q.get('k')||ls.get(KK)||'';
+ const cambia=r=>{if(red===r)return;red=r;emit()};
  function entra(d){if(d.vista)vista=d.vista;if(d.estado)todo=d.estado;emit()}
- function conecta(){if(!URLB)return;const u=URLB.replace(/^http/,'ws')+'/'+N.slug+'/ws?disp='+encodeURIComponent(disp)+(miMesa?'&mesa='+miMesa:'')+(clave()?'&clave='+encodeURIComponent(clave()):'');
-  try{ws=new WebSocket(u);ws.onopen=()=>{reint=0};ws.onmessage=e=>{try{entra(JSON.parse(e.data))}catch(_){}};ws.onclose=()=>{ws=null;setTimeout(conecta,Math.min(15000,1000*2**reint++))}}catch(e){setTimeout(conecta,5000)}}
- function remoto(tipo,d,rol){return fetch(URLB+'/'+N.slug+'/accion',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:Object.assign({tipo},d),disp,mesa:miMesa,clave:rol==='sala'?clave():''})})
-  .then(x=>x.json()).then(d=>{entra(d);return d.r||{error:'red'}}).catch(()=>({error:'red'}))}
- if(URLB){conecta();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ws)conecta()})}
+ function conecta(){if(!URLB||ws)return;const c=clave(),u=URLB.replace(/^http/,'ws')+'/'+N.slug+'/ws?disp='+encodeURIComponent(disp)+(miMesa?'&mesa='+miMesa:'');
+  try{const w=ws=c?new WebSocket(u,['sala','clave.'+b64(c)]):new WebSocket(u);
+   w.onmessage=e=>{visto=Date.now();if(e.data==='pong')return;reint=0;cambia('bien');try{entra(JSON.parse(e.data))}catch(_){}};
+   w.onclose=e=>{if(ws!==w)return;ws=null;clearInterval(latido);if(e.code===4001){todo=null;cambia('clave');return}cambia('cortada');setTimeout(conecta,Math.min(15000,1000*2**reint++))};
+   /* cada 20 s se pregunta si hay alguien: una wifi que se cae sin avisar deja la conexión «abierta» y muerta */
+   clearInterval(latido);visto=Date.now();latido=setInterval(()=>{if(ws!==w)return;if(Date.now()-visto>45000){try{w.close()}catch(_){}ws=null;clearInterval(latido);cambia('cortada');conecta();return}try{if(w.readyState===1)w.send('ping')}catch(_){}},20000)}
+  catch(e){ws=null;cambia('cortada');setTimeout(conecta,5000)}}
+ function remoto(tipo,d,rol){return fetch(URLB+'/'+N.slug+'/accion',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:Object.assign({tipo},rol==='sala'?{}:{k:llave()},d),disp,mesa:miMesa,clave:rol==='sala'?clave():''})})
+  .then(x=>x.json()).then(d=>{entra(d);if(rol==='sala'&&d.r&&d.r.error==='clave'){todo=null;cambia('clave')}return d.r||{error:'red'}}).catch(()=>{conecta();return{error:'red'}})}
+ if(URLB){conecta();document.addEventListener('visibilitychange',()=>{if(!document.hidden)conecta()});addEventListener('online',conecta)}
 
  const act=URLB?remoto:local;
  return{
   N,cfg,disp,remoto:!!URLB,
+  /* cómo va la conexión: siempre 'bien' en la demo · con servidor: 'abriendo', 'bien', 'cortada' o 'clave' */
+  red:()=>URLB?red:'bien',conClave:()=>!URLB||!!todo,
   on(f){subs.push(f)},
   /* lo que ve un cliente de su mesa · lo que ve el local entero */
   mesa(n){return URLB?(vista||{mesa:n,e:'libre',agotados:[],pend:[],l:[],total:0,tk:[],avisos:{}}):K.vistaCliente(load(),cfg,n,disp)},
   estado(){return URLB?(todo||K.nuevo()):load()},
   cuenta(n){return K.cuentaDe(this.estado(),n)},
   resumen(){return K.resumen(this.estado())},
-  entrar(c){ls.set('ooox_clave_'+N.slug,c);if(ws)try{ws.close()}catch(e){}else conecta()},
+  entrar(c){ls.set('ooox_clave_'+N.slug,String(c||'').trim());red='abriendo';const w=ws;ws=null;clearInterval(latido);if(w)try{w.close()}catch(e){}emit();conecta()},
+  salir(){try{localStorage.removeItem('ooox_clave_'+N.slug)}catch(e){}todo=null;this.entrar('')},
   /* cliente */
   pedir:(mesa,l)=>act('pedir',{mesa,l},'cliente'),
   unirse:(mesa,cod)=>act('unirse',{mesa,cod},'cliente'),

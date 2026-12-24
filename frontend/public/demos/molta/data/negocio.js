@@ -26,6 +26,8 @@ window.NEGOCIO={
 
  /* 0 domingo … 6 sábado. Cada día, sus tramos; un día cerrado es [] */
  horario:{1:[['8:00','17:00']],2:[['8:00','17:00']],3:[['8:00','17:00']],4:[['8:00','17:00']],5:[['8:00','17:00']],6:[['9:00','15:00']],0:[['9:00','15:00']]},
+ /* días sueltos que mandan sobre la semana: festivos, vacaciones, horarios especiales. [] es cerrado. Valen para «abierto ahora», las horas de recogida y las reservas */
+ festivos:{'2026-12-25':[],'2026-12-26':[],'2027-01-01':[],'2027-01-06':[]},
 
  /* diseño de la web: disco · plato · rotulo · mitad (se comparan en modelos.html).
     Para probar otro sin cambiar nada, añade ?modelo=plato al final de la dirección. Los colores de abajo son los del modelo elegido. */
@@ -73,14 +75,15 @@ window.NEGOCIO={
  /* reservas de mesa (las lleva el asistente de reservas o el local). Datos de ejemplo.
     mesas: [número, plazas] · juntar: mesas que se pueden unir · turno: minutos por reserva
     max: personas que reserva el asistente (más, pasa a una persona) · antelacion: días · paso: cada cuánto se ofrecen horas
-    margen: minutos mínimos desde ahora para reservar hoy · cerrado: días sin servicio (AAAA-MM-DD) */
+    margen: minutos mínimos desde ahora para reservar hoy · cerrado: días sin reservas aunque se abra (los festivos ya cuentan) */
  reservas:{
   mesas:[[1,2],[2,2],[3,2],[4,2],[5,4],[6,4],[7,4],[8,4],[9,6],[10,6]],
   juntar:[[7,8],[9,10]],
   turno:90,max:8,antelacion:14,paso:30,margen:30,
   asistente:'https://molta-asistente.kabalah314.workers.dev',   /* el Worker con la IA (asistente-molta/codigo/worker) */
   turnstile:'0x4AAAAAAGy6T6l4FfD5RYUv',   /* clave pública de Turnstile (widget molta-asistente, solo ooox.es) */
-  cerrado:['2026-12-25','2026-12-26','2027-01-01','2027-01-06']
+  cerrado:[]
+  /* medicion:true   cuando esté data/pruebas-asistente.json: enseña «¿Cuánto acierta?» en asistente.html */
  },
 
  /* asistente de llamadas (pack Ultra). De aquí y de la carta sale lo que sabe decir: herramientas/agente-llamadas.mjs.
