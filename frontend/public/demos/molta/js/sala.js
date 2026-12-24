@@ -46,8 +46,12 @@ window.SALA=(function(){
    /* cada 20 s se pregunta si hay alguien: una wifi que se cae sin avisar deja la conexión «abierta» y muerta */
    clearInterval(latido);visto=Date.now();latido=setInterval(()=>{if(ws!==w)return;if(Date.now()-visto>45000){try{w.close()}catch(_){}ws=null;clearInterval(latido);cambia('cortada');conecta();return}try{if(w.readyState===1)w.send('ping')}catch(_){}},20000)}
   catch(e){ws=null;cambia('cortada');setTimeout(conecta,5000)}}
- function remoto(tipo,d,rol){return fetch(URLB+'/'+N.slug+'/accion',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:Object.assign({tipo},rol==='sala'?{}:{k:llave()},d),disp,mesa:miMesa,clave:rol==='sala'?clave():''})})
-  .then(x=>x.json()).then(d=>{entra(d);if(rol==='sala'&&d.r&&/^(clave|bloqueado)$/.test(d.r.error)){todo=null;cambia(d.r.error)}return d.r||{error:'red'}}).catch(()=>{conecta();return{error:'red'}})}
+ /* lo que no se puede apuntar dos veces lleva una señal. Si no hay respuesta, se reintenta solo con la misma; y si aun así falla, volver a tocar con lo mismo en los 3 minutos siguientes la conserva */
+ const UNICAS=/^(pedir|nota|llamada|reservar|cambiarReserva)$/,senas={},duerme=ms=>new Promise(r=>setTimeout(r,ms));
+ function envia(cuerpo,veces){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);return fetch(URLB+'/'+N.slug+'/accion',{method:'POST',headers:{'content-type':'application/json'},body:cuerpo,signal:c.signal}).then(x=>x.json()).finally(()=>clearTimeout(t))
+  .catch(e=>veces?duerme(veces>1?800:2500).then(()=>envia(cuerpo,veces-1)):Promise.reject(e))}
+ function remoto(tipo,d,rol){const mia=UNICAS.test(tipo)&&tipo+JSON.stringify(d),t=Date.now(),s=mia?(senas[mia]&&t-senas[mia].t<18e4?senas[mia]:senas[mia]={t,u:t.toString(36)+Math.random().toString(36).slice(2,10)}):{},u=s.u;
+  return envia(JSON.stringify({a:Object.assign({tipo,u},rol==='sala'?{}:{k:llave()},d),disp,mesa:miMesa,clave:rol==='sala'?clave():''}),mia?2:0).then(d=>{if(mia)delete senas[mia];entra(d);if(rol==='sala'&&d.r&&/^(clave|bloqueado)$/.test(d.r.error)){todo=null;cambia(d.r.error)}return d.r||{error:'red'}}).catch(()=>{conecta();return{error:'red'}})}
  if(URLB){conecta();document.addEventListener('visibilitychange',()=>{if(!document.hidden)conecta()});addEventListener('online',conecta)}
 
  const act=URLB?remoto:local;

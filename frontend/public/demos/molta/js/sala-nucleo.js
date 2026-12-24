@@ -20,8 +20,8 @@ const ORDEN=['nuevo','marcha','listo','servido'];
 
 const tiene=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 /* topes para que nadie llene la sala desde casa */
-const TOPE={pendMesa:3,pendMovil:2,sinEmpezar:6,porMesa:60,intentos:10,castigo:3e5,olvido:12*36e5,dias:92,guarda:30};   // guarda: días que se conservan las llamadas y las reservas pasadas
-function nuevo(t){return{v:0,np:0,n:0,ns:0,na:0,nl:0,nr:0,dia:DIA(t||Date.now()),mesas:{},pedidos:[],avisos:[],agotados:[],cerradas:[],fallos:{},llamadas:[],reservas:[],historial:[]}}
+const TOPE={pendMesa:3,pendMovil:2,sinEmpezar:6,porMesa:60,intentos:10,castigo:3e5,olvido:12*36e5,dias:92,guarda:30,hechas:150};   // guarda: días que se conservan las llamadas y las reservas pasadas
+function nuevo(t){return{v:0,np:0,n:0,ns:0,na:0,nl:0,nr:0,dia:DIA(t||Date.now()),mesas:{},pedidos:[],avisos:[],agotados:[],cerradas:[],fallos:{},hechas:[],llamadas:[],reservas:[],historial:[]}}
 const TIPOS=['info','pedido','encargo','reserva','recado','proveedor','queja'];
 
 /* de data/negocio.js, lo que la sala necesita saber */
@@ -162,6 +162,10 @@ function aplicar(S,cfg,a,actor,t){t=t||Date.now();a=a||{};actor=actor||{};
  const mesaOk=n=>Number.isInteger(n)&&n>=1&&n<=cfg.mesas;
  const M=n=>S.mesas[n]||(S.mesas[n]={e:'libre',disp:[]});
  const soloSala=()=>sala?null:{error:'permiso'};
+ /* cada pedido, nota, llamada o reserva lleva su señal (u). Si la wifi se corta después de llegar y antes de contestar, el móvil lo vuelve a mandar:
+    con la misma señal se contesta lo mismo que la primera vez y no se apunta otra vez */
+ const u=String(a.u||'').replace(/[^\w-]/g,'').slice(0,24),sena=u&&(sala?'sala':disp)+'|'+a.tipo+'|'+u;S.hechas=S.hechas||[];
+ if(sena){const h=S.hechas.find(x=>x[0]===sena);if(h)return Object.assign({},h[1],{repe:true})}
  const r={ok:true};let e;
  switch(a.tipo){
   case'pedir':{if(!mesaOk(a.mesa))return{error:'mesa'};if(!llaveOk(cfg,a,sala))return{error:'llave'};if(!disp)return{error:'movil'};const m=M(a.mesa),fuera=[],l=lineas(S,cfg,a.l,fuera);if(!l.length)return{error:'vacio'};
@@ -211,6 +215,7 @@ function aplicar(S,cfg,a,actor,t){t=t||Date.now();a=a||{};actor=actor||{};
   case'reiniciar':{if((e=soloSala()))return e;const v=S.v;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,nuevo(t));S.v=v;break}
   default:return{error:'accion'}
  }
+ if(sena&&!r.error){S.hechas.push([sena,r]);if(S.hechas.length>TOPE.hechas)S.hechas.shift()}
  S.v++;return r}
 
 /* cuenta de una mesa abierta: líneas agrupadas y total */

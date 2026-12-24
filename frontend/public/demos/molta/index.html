@@ -716,7 +716,7 @@ if($('#sendPriv'))$('#sendPriv').onclick=()=>{const t=$('#priv').value.trim();if
  const a=document.createElement('a');a.href=Piezas.whatsapp(N,'Hola, '+N.nombre+'. Os escribo sobre mi visita'+(stars?' (nota: '+stars+' de 5)':'')+':\n'+t);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();$('#priv').value='';closeAll();toast('Dale a enviar en WhatsApp y le llega al equipo.')};
 
 /* ===== la tarjeta de la casa (js/tarjeta.js): solo en los locales que la tienen ===== */
-if(LOCAL.tiene.tarjeta){const s=document.createElement('script');s.src='js/tarjeta.js?v=fa48ece9';document.body.appendChild(s)}
+if(LOCAL.tiene.tarjeta){const s=document.createElement('script');s.src='js/tarjeta.js?v=5a09c0e9';document.body.appendChild(s)}
 </script>
 </body>
 </html>

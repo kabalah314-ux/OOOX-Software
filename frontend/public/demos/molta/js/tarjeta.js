@@ -15,7 +15,8 @@ function card3d(bw,bc,onTap){let cx=0,cy=0,tx=0,ty=0,flipT=0,flipC=0,last=0,vis=
  bw.addEventListener('pointermove',e=>{const r=bw.getBoundingClientRect();tx=-((e.clientY-r.top)/r.height-.5)*20;ty=((e.clientX-r.left)/r.width-.5)*28;last=performance.now()});
  bw.addEventListener('pointerleave',()=>{last=0});
  addEventListener('deviceorientation',e=>{if(e.beta==null||!vis)return;card3d.gyro=true;tx=Math.max(-18,Math.min(18,(e.beta-45)*.5));ty=Math.max(-24,Math.min(24,e.gamma*.7));last=performance.now()});
- const tap=()=>{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission&&!card3d.gyro){DeviceOrientationEvent.requestPermission().then(r=>{card3d.gyro=r==='granted'}).catch(()=>{})}onTap&&onTap()};
+ /* en el iPhone, inclinarla con el móvil exigiría pedir permiso de «movimiento y orientación»: en la web de un café eso asusta y no compensa. Allí se mueve con el dedo */
+ const tap=()=>{onTap&&onTap()};
  bc.addEventListener('click',tap);bc.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap()}});
  return{flip(x){flipT=x==null?(flipT?0:180):(x?180:0);return!!flipT},spin(){flipC=-360;flipT=0}}}
 
