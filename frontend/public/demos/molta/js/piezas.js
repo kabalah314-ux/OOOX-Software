@@ -12,6 +12,7 @@
      privado   «esto solo lo lee el equipo»: de verdad, sale por WhatsApp
      opinion   la hoja de la reseña: sale si hay al menos una de las dos anteriores
      legal     el aviso legal: sale en cuanto están los datos del titular
+     comida    si vende comida o bebida: entonces habla de alérgenos. Una peluquería, no
      prueba    las páginas para enseñar la web en la visita (prueba guiada, los cuatro diseños)
    ============================================================ */
 (function(g){
@@ -21,16 +22,19 @@
 const cifras=s=>{const t=String(s||'').trim(),n=t.replace(/\D/g,'').replace(/^00/,''),fuera=/^\(?(\+|00)/.test(t);
  if(!fuera&&/^[6-9]\d{8}$/.test(n))return'34'+n;if(/^34[6-9]\d{8}$/.test(n))return n;return fuera&&!/^34/.test(n)&&n.length>=8&&n.length<=15?n:''};
 const enlace=u=>/^https:\/\/\S+$/.test(String(u||''))?String(u):'';
+/* los negocios de hostelería, con el nombre que entiende Google */
+const HOSTELERIA=['CafeOrCoffeeShop','BarOrPub','Restaurant','Bakery','IceCreamShop','FastFoodRestaurant','Winery'];
 function de(N){N=N||{};const demo=N.demo===true,T=N.titular||{},wa=cifras(N.whatsapp),tel=cifras(N.telefono),L=N.lugar||{},hay=!!((N.carta||{}).productos||[]).length;
  return{demo,wa,tel:tel?'+'+tel:'',
   tarjeta:demo&&!!N.tarjeta,pago:demo&&!!N.tarjeta,
   pedido:hay&&N.pedido!=='no'&&(demo||!!wa),mesa:hay&&(demo||!!enlace((N.sala||{}).servidor)),
   resena:!!enlace(L.resena),privado:demo||!!wa,opinion:!!enlace(L.resena)||demo||!!wa,
+  comida:!N.tipo||HOSTELERIA.includes(N.tipo)||((N.carta||{}).productos||[]).some(d=>(d.al||[]).length),
   legal:!demo&&['nombre','nif','direccion','email'].every(k=>String(T[k]||'').trim()),prueba:demo}}
 /* el enlace que abre WhatsApp con el mensaje ya escrito */
 const whatsapp=(N,texto)=>'https://wa.me/'+cifras((N||{}).whatsapp)+(texto?'?text='+encodeURIComponent(texto):'');
 /* la línea del pie. La escriben la página y, para quien la lee sin JavaScript, la herramienta que la publica. Vacía en una muestra: lleva su propio aviso */
 const pie=N=>{const P=de(N);if(P.demo)return'';const tr=(s,v)=>g.Idioma?g.Idioma.t(s,v):s.replace('{n}',(v||{}).n),nom=String(N.nombre||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  return(P.legal?'<a href="legal.html">'+tr('Aviso legal y privacidad')+'</a>. ':'')+(N.demo?tr('Web de prueba de {n}, hecha por',{n:nom}):tr('Web de'))+' <a href="https://ooox.es">OOOX</a>.'};
-g.Piezas={de,whatsapp,cifras,enlace,pie};
+g.Piezas={HOSTELERIA,de,whatsapp,cifras,enlace,pie};
 })(typeof globalThis!=='undefined'?globalThis:this);

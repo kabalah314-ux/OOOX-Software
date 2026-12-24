@@ -158,6 +158,7 @@ window.NEGOCIO={
  idiomas:['es','ca','en'],
  traduce:{
  ca:{
+  apellido:'cafè d’especialitat',
   titulo:'molta, cafè d’especialitat: cafè torrat aquí i esmorzars a Gràcia',
   descripcion:'molta: cafè d’especialitat torrat al local i esmorzars sense pressa al Carrer de Verdi, Gràcia, Barcelona. Mira la carta, demana des de la taula i fes-te la targeta de la casa.',
   lugar:{como:'Metro Fontana (L3) o Joanic (L4). Reserva per xat o per telèfon amb el nostre assistent, o entra i demana a la barra o des de la taula amb el QR.'},
@@ -193,6 +194,7 @@ window.NEGOCIO={
    cookie:{name:'Galeta de xocolata',line:'Trossos de xocolata i sal en escates.',desc:'Galeta gran de xocolata, cruixent per fora i tova per dins, amb una mica de sal en escates.',ing:[['de mantega','Massa'],['a trossos','Xocolata'],['en escates','Sal']]}}}
  },
  en:{
+  apellido:'specialty coffee',
   titulo:'molta, speciality coffee: roasted here, breakfasts in Gràcia',
   descripcion:'molta: speciality coffee roasted on site and unhurried breakfasts on Carrer de Verdi, Gràcia, Barcelona. See the menu, order from your table and get your loyalty card.',
   lugar:{como:'Metro Fontana (L3) or Joanic (L4). Book by chat or phone with our assistant, or walk in and order at the counter or from your table with the QR code.'},

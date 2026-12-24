@@ -10,10 +10,10 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/base.css?v=769ece05">
-<script src="data/negocio.js?v=c00b7304"></script>
-<script src="js/idiomas.js?v=c2a3ed0e"></script>
-<script src="js/piezas.js?v=e23cc5da"></script>
-<script src="js/local.js?v=e2651efb"></script>
+<script src="data/negocio.js?v=11b0de58"></script>
+<script src="js/idiomas.js?v=b077a676"></script>
+<script src="js/piezas.js?v=effdadb3"></script>
+<script src="js/local.js?v=332b24a2"></script>
 <style>
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
@@ -444,7 +444,7 @@ function fill(i){const d=D[i];
  $('#dName').textContent=d.name;$('#dLine').textContent=d.line;$('#dDesc').textContent=d.desc;
  $('#dIng').innerHTML='<caption class="vh">'+tr('Ingredientes')+'</caption>'+d.ing.map(([a,b])=>`<tr><th scope="row">${b}</th><td>${a}</td></tr>`).join('');
  $('#stats').innerHTML=SL.map((l,k)=>`<div><dt>${l}</dt><dd aria-label="${tr('{n} de 5',{n:d.st[k]||0})}">${[1,2,3,4,5].map(j=>`<i class="${j<=d.st[k]?'on':''}"></i>`).join('')}</dd></div>`).join('');
- $('#dAlg').textContent=notes(d)||tr('Sin alérgenos declarados.');
+ $('#dAlg').textContent=notes(d)||(LOCAL.tiene.comida?tr('Sin alérgenos declarados.'):'');
  if(i!==fill.last)blend=0;fill.last=i;
  const bl=$('#blend');bl.hidden=!d.opts;bl.innerHTML=d.opts?d.opts.map((o,k)=>`<button data-b="${k}" aria-pressed="${k===blend}">${o}</button>`).join(''):'';
  const out=OUT.has(d.id);$('#addBtn').disabled=out;$('#addT').textContent=tr(out?'Agotado por hoy':d.opts&&innerWidth<=900?'Añadir':'Añadir al pedido');$('#dPrice').textContent=out?'':eur(priceOf(i));$('#soloP').textContent=out?tr('Agotado por hoy'):eur(priceOf(i));

@@ -126,10 +126,14 @@ function pagina(r){if(actual==='es')return;const w=document.createTreeWalker(r,N
  r.querySelectorAll('[aria-label],[placeholder],[title]').forEach(e=>['aria-label','placeholder','title'].forEach(a=>{const s=e.getAttribute(a);if(s&&(FRASES[s]||propias[s]))e.setAttribute(a,t(s))}))}
 
 /* lo que le falta a un local para estar entero en un idioma: lo mira comun.mjs antes de publicar. La dirección y el nombre no se traducen */
-function pendiente(N,lang){const T=(N.traduce||{})[lang]||{},C=N.carta||{},tc=T.carta||{},f=T.frases||{},no=[],hayT=(a,b,p)=>{for(const k in a){const r=p+k;if(/^textos\.(visita|cierre\.linea)/.test(r)||(r==='textos.cierre.demo'||/^textos\.tarjeta/.test(r)||r==='textos.indice.tarjeta')&&N.demo!==true)continue;if(a[k]&&typeof a[k]==='object')hayT(a[k],(b||{})[k],r+'.');else if(String(a[k]||'').trim()&&!String((b||{})[k]||'').trim())no.push(r)}};
+function pendiente(N,lang){const T=(N.traduce||{})[lang]||{},C=N.carta||{},tc=T.carta||{},f=T.frases||{},no=[],L=N.lugar||{},
+ /* la dirección y el nombre son iguales en todos los idiomas: un texto hecho solo con esas palabras no se pide */
+ pal=s=>String(s||'').toLowerCase().match(/[\p{L}\p{M}]{3,}/gu)||[],casa=new Set(pal([L.calle,L.zona,N.nombre,N.corto,N.apellido,'calle carrer avenida avinguda plaza plaça passeig paseo'].join(' '))),deCasa=s=>typeof s==='string'&&pal(s).every(w=>casa.has(w)),
+ hayT=(a,b,p)=>{for(const k in a){const r=p+k;if(/^textos\.(visita\.|cierre\.linea)/.test(r)&&deCasa(a[k])||(r==='textos.cierre.demo'||/^textos\.tarjeta/.test(r)||r==='textos.indice.tarjeta')&&N.demo!==true)continue;if(a[k]&&typeof a[k]==='object')hayT(a[k],(b||{})[k],r+'.');else if(String(a[k]||'').trim()&&!String((b||{})[k]||'').trim())no.push(r)}};
+ if(String(N.apellido||'').trim()&&!T.apellido)no.push('apellido (la línea junto al nombre; si es igual, se repite)');
  hayT({titulo:N.titulo,descripcion:N.descripcion,lugar:{como:(N.lugar||{}).como},textos:N.textos||{}},T,'');if(C.nota&&!tc.nota)no.push('carta.nota');
  (C.productos||[]).forEach(d=>{const x=(tc.productos||{})[d.id]||{},q=['name','line','desc'].filter(k=>String(d[k]||'').trim()&&!x[k]);if((d.ing||[]).length&&(x.ing||[]).length!==d.ing.length)q.push('ing');if(q.length)no.push('plato '+d.id+' ('+q.join(', ')+')')});
- const sabe=s=>!s||f[s]||FRASES[s];[...new Set([...(C.productos||[]).flatMap(d=>[(C.corto||{})[d.sec]||d.sec,d.sec,d.tag&&!((tc.productos||{})[d.id]||{}).tag?d.tag:'',...(d.opts||[]),...(d.al||[])]),...(C.grupos||[]).map(x=>x[0]),...(C.opciones||[]),...(C.barras||[])])].filter(s=>!sabe(s)).forEach(s=>no.push('la palabra «'+s+'» (traduce.'+lang+'.frases)'));
+ const sabe=s=>!s||f[s]||FRASES[s];[...new Set([...(C.productos||[]).flatMap(d=>[(C.corto||{})[d.sec]||d.sec,d.sec,d.tag&&!((tc.productos||{})[d.id]||{}).tag?d.tag:'',...(((((tc.productos||{})[d.id]||{}).opts||[]).length===(d.opts||[]).length)?[]:d.opts||[]),...(d.al||[])]),...(C.grupos||[]).map(x=>x[0]),...((tc.opciones||[]).length===(C.opciones||[]).length?[]:C.opciones),...((tc.barras||[]).length===(C.barras||[]).length?[]:C.barras)])].filter(s=>!sabe(s)).forEach(s=>no.push('la palabra «'+s+'» (traduce.'+lang+'.frases)'));
  (N.fotos||[]).forEach((x,k)=>{if(x.alt&&!((T.fotos||[])[k]||{}).alt)no.push('fotos.'+k+'.alt')});return no}
 
 const I=g.Idioma={pendiente,TODOS,FRASES,hay,elige,aplica,t,pagina,falta,actual:()=>actual};

@@ -28,7 +28,7 @@
  {const no=['tarjeta','pago','pedido','mesa','resena','privado','opinion','legal','prueba'].filter(k=>!tiene[k]);if(no.length){const s=document.createElement('style');s.textContent=no.map(k=>'[data-si="'+k+'"]').join(',')+'{display:none!important}';document.head.appendChild(s)}}
  if(!tiene.pedido)R.classList.add('sinpedido');
  /* el contador del informe del mes, solo en las webs que lo tienen */
- if(Piezas.enlace(N.contador)&&N.demo!==true&&/^(index|carta)$/.test(R.dataset.pg||''))addEventListener('load',()=>{const s=document.createElement('script');s.src='js/cuenta.js';document.body.appendChild(s)});
+ if(Piezas.enlace(N.contador)&&N.demo!==true&&/^(index|carta)$/.test(R.dataset.pg||''))document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('script');s.src='js/cuenta.js';document.body.appendChild(s)});   // sin esperar a las fotos: quien entra y llama enseguida también cuenta
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const get=p=>p.split('.').reduce((o,k)=>o==null?o:o[k],N);
  const css=k=>getComputedStyle(R).getPropertyValue(k).trim();
