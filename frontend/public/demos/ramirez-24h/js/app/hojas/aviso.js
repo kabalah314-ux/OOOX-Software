@@ -399,7 +399,7 @@ function hPrecio(A, ampliar) {
       '">' +
       (ampliar ? '' : '<label class="chk"><input type="checkbox" id="pLoc"> Es un local o una vivienda de menos de dos años</label>') +
       '<div id="pT" style="display:grid;gap:14px"></div></section>' +
-      '<section class="hpaso" data-t="Que lo firme el cliente"><div id="pT2"></div><div id="pD"></div>' +
+      '<section class="hpaso" data-t="Que lo firme el cliente"><div id="pT2" style="display:grid;gap:14px"></div><div id="pD"></div>' +
       '<div class="firma"><div class="fh"><span class="lb"' +
       (A.idioma ? ' lang="' + A.idioma + '"' : '') +
       '>' +

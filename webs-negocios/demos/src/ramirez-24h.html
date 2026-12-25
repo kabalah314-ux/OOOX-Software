@@ -89,7 +89,8 @@ body[data-hdr="averias"] .top{background:#000}
 /* entre 900 y 1199 px no caben el número entero y los dos botones: el de llamar se queda en el icono */
 @media (min-width:900px) and (max-width:1199px){.calltop .ctn{display:none}.calltop{padding:0 .8em}.langs{display:none}}
 /* tabletas en horizontal (900–1099 px): el nombre no se parte en dos líneas; un poco más pequeño y los enlaces más juntos */
-@media (min-width:900px) and (max-width:1099px){.wm{white-space:nowrap;font-size:clamp(1.6rem,2.85vw,2.5rem)}.tlinks{gap:clamp(12px,1.6vw,22px)}}
+/* y de 1200 a 1319, donde ya entra el teléfono: sin esto, el «24 h» del nombre se partía en dos líneas (25-12-2026) */
+@media (min-width:900px) and (max-width:1099px),(min-width:1200px) and (max-width:1319px){.wm{white-space:nowrap;font-size:clamp(1.6rem,2.85vw,2.5rem)}.tlinks{gap:clamp(12px,1.6vw,22px)}}
 
 /* ===== pedir cita (y llamar, si no puede esperar), siempre a mano del pulgar (móvil) ===== */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;gap:8px;padding:8px var(--m) calc(8px + var(--sb));background:var(--asfalto)}

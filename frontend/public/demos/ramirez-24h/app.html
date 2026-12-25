@@ -367,8 +367,9 @@ button.fila{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 
 /* ===== papeles en pantalla ===== */
 main.papelv{max-width:760px}
-.vdocs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:6px 0 14px}
+.vdocs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(min-content,1fr);gap:6px;margin:6px 0 14px}
 .vdocs a{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.15;min-height:44px;padding:6px 8px;border-radius:12px;border:1px solid var(--linea);text-decoration:none;font-weight:600;color:var(--suave)}
+@media(max-width:480px){.vdocs{gap:4px}.vdocs a{font-size:clamp(.8125rem,3.9vw,1rem);padding:6px 5px}}
 .vdocs a[aria-current]{background:var(--asfalto-3);border-color:var(--control);color:var(--texto)}
 .dacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 
