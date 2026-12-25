@@ -19,6 +19,7 @@ html{background:var(--field);overflow-x:clip}
 body{overflow-x:clip}
 
 /* ===== cabecera: marca, cuatro enlaces y el pedido. Toma el fondo de la sección que tiene debajo ===== */
+.top{pointer-events:none}.top>*{pointer-events:auto}   /* el hueco de la cabecera no atrapa el dedo: con la franja es más alta, y la sección de debajo tiene que poder recorrerse */
 .top{--tb:var(--ink);--tf:var(--bg);position:fixed;left:0;right:0;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;height:var(--top);padding:calc(env(safe-area-inset-top,0px) + var(--fr,0px)) var(--m) 0;background:var(--bg);color:var(--ink);transition:background-color .3s ease,color .3s ease}
 body[data-hdr="track"] .top{background:transparent;color:var(--field-ink);--tb:var(--field-ink);--tf:var(--field)}
 body[data-hdr="carta"] .top{background:transparent}
@@ -57,7 +58,7 @@ body[data-hdr="cupones"] .top,body[data-hdr="fin"] .top{background:var(--field);
 .track{position:relative;height:100svh}
 .stage{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#0e0f12;color:var(--field-ink)}
 .stage #v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(10,12,16,.8),rgba(10,12,16,.6) 8%,rgba(10,12,16,0) 30%)} /* taste-skill-ignore: velo neutro bajo la cabecera, para que el menú se lea también sobre una foto clara */
+.scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(10,12,16,.8),rgba(10,12,16,.8) var(--fr,0px),rgba(10,12,16,.6) calc(8% + var(--fr,0px)),rgba(10,12,16,0) calc(30% + var(--fr,0px)))} /* taste-skill-ignore: velo neutro bajo la cabecera, para que el menú se lea también sobre una foto clara */
 .scrim.b{background:linear-gradient(rgba(10,12,16,0) 30%,rgba(10,12,16,.56) 58%,rgba(10,12,16,.84))} /* taste-skill-ignore: velo neutro para leer el título sobre el vídeo */
 /* al llegar, el velo oscurece solo donde va el texto */
 .veil{position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(10,12,16,.84) 4%,rgba(10,12,16,.52) 44%,rgba(10,12,16,.14) 84%);opacity:0;transition:opacity .6s ease} /* taste-skill-ignore: velo neutro para leer la bienvenida sin tapar el local */
