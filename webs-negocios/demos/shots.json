@@ -65,6 +65,7 @@
     ]
   },
   "ramirez-24h": {
+    "hora": "2026-11-17T10:30:00+01:00",
     "sections": [
       "averias",
       "cuesta",
@@ -73,15 +74,15 @@
     ],
     "qa": [
       {
-        "name": "desglose",
+        "name": "incluye",
         "wait": 1600,
-        "js": "document.querySelector('#averias').scrollIntoView({ block: 'start', behavior: 'instant' }); document.querySelector('#chips button[data-av=\"atasco\"]').click(); setTimeout(function () { document.querySelector('#esEsto').click(); }, 700);"
+        "js": "document.querySelector('#averias').scrollIntoView({ block: 'start', behavior: 'instant' }); document.querySelector('[data-incluye=\"atasco\"]').click();"
       },
       {
         "name": "barrio-wa",
         "mobile": true,
         "wait": 900,
-        "js": "document.querySelector('#mapa .d[data-id=\"cor\"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); document.querySelector('.bar .wa').click();"
+        "js": "document.querySelector('#mapa .d[data-id=\"cor\"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); document.querySelector('[data-wa]').click();"
       },
       {
         "name": "en",

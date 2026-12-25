@@ -474,7 +474,7 @@ const allProjects = [
   {
     id: "ramirez-24h", category: "local", title: "Ramírez Fontaneros", kicker: "Urgencias de fontanería en Barcelona, las 24 horas", year: "2026",
     type: "Web de fontanería · Urgencias y presupuestos", status: "Online", statusTone: "live", access: "public",
-    ...demoWeb("ramirez-24h", [["averias", "Una avería cada vez"], ["cuesta", "El parte de trabajo"], ["barrio", "Tu barrio, en minutos"], ["garantia", "La garantía, firmada"]]),
+    ...demoWeb("ramirez-24h", [["averias", "Cada avería, con su precio"], ["cuesta", "El parte de trabajo"], ["barrio", "Tu barrio, en minutos"], ["garantia", "La garantía, firmada"]]),
     accent: "#FFC400", accentSoft: "#101010",
     demo: true,
     description: "Proyecto demo · Web para un fontanero de urgencias en Barcelona: la furgoneta llega a tu portal y te dice a qué hora llegaría si llamas ahora. Una avería cada vez con su precio, el parte de trabajo, tu barrio en minutos y llamar siempre a mano.",

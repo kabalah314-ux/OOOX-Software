@@ -11,6 +11,8 @@
 //   qa/<slug>-desktop.jpg, qa/<slug>-mobile.jpg   tal y como la ve el cliente (con banner y notas)
 //   qa/<slug>-<nombre>.jpg      interacciones de shots.json (p. ej. la vista previa del WhatsApp)
 //   report.json                 errores de consola, peticiones fallidas y medidas
+// «hora» en shots.json: la hora que ve esa demo (si su texto cambia con la hora o con los festivos, la captura sale igual
+// se haga cuando se haga).
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import { readFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
@@ -28,8 +30,9 @@ for (const d of ['portfolio', 'qa']) mkdirSync(join(out, d), { recursive: true }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 const srv = http.createServer((req, res) => {
-  let f = join(pub, decodeURIComponent(req.url.split('?')[0]));
-  if (f.endsWith('/')) f += 'index.html';
+  let u = decodeURIComponent(req.url.split('?')[0]);
+  if (u.endsWith('/')) u += 'index.html';
+  const f = join(pub, u);
   try { const body = readFileSync(f); res.writeHead(200, { 'content-type': TYPES[extname(f)] || 'application/octet-stream' }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 });
@@ -48,8 +51,16 @@ const deskLong = await browser.newContext({ ...common, viewport: { width: 1200, 
 const mob2x = await browser.newContext({ ...common, ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const mob1x = await browser.newContext({ ...common, ...devices['Pixel 7'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 
+// el reloj de la página, corrido hasta esa hora (sigue andando); lo mismo que hace pruebas-navegador/reloj.py
+const reloj = (desfase) => {
+  const D = Date;
+  function F(...a) { if (!new.target) return new F().toString(); return Reflect.construct(D, a.length ? a : [D.now() + desfase], new.target); }
+  F.prototype = D.prototype; Object.setPrototypeOf(F, D); F.now = () => D.now() + desfase; globalThis.Date = F;
+};
 async function open(ctx, url, slug, tag) {
   const page = await ctx.newPage();
+  const hora = (conf[slug] || {}).hora;
+  if (hora) await page.addInitScript(reloj, new Date(hora).getTime() - Date.now());
   const r = (report[slug] ||= { errors: [], failed: [], pages: {} });
   page.on('console', (m) => { if (m.type() === 'error') r.errors.push(`[${tag}] ${m.text()}`); });
   page.on('pageerror', (e) => r.errors.push(`[${tag}] PAGEERROR ${e.message}`));
