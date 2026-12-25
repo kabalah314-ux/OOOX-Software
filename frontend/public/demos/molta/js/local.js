@@ -25,7 +25,7 @@
  const tiene=Piezas.de(N);
  /* a un producto le puede faltar un dato: la carta entera no se para por eso */
  ((N.carta||{}).productos||[]).forEach(d=>{d.al=d.al||[];d.ing=d.ing||[];d.st=d.st||[];d.line=d.line||'';d.desc=d.desc||''});
- {const no=['tarjeta','pago','pedido','mesa','resena','privado','opinion','legal','prueba'].filter(k=>!tiene[k]);if(no.length){const s=document.createElement('style');s.textContent=no.map(k=>'[data-si="'+k+'"]').join(',')+'{display:none!important}';document.head.appendChild(s)}}
+ {const no=['tarjeta','pago','pedido','mesa','resena','privado','opinion','legal','prueba','mando','llegar'].filter(k=>!tiene[k]);if(no.length){const s=document.createElement('style');s.textContent=no.map(k=>'[data-si="'+k+'"]').join(',')+'{display:none!important}';document.head.appendChild(s)}}
  if(!tiene.pedido)R.classList.add('sinpedido');
  /* el contador del informe del mes, solo en las webs que lo tienen */
  if(Piezas.enlace(N.contador)&&N.demo!==true&&/^(index|carta)$/.test(R.dataset.pg||''))document.addEventListener('DOMContentLoaded',()=>{const s=document.createElement('script');s.src='js/cuenta.js';document.body.appendChild(s)});   // sin esperar a las fotos: quien entra y llama enseguida también cuenta
@@ -37,7 +37,7 @@
  document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&/assets\/carta\//.test(t.getAttribute('src')||''))t.src=reserva()},true);
  /* al probar un modelo que no es el del local, los enlaces entre páginas lo conservan */
  /* Cloudflare Pages y Vercel quitan el «.html» con una redirección: pidiendo ya la dirección limpia, la carta llega antes */
- const EN_LINEA=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname),PAG=/^(index|carta|sala|prueba|modelos|asistente|legal)\.html/;
+ const EN_LINEA=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname),PAG=/^(index|carta|sala|prueba|modelos|asistente|legal(?:-ca|-en)?|mando)\.html/;
  const limpia=u=>EN_LINEA?u.replace(/^index\.html/,'./').replace(PAG,'$1'):u;
  const conIdioma=u=>{if(!ID.hay||ID.hay(N).length<2||/[?&]lang=/.test(u))return u;const k=u.indexOf('#'),a=k<0?u:u.slice(0,k),h=k<0?'':u.slice(k);return a+(a.includes('?')?'&':'?')+'lang='+ID.actual()+h};
  const con=u=>limpia(conIdioma(conModelo(u))),conModelo=u=>{if(M===propio||/[?&]modelo=/.test(u))return u;const k=u.indexOf('#'),a=k<0?u:u.slice(0,k),h=k<0?'':u.slice(k);return a+(a.includes('?')?'&':'?')+'modelo='+M+h};
@@ -46,7 +46,7 @@
   modelo:M,propio,cfg:MODELOS[M],
   /* la hoja del modelo va después de los estilos de la página, para que mande ella. Escrita al vuelo, el navegador la espera
      antes de seguir; si el alojamiento no deja escribirla así, se cuelga a mano y la página se vuelve a medir cuando llega */
-  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=150868dd',hay=()=>document.querySelector('link[href="'+h+'"]');
+  estilo(){if(M==='disco')return;const h='css/modelo-'+M+'.css?v=55fe0a3d',hay=()=>document.querySelector('link[href="'+h+'"]');
    try{if(document.readyState==='loading')document.write('<link rel="stylesheet" href="'+h+'">')}catch(e){}
    if(!hay()){const l=document.createElement('link');l.rel='stylesheet';l.href=h;l.onload=()=>dispatchEvent(new Event('resize'));document.head.appendChild(l)}},
   /* lo que la web escribe encima de la tarjeta, según el color de su fondo: letra clara sobre oscuro y al revés */
@@ -66,6 +66,7 @@
    r.querySelectorAll('[data-t]').forEach(e=>{const v=get(e.dataset.t);if(v==null)return;const h=esc(v).replace(/\n/g,' <br>');if(e.innerHTML!==h)e.innerHTML=h});
    r.querySelectorAll('[data-href]').forEach(e=>{const v=get(e.dataset.href);if(v)e.setAttribute('href',v)});
    r.querySelectorAll('[data-src]').forEach(e=>{const v=get(e.dataset.src);if(v&&e.getAttribute('src')!==v)e.setAttribute('src',v)});
+   if(ID.actual()!=='es')r.querySelectorAll('a[href="legal.html"]').forEach(a=>a.setAttribute('href','legal-'+ID.actual()+'.html'));
    r.querySelectorAll('[data-alt]').forEach(e=>{const v=get(e.dataset.alt);if(v!=null)e.setAttribute('alt',v)});
    if(M!==propio||EN_LINEA||ID.actual()!=='es')r.querySelectorAll('a[href]').forEach(a=>{const h=a.getAttribute('href');if(PAG.test(h))a.setAttribute('href',con(h))});
    if(M!=='disco'&&r===document){const m=document.querySelector('meta[name="theme-color"]'),c=css('--tema');if(m&&c)m.content=c}}

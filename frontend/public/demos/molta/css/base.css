@@ -29,7 +29,7 @@
   --step-display:clamp(2.875rem,1rem + 8.4vw,9rem);
   /* marco */
   --m:clamp(20px,4vw,72px);
-  --top:calc(64px + env(safe-area-inset-top,0px));
+  --top:calc(64px + env(safe-area-inset-top,0px) + var(--fr,0px));   /* --fr: el alto de la franja del mando, si hay (js/aviso.js) */
   --sb:env(safe-area-inset-bottom,0px);
   /* movimiento */
   --ease-out:cubic-bezier(.22,1,.36,1);
@@ -56,6 +56,12 @@ table{border-collapse:collapse}
 ::selection{background:var(--accent);color:var(--accent-ink)}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 [hidden]{display:none!important}
+/* lo que el local dice desde su mando: «hoy cerramos a las 16:00» */
+.franja{--sat:env(safe-area-inset-top,0px);position:fixed;left:0;right:0;top:0;z-index:45;padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px;background:var(--accent);color:var(--accent-ink);font:500 1rem/1.25 var(--font);text-align:center;text-wrap:balance}
+/* con el pedido abierto, fuera: tapaba su título y el botón de cerrar */
+.carta-ped .franja{visibility:hidden}
+/* cuando dice lo que hay hoy, se toca y lleva a la carta */
+.franja.toca{padding:env(safe-area-inset-top,0px) 0 0}.franja button{display:block;width:100%;min-height:44px;padding:10px 16px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.22em;text-wrap:balance}.franja button:focus-visible{outline-offset:-4px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* titulares: minúsculas, apretados, dos líneas como mucho */

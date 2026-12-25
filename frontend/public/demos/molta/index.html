@@ -9,17 +9,17 @@
 <!--ficha--><meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="molta, cafè d'especialitat"><meta property="og:title" content="molta, cafè d'especialitat: café tostado aquí y desayunos en Gràcia"><meta property="og:description" content="molta: café de especialidad tostado en el local y desayunos sin prisa en el Carrer de Verdi, Gràcia, Barcelona. Mira la carta, pide desde tu mesa y saca tu tarjeta de la casa."><!--/ficha-->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/base.css?v=769ece05">
+<link rel="stylesheet" href="css/base.css?v=7572a7d3">
 <script src="data/negocio.js?v=11b0de58"></script>
-<script src="js/idiomas.js?v=b077a676"></script>
-<script src="js/piezas.js?v=effdadb3"></script>
-<script src="js/local.js?v=332b24a2" data-portada></script>
+<script src="js/idiomas.js?v=090809d9"></script>
+<script src="js/piezas.js?v=1194a2a0"></script>
+<script src="js/local.js?v=c750f2f2" data-portada></script>
 <style>
 html{background:var(--field);overflow-x:clip}
 body{overflow-x:clip}
 
 /* ===== cabecera: marca, cuatro enlaces y el pedido. Toma el fondo de la sección que tiene debajo ===== */
-.top{--tb:var(--ink);--tf:var(--bg);position:fixed;left:0;right:0;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;height:var(--top);padding:env(safe-area-inset-top,0px) var(--m) 0;background:var(--bg);color:var(--ink);transition:background-color .3s ease,color .3s ease}
+.top{--tb:var(--ink);--tf:var(--bg);position:fixed;left:0;right:0;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:16px;height:var(--top);padding:calc(env(safe-area-inset-top,0px) + var(--fr,0px)) var(--m) 0;background:var(--bg);color:var(--ink);transition:background-color .3s ease,color .3s ease}
 body[data-hdr="track"] .top{background:transparent;color:var(--field-ink);--tb:var(--field-ink);--tf:var(--field)}
 body[data-hdr="carta"] .top{background:transparent}
 .carta-ov .top{opacity:0;visibility:hidden}
@@ -415,7 +415,7 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
         <div class="vbody">
           <table class="hrs" id="hrs" role="table"><caption>Horario de la semana</caption><tbody role="rowgroup"></tbody></table>
           <p data-t="lugar.como">Metro Fontana (L3) o Joanic (L4). Reserva por chat o por teléfono con nuestro asistente, o entra y pide en barra o desde tu mesa con el QR.</p>
-          <div class="cact"><a class="btn pri" data-href="lugar.mapa" href="https://www.google.com/maps/search/?api=1&amp;query=Carrer+de+Verdi+Barcelona" target="_blank" rel="noopener">Cómo llegar</a><a class="btn" id="aTel" href="tel:" hidden>Llamar</a><a class="btn" id="aWa" href="https://wa.me/" target="_blank" rel="noopener" hidden>WhatsApp</a><a class="btn ig" href="#" target="_blank" rel="noopener" hidden>Instagram</a></div>
+          <div class="cact"><a class="btn pri" data-si="llegar" data-href="lugar.mapa" href="https://www.google.com/maps/search/?api=1&amp;query=Carrer+de+Verdi+Barcelona" target="_blank" rel="noopener">Cómo llegar</a><a class="btn" id="aTel" href="tel:" hidden>Llamar</a><a class="btn" id="aWa" href="https://wa.me/" target="_blank" rel="noopener" hidden>WhatsApp</a><a class="btn ig" href="#" target="_blank" rel="noopener" hidden>Instagram</a></div>
         </div>
       </div>
       <figure class="vpics">
@@ -479,7 +479,10 @@ html.mazo main>.larga{justify-content:flex-start!important;overflow:hidden auto!
 </div>
 
 <script src="js/gsap.min.js?v=28033e44"></script>
-<script src="js/horario.js?v=39241fcb"></script>
+<script src="js/horario.js?v=e754bc56"></script>
+<script src="js/hoy-nucleo.js?v=4a48b429" data-si="mando"></script>
+<script src="js/mando-nucleo.js?v=efefaf5c" data-si="mando"></script>
+<script src="js/aviso.js?v=9e27868b" data-si="mando"></script>
 <script src="js/mazo.js?v=edb4028b"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -517,10 +520,11 @@ if(document.fonts){const ok=()=>document.fonts.check('700 16px "Pilcrow Rounded"
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),3200)};
 
 /* ===== abierto ahora: madrugadas, festivos y turnos partidos, en js/horario.js. Se repasa cada minuto y al volver a la página ===== */
-function abierto(){const f=Horario.frases(N);$('#openLine').textContent=N.lugar.zona+'. '+f.larga;$('#ixOpen').textContent=f.corta||N.lugar.calle;$('#navFacts').textContent=N.lugar.calle+'. '+f.larga;tabla()}
-abierto();setInterval(abierto,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)abierto()});
+const ya=()=>window.AVISO?AVISO.ahora():null;   // la hora del servidor, si el móvil la lleva mal
+function abierto(){const f=Horario.frases(N,ya());$('#openLine').textContent=N.lugar.zona+'. '+f.larga;$('#ixOpen').textContent=f.corta||N.lugar.calle;$('#navFacts').textContent=N.lugar.calle+'. '+f.larga;tabla()}
+abierto();if(window.AVISO)AVISO.on(abierto);setInterval(abierto,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)abierto()});
 /* la tabla de la semana. Si hoy es festivo, su horario va en una fila aparte, arriba: la semana sigue siendo la de siempre */
-function tabla(){const h=Horario.ahora(),fx=Horario.festivo(N,h.fecha),n={d:fx?-1:h.dia},hm=r=>r.length?r.map(x=>tr('{a} a {b}',{a:x[0],b:x[1]}).replace(/ /g,'\u00a0')).join(' '+tr('y')+' '):tr('Cerrado'),T=$('#hrs tbody');   // los role: al colocarla en filas sueltas, Safari deja de leerla como tabla
+function tabla(){const h=Horario.ahora(ya()),fx=Horario.festivo(N,h.fecha),n={d:fx?-1:h.dia},hm=r=>r.length?r.map(x=>tr('{a} a {b}',{a:x[0],b:x[1]}).replace(/ /g,'\u00a0')).join(' '+tr('y')+' '):tr('Cerrado'),T=$('#hrs tbody');   // los role: al colocarla en filas sueltas, Safari deja de leerla como tabla
  if(!Object.values(HOURS||{}).some(r=>r&&r.length)){T.innerHTML='';return}
  /* días seguidos con el mismo horario van en una sola fila */
  const G=[];[1,2,3,4,5,6,0].forEach(d=>{const r=HOURS[d]||[],k=hm(r),g=G[G.length-1];if(g&&g.k===k)g.d.push(d);else G.push({k,d:[d]})});
@@ -704,7 +708,7 @@ let cLista=false;addEventListener('message',e=>{if(cLista||e.source!==cf.content
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!h)return;history.replaceState(null,'',location.pathname+location.search);if(h!=='resena'||LOCAL.tiene.opinion)goSec(h)});
 
 /* cuando la carta abre una hoja (carta entera, pedido, gracias), la cabecera se aparta */
-addEventListener('message',e=>{const m=e.data||{};if(m.ooox==='overlay')document.body.classList.toggle('carta-ov',!!m.on)});
+addEventListener('message',e=>{const m=e.data||{};if(m.ooox==='overlay'){document.body.classList.toggle('carta-ov',!!m.on);document.body.classList.toggle('carta-ped',!!m.pedido)}});
 /* pedido: el botón de arriba refleja el carrito de la carta */
 addEventListener('message',e=>{const m=e.data||{};if(m.ooox!=='cart')return;$('#cpN').textContent=m.n;$('#cpT').textContent=m.n?m.total:'';document.body.classList.toggle('hascart',m.n>0);marca();if(m.bump){const c=$('#cartPill');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}});
 $('#cartPill').onclick=()=>{closeAll();M.ir(1,{luego:()=>aCarta({ooox:'openCart'})})};
@@ -723,5 +727,6 @@ if($('#sendPriv'))$('#sendPriv').onclick=()=>{const t=$('#priv').value.trim();if
 /* ===== la tarjeta de la casa (js/tarjeta.js): solo en los locales que la tienen ===== */
 if(LOCAL.tiene.tarjeta){const s=document.createElement('script');s.src='js/tarjeta.js?v=d2bfce3d';document.body.appendChild(s)}
 </script>
+<script src="js/hoy-web.js?v=50066c00" data-si="mando"></script>
 </body>
 </html>

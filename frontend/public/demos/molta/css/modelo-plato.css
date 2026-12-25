@@ -247,6 +247,8 @@ body[data-hdr="track"] .top{color:color-mix(in srgb,var(--field-ink) calc((var(-
 .stabs button{font-weight:600}
 .stabs button::after{height:3px;border-radius:0}
 .row.on .rp{outline-color:var(--accent)}
+/* lo de hoy, en la carta entera */
+.hm{border-radius:0}.hmt{font-weight:800;letter-spacing:-.045em}.hp h5{font-weight:600}
 .radd.ok{background:var(--accent);color:var(--accent-ink)}
 .it b{font-weight:600}
 .tot .t th,.tot .t td{font-weight:600}

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es" data-pg="mando">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El mando de molta</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#22160f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='48' fill='%2313223f'/><circle cx='50' cy='50' r='24' fill='%23f8cf4b'/></svg>">
+<link rel="stylesheet" href="css/base.css?v=7572a7d3">
+<script src="js/idiomas.js?v=090809d9"></script><!-- antes que los datos: aquí solo se usan sus frases, para la imagen de hoy; el mando está siempre en castellano -->
+<script src="data/negocio.js?v=11b0de58"></script>
+<script src="js/piezas.js?v=1194a2a0"></script>
+<!-- El mando del local: lo que el dueño y su equipo cambian desde su móvil. Se abre con un enlace privado (mando#k=…): la llave no viaja en la dirección.
+     Pensada para un móvil viejo, letra grande y prisas: dos toques, sin contraseñas, y todo vuelve solo a lo normal. Reglas: js/mando-nucleo.js -->
+<style>
+:root{--p:#faf8f4;--t:#161412;--s:#ece7de;--g:#5b554c;--a:#ffcf3f;--v:#0b5d33;--r:#9a1f0c}
+html{font-size:112.5%}
+body{background:var(--p);color:var(--t);font:400 1.1rem/1.4 var(--font);padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(40px + env(safe-area-inset-bottom,0px));overflow-wrap:anywhere}
+main{max-width:560px;margin:0 auto;display:grid;gap:26px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+header b{font-weight:700;font-size:1.2rem;letter-spacing:-.02em}header span{color:var(--g);font-size:.95rem}
+h1,h2{font-weight:700;letter-spacing:-.03em;line-height:1.08;text-wrap:balance}h1{font-size:1.9rem}h2{font-size:1.35rem}
+.bl{display:grid;gap:14px}
+.estado{font-size:1.45rem;font-weight:700;line-height:1.2;letter-spacing:-.02em}.estado.si{color:var(--v)}.estado.no{color:var(--r)}
+button,.b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;padding:12px 18px;border-radius:18px;background:var(--s);color:var(--t);font-weight:500;font-size:1.1rem;line-height:1.2;text-align:center;text-decoration:none;touch-action:manipulation}
+.g{min-height:84px;font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
+.n{background:var(--t);color:#fff}.am{background:var(--a)}.lin{background:none;box-shadow:inset 0 0 0 2px var(--t)}
+button:active,.b:active{filter:brightness(.9)}button[disabled]{opacity:.45}
+.puesto{display:grid;gap:12px;padding:16px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2px var(--s)}.puesto p{margin:0}
+.puesto .b,.puesto button{min-height:52px;font-size:1rem}
+.par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.2rem),1fr));gap:12px}
+.hecho{padding:16px;border-radius:18px;background:var(--v);color:#fff;display:grid;gap:12px}.hecho button,.hecho .b{background:rgba(255,255,255,.16);color:#fff;min-height:52px;font-size:1rem}.hecho .b{background:#fff;color:var(--v)}
+.mal{padding:16px;border-radius:18px;background:var(--r);color:#fff}
+.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}.horas button{padding:8px 6px;font-weight:700}
+.sec{margin-top:8px}.sec h2{margin:0 0 8px;color:var(--g);font-size:1.05rem;letter-spacing:0}
+.pl{justify-content:flex-start;text-align:left;margin-bottom:8px}.pl img{width:48px;height:48px;flex:none}.pl span{flex:1;min-width:0}.pl i{font-style:normal;font-size:.95rem;color:var(--g);flex:none}
+.pl[aria-pressed=true]{background:var(--r);color:#fff}.pl[aria-pressed=true] i{color:#fff;font-weight:700}
+label{display:grid;gap:8px;font-weight:500}
+input,textarea{width:100%;min-width:0;max-width:100%;min-height:60px;padding:12px 14px;border:2px solid var(--t);border-radius:14px;background:#fff;font-size:1.1rem}textarea{min-height:92px;resize:vertical;line-height:1.35}
+input[type=checkbox]{width:30px;min-height:30px;height:30px;accent-color:var(--t);flex:none}
+.nota{color:var(--g);font-size:1rem}.lista{display:grid;gap:10px;color:var(--g);font-size:1rem}
+.elige[aria-pressed=true]{background:var(--t);color:#fff}
+/* hoy hay (js/hoy-mando.js) */
+h3{font-size:1.1rem;font-weight:700;margin-top:8px}.ojo{color:var(--r);font-weight:500}i.ojo{font-style:normal}
+.pz{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:14px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2px var(--s);scroll-margin:20px}.pz label{min-width:0;gap:4px;color:var(--g);font-size:.95rem}.pz label i{font-style:normal}.pz :is(input,textarea){min-height:52px;color:var(--t);border-color:#b9b1a4}.pz textarea{resize:none;overflow:hidden;line-height:1.25}.pz textarea.gr{font-size:1.2rem;font-weight:700;border-color:var(--t)}.pz .nota{margin-top:-2px}
+.pz .lg{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}.lg textarea{flex:1 1 9em;min-width:0;font-size:1rem;padding:13px 10px}
+.pz button{min-height:52px;font-size:1rem}.fino{background:none;min-height:52px;font-size:1rem;color:var(--g);text-decoration:underline;text-underline-offset:.2em}.rojo{background:var(--r);color:#fff}
+.pz .eur{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 10px}.eur span{flex:1 1 auto;overflow-wrap:normal}.eur input{text-align:right;font-size:1.5rem;font-weight:700;width:4.2em;flex:0 1 4.2em;min-width:0}.pz .par{grid-template-columns:repeat(auto-fit,minmax(min(8em,100%),1fr))}.eur b{font-size:1.5rem;color:var(--t)}
+.duda{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px}.duda button:first-child{min-height:64px;background:#fff6d6;border:3px dashed var(--t);font-size:1.5rem;font-weight:700}
+.alg{display:flex;flex-wrap:wrap;gap:8px}.alg button{width:auto;min-height:50px;padding:8px 16px}.mas{display:grid;gap:12px;padding-top:6px}section.bl{gap:10px}.pl:first-of-type{margin-top:8px}
+.piz{max-height:46vh;overflow:auto;border-radius:18px;background:var(--s)}.piz img{width:100%}.piz.gr img{width:220%;max-width:none}.piz.lee img{animation:lee 1.4s ease-in-out infinite alternate}@keyframes lee{to{opacity:.55}}
+.foto{position:relative;overflow:hidden}.foto input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}.foto:focus-within{outline:4px solid #1b62d6;outline-offset:3px}
+.falta{background:#fff;color:var(--r);box-shadow:inset 0 0 0 2px var(--r);flex-direction:column;gap:2px;font-weight:700}.falta small{font-weight:400;font-size:.95rem;color:var(--g)}
+.dia{display:grid;gap:4px;justify-items:start;text-align:left}.dia span{font-size:1rem;font-weight:400;color:var(--g)}.ims{display:grid;gap:12px;justify-items:center}.ims img{width:min(100%,300px);border-radius:14px;box-shadow:0 0 0 2px var(--s);user-select:auto;-webkit-touch-callout:default}
+textarea#htxt{min-height:210px}
+details summary{min-height:52px;display:flex;align-items:center;font-weight:500;cursor:pointer}
+:focus-visible{outline:4px solid #1b62d6;outline-offset:3px}[tabindex="-1"]:focus{outline:0}
+.va::after{content:"Guardando…";position:fixed;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9;padding:16px;border-radius:18px;background:var(--t);color:#fff;font-weight:700;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+</style>
+</head>
+<body>
+<main id="m"><p>Abriendo…</p></main>
+<script src="js/horario.js?v=e754bc56"></script>
+<script src="js/hoy-nucleo.js?v=4a48b429"></script>
+<script src="js/mando-nucleo.js?v=efefaf5c"></script>
+<script src="js/platos.js?v=617b12d3"></script>
+<script src="js/hoy-lector.js?v=1e4483f4"></script>
+<script src="js/hoy-imagen.js?v=a26570d2"></script>
+<script src="js/hoy-mando.js?v=6f36f8ca"></script>
+<script>
+'use strict';
+const N=window.NEGOCIO,K=MandoNucleo,H=Horario,T=Piezas.de(N),U=Piezas.enlace(N.mando).replace(/\/+$/,''),KEY='ooox_mando_'+N.slug,KK='ooox_llave_mando_'+N.slug,OOOX='34670409550';
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const BASE=Object.assign({},N.festivos),CA=(N.idiomas||[]).includes('ca'),EN=(N.idiomas||[]).includes('en'),DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+/* la llave viene en el enlace y se queda en él: así vale también el icono de la pantalla de inicio */
+const llave=(location.hash.match(/[#&]k=([\w-]{20,60})/)||[])[1]||ls.get(KK)||'';
+let E=K.nuevo(),yo={n:'',rol:'dueno'},hist=[],gente=[],avisado=false,des=0,vista='ini',dato={},hecho=null,mal='',fallo='',liado=false,desde=0;
+const ahora=()=>Date.now()+des,hoy=()=>K.turno(SIN,ahora()).f,SIN=Object.assign({},N,{festivos:BASE}),con=()=>Object.assign({},N,{festivos:K.festivos(BASE,K.publico(E,ahora()))}),jefe=()=>yo.rol==='dueno';
+const dl=f=>DIAS[H.diaDe(f)]+' '+(+f.slice(8))+' de '+MES[+f.slice(5,7)-1],may=s=>s.charAt(0).toUpperCase()+s.slice(1),horaDe=t=>H.hora(H.ahora(t).min),plato=p=>{const d=((N.carta||{}).productos||[]).find(x=>x.id===p);return d?d.name:p};
+const lee=r=>r.length?r.map(([a,b])=>a+' a '+b).join(' y '):'cerrado',wa=t=>'https://wa.me/'+OOOX+'?text='+encodeURIComponent(t);
+
+/* ---------- mandar un cambio. Se reintenta solo dos veces: repetir lo mismo no hace daño, porque se manda cómo tiene que quedar ---------- */
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+async function pregunta(b,veces){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(U+'/'+N.slug+'/mando',{method:'POST',body:JSON.stringify(b),signal:c.signal});return await r.json()}catch(e){if(!veces)return{error:'red'};await espera(veces>1?700:2200);return pregunta(b,veces-1)}finally{clearTimeout(t)}}
+function guarda(d){E=Object.assign(K.nuevo(),d.E);yo=d.yo||yo;hist=d.h||[];gente=d.gente||[];avisado=d.avisado;des=d.t&&Math.abs(d.t-Date.now())>5000?d.t-Date.now():0}
+const FALLOS={red:'No ha salido: parece que no hay conexión. Todo sigue como estaba.',llave:'Este enlace ya no vale. Pide otro a quien lleva el local.',permiso:'Eso solo lo puede cambiar quien lleva el local.',bloqueado:'Demasiados intentos. Espera diez minutos.',despacio:'Demasiado rápido. Espera un minuto.',frase:'La frase no puede llevar teléfonos ni direcciones de internet. Si es un precio, pon el € detrás; si es un punto, deja un espacio después.',cambiado:'Alguien ha cambiado el horario después. Míralo en «Lo que está puesto».',fecha:'Mira las fechas: algo no cuadra.',largas:'Son más de cuatro meses. Escríbenos y lo hacemos nosotros.',lleno:'Ya hay demasiadas cosas puestas. Quita alguna antes.',horario:'Mira las horas: algo no cuadra.'};
+async function manda(a){const suma=/^(agotado|hoyfin)$/.test(a.tipo);while(liado&&suma)await espera(60);if(liado)return null;liado=true;mal='';const lento=setTimeout(()=>document.body.classList.add('va'),500);let r;
+ if(U){const d=await pregunta({k:llave,a},2);if(d.E)guarda(d);r=d.r||d}else{const q=Object.assign({},yo),e=JSON.parse(JSON.stringify(E));r=K.aplicar(e,a,q,ahora());if(r.ok){E=e;ls.set(KEY,JSON.stringify(E));hist=[{t:ahora(),n:'Tú',txt:r.txt}].concat(hist).slice(0,20)}}
+ liado=false;clearTimeout(lento);document.body.classList.remove('va');if(!r.ok){fallo=r.error;mal=FALLOS[r.error]||'No se ha podido guardar. Prueba otra vez.';hecho=null;pinta();scrollTo(0,0);return null}return r}
+/* hace el cambio, vuelve al principio y deja a mano cómo deshacerlo. Los de horario se deshacen con la foto de antes, no con la acción contraria: así da igual si se han juntado con otros */
+const HORARIO=/^(dia|vac|novac)$/;
+async function haz(a,texto,o){o=o||{};const vh=E.vh,foto=JSON.parse(JSON.stringify({dias:E.dias,vac:E.vac})),r=await manda(a);if(!r)return;hecho={texto,atras:HORARIO.test(a.tipo)?E.vh-vh>1?null:Object.assign({tipo:'vuelta',vh:E.vh},foto):o.atras};va('ini',{},true)}
+
+/* ---------- moverse: cada opción es una pantalla, y el botón Atrás del móvil vuelve ---------- */
+function va(v,d,vuelve){if(v!=='ini')hecho=null;mal='';vista=v;dato=d||{};desde=performance.now()+350;if(vuelve&&history.state&&history.state.v)history.back();else if(v!=='ini')history.pushState({v},'');pinta();scrollTo(0,0);titulo()}
+/* con lector de pantalla: al cambiar de pantalla se empieza a leer por lo que ha pasado o por el título */
+const titulo=()=>{const e=$('#m .mal,#m .hecho,#m h1,#m .estado');if(e){e.tabIndex=-1;e.focus({preventScroll:true})}};
+addEventListener('popstate',()=>{if(vista!=='ini'){vista='ini';dato={};pinta();scrollTo(0,0)}});
+
+/* ---------- las pantallas ---------- */
+const boton=(x,t,cls,mas)=>`<button type="button" data-x="${x}" class="${cls||''}"${mas||''}>${t}</button>`;
+const cabeza=t=>`<header><b>${esc(N.nombre)}</b><span>${esc(t||'el mando')}</span></header>`+(mal?`<p class="mal" role="alert">${esc(mal)}</p>`:'');   // lo que ha fallado se dice arriba, en cualquier pantalla
+/* los días en los que hay que preguntar: fiestas y vísperas, con dos semanas de margen, si ese día abriría y nadie ha dicho nada */
+function porPreguntar(){if(!jefe())return null;const h=H.ahora(ahora()).fecha,fin=H.suma(h,14);return K.FIESTAS.find(([f])=>f>=h&&f<=fin&&!(f in E.dias)&&!(f in BASE)&&!E.vac.some(([a,b])=>a<=f&&b>=f)&&H.tramos(SIN,f).length)}
+/* Google no cambia solo. Mientras no diga lo mismo que la web, esto sigue aquí, aunque se cierre la página */
+function google(){const f=jefe()&&K.faltaGoogle(E,ahora());if(!f)return'';const t=f.length?f.join('; '):'el horario de siempre, sin nada especial (los festivos que ya tenía, como estaban)';
+ return`<div class="puesto"><p>${f[0]===K.REABRIR?'Volvéis a abrir. <b>En Google hay que quitar «cerrado temporalmente»:</b> no cambia solo.':'En vuestra web ya está. <b>En Google, todavía no:</b> no cambia solo.'}${avisado===true?' OOOX ya lo sabe.':avisado==='ahora'?' Avisamos a OOOX ahora.':''}</p>${avisado?'':`<a class="b n" href="${esc(wa(N.nombre+'. En Google y en Apple: '+t+'.'))}" target="_blank" rel="noopener">Decírselo a OOOX por WhatsApp</a>`}${boton('google','Ya está en Google')}</div>`}
+function puestos(){const L=[],h=hoy();Object.keys(E.dias).filter(f=>f>=h).sort().forEach(f=>{const r=E.dias[f],igual=JSON.stringify(H.tramos(Object.assign({},N,{festivos:{[f]:r}}),f))===JSON.stringify(H.tramos(SIN,f))&&!E.vac.some(([a,b])=>a<=f&&b>=f);if(igual)return;const q=f===h?'Hoy':may(dl(f));L.push([q+(r.length?': '+lee(r)+'.':', cerrado.')+(f===h?' Mañana vuelve solo.':''),'dia','Quitar',f])});
+ E.vac.filter(x=>x[1]>=h).forEach(([a,b])=>L.push(['Cerrado '+(a===b?'el '+dl(a):'del '+dl(a)+' al '+dl(b))+'.','novac','Quitar',a]));if(E.frase)L.push(['Arriba de la web: «'+E.frase.es+'», hasta '+(E.frase.hasta===K.dia(ahora())?'hoy':'el '+dl(E.frase.hasta))+'.','nofrase','Quitar','']);
+ return jefe()?L:[]}
+const V={
+ ini(){const M=con(),f=H.frases(M,ahora()),p=E.pausa>ahora(),ag=Object.keys(E.agotado),q=porPreguntar(),L=puestos();
+  return cabeza()+
+  (hecho?`<div class="hecho" role="status"><p><b>Hecho.</b> ${esc(hecho.texto)}</p>${hecho.atras?boton('deshacer','Deshacer'):''}</div>`:'')+
+  `<div class="bl"><p class="nota">Ahora mismo, vuestra web dice:</p><p class="estado ${f.estado.abierto?'si':'no'}">${esc(f.larga||'(sin horario)')}</p></div>`+google()+
+  (q?`<div class="puesto"><p><b>${esc(may(dl(q[0])))}, ${esc(q[1])}. ¿Abrís?</b></p>${boton('fiesta-si','Sí, como siempre: '+esc(lee(K.escribe(H.tramos(SIN,q[0])))),'n',` data-f="${q[0]}"`)}<div class="par">${boton('fiesta-no','Cerramos','',` data-f="${q[0]}"`)}${boton('otro','Otro horario','',` data-f="${q[0]}"`)}</div></div>`:'')+
+  `<div class="bl">`+HOYM.boton()+
+  (T.pedido?(p?`<div class="puesto"><p><b>Pedidos parados hasta las ${esc(horaDe(E.pausa))}.</b> Vuelven solos.</p><div class="par">${boton('sigue','Volver a cogerlos ya','n')}${boton('pausa','30 minutos más')}</div></div>`:boton('pausa','Parar los pedidos 30 minutos','g am')):'')+
+  (((N.carta||{}).productos||[]).length?boton('ve-acabado','Se ha acabado algo'+(ag.length?' ('+ag.length+')':''),'g n'):'')+
+  (jefe()?boton('ve-cerrar','Hoy cerramos','g n'):'')+`</div>`+
+  (L.length?`<div class="bl"><h2>Lo que está puesto</h2>${L.map(([t,x,b,f])=>`<div class="puesto"><p>${esc(t)}</p>${boton('quita-'+x,b,'',` data-f="${esc(f)}"`)}</div>`).join('')}</div>`:'')+
+  (jefe()?`<div class="bl"><h2>Más cosas</h2>${boton('ve-vac','Vacaciones o días cerrados')}${boton('otro','Un día con otro horario')}${boton('ve-frase','Poner una frase en la web')}${boton('ve-gente','Quién puede entrar')}</div>`:'<p class="nota">Para cerrar o cambiar vacaciones, díselo a quien lleva el local.</p>')+
+  `<div class="bl"><a class="b" href="./?sincontar" target="_blank" rel="noopener">Ver la web</a><a class="b" href="${esc(wa('Hola, soy de '+N.nombre+'. '))}" target="_blank" rel="noopener">¿Otra cosa? Escríbenos y lo hacemos</a></div>`+
+  (jefe()&&hist.length?`<details><summary>Lo último que se ha tocado</summary><div class="lista">${hist.slice(0,12).map(x=>`<p>${esc(x.n)}, ${esc(H.ahora(x.t).fecha===H.ahora(ahora()).fecha?'hoy':dl(H.ahora(x.t).fecha))} a las ${esc(horaDe(x.t))}: ${esc(x.txt)}</p>`).join('')}</div></details>`:'')+
+  `<details><summary>Ponlo en la pantalla del móvil</summary><div class="lista"><p><b>iPhone:</b> abajo, el botón de compartir (un cuadrado con una flecha) y «Añadir a pantalla de inicio».</p><p><b>Android:</b> arriba, los tres puntos y «Añadir a pantalla de inicio».</p><p>Este enlace es tuyo: no se lo pases a nadie.</p></div></details>`},
+
+ cerrar(){const t=ahora(),c=K.horasCierre(con(),t),M=con(),e=H.estado(M,t),x=K.turno(M,t),R=H.tramos(M,x.f).filter(([,b])=>b>x.min),queda=R.length,partido=R.length>1,horas=(t,L)=>L.length?`<h2>${t}</h2><div class="horas">${L.map(h=>boton('cierra-a',esc(h.h),'',` data-m="${h.m}"`)).join('')}</div>`:'';
+  return cabeza('hoy cerramos')+`<h1>${esc(may('hoy, '+dl(x.f)))}</h1>`+(!queda?`<p>Hoy ya no abrís más: la web ya dice que está cerrado.</p>${boton('ini','Volver','n')}${boton('ve-vac','Cerrar otro día')}`:
+  boton('cierra-ya',e.abierto?'Cerramos ya':'Hoy no abrimos','g n')+(partido&&e.abierto?boton('vuelve-luego','Cerramos ya y volvemos a las '+esc(H.hora(R[1][0])),'g'):'')+(partido?horas('O cerramos a las… y luego ya no abrimos',c.h.filter(h=>h.m<=R[0][1]))+horas('O abrimos luego y cerramos a las…',c.h.filter(h=>h.m>R[0][1])):horas('O cerramos a las…',c.h))+`<p class="nota">Mañana vuelve solo al horario de siempre. Los pedidos que ya os han llegado por WhatsApp no se anulan solos.</p>`+boton('ini','No, volver','lin'))},
+
+ acabado(){const D=N.carta.productos,C=N.carta.corto||{},S=[...new Set(D.map(d=>d.sec))];return cabeza('se ha acabado')+`<h1>¿Qué se ha acabado?</h1><p class="nota">Toca lo que falta y desaparece de la carta. Mañana vuelve solo.</p>`+HOYM.acabados()+
+  S.map(s=>`<section class="sec"><h2>${esc(C[s]||s)}</h2>${D.filter(d=>d.sec===s).map(d=>{const on=d.id in E.agotado,largo=E.agotado[d.id]===K.SIEMPRE;return`<button type="button" class="pl" data-x="agota" data-p="${esc(d.id)}" aria-pressed="${on}"><img src="assets/carta/d-${esc(d.id)}.webp" alt="" width="48" height="48" loading="lazy" onerror="this.remove()"><span>${esc(d.name)}</span><i>${on?(largo?'agotado':'agotado hoy'):'hay'}</i></button>${on&&!largo&&jefe()?boton('agota-largo','No volverá mañana: hasta que yo lo diga','lin',` data-p="${esc(d.id)}" style="margin:0 0 14px"`):''}`}).join('')}</section>`).join('')+boton('ini','Listo','g n')},
+
+ vac(){const a=dato.a||'',b=dato.b||'',h=H.ahora(ahora()).fecha,bien=a&&b&&b>=a;let t='';if(bien){const d=Math.round((Date.parse(b)-Date.parse(a))/864e5)+1;let f=H.suma(b,1),n=0;const M=con();while(n++<30&&!H.tramos(M,f).length)f=H.suma(f,1);const r=H.tramos(M,f);t=(d===1?'Cerráis el '+dl(a):'Cerráis del '+dl(a)+' al '+dl(b)+', '+d+' días')+'.'+(r.length?' Abrís el '+dl(f)+' a las '+H.hora(r[0][0])+'.':'')}
+  return cabeza('días cerrados')+`<h1>¿Qué días cerráis?</h1>`+`<label>Primer día cerrado<input type="date" id="va" min="${h}" value="${esc(a)}"></label><label>Último día cerrado<input type="date" id="vb" min="${esc(a||h)}" value="${esc(b)}"></label><p id="vt" role="status"><b>${esc(t||(a&&b?'El último día tiene que ser después del primero.':''))}</b></p>`+boton('guarda-vac','Sí, guardar','g n',bien?'':' disabled')+boton('ini','Volver','lin')},
+
+ dia(){const h=H.ahora(ahora()).fecha,f=dato.f||'',r=f?(f in E.dias?E.dias[f]:K.escribe(H.tramos(SIN,f))):[],x=dato.r||r,z=i=>x[i]?x[i].map(v=>v.padStart(5,'0')):['',''];
+  return cabeza('otro horario')+`<h1>${f?esc(may(dl(f))):'¿Qué día?'}</h1>`+`<label>El día<input type="date" id="df" min="${h}" value="${esc(f)}"></label>`+(f?`<div class="par"><label>Abrís<input type="time" id="d0" value="${z(0)[0]}"></label><label>Cerráis<input type="time" id="d1" value="${z(0)[1]}"></label></div><p class="nota">Si hay segundo turno:</p><div class="par"><label>Abrís<input type="time" id="d2" value="${z(1)[0]}"></label><label>Cerráis<input type="time" id="d3" value="${z(1)[1]}"></label></div>`+boton('guarda-dia','Guardar','g n'):'')+boton('ini','Volver','lin')},
+
+ frase(){const i=dato.i,l=K.LISTAS[i],h=K.hoyLocal(ahora()),dom=H.suma(h,(7-H.diaDe(h))%7),fin=dato.hasta||h,propia=i==='otra',txt=l?l.map(s=>s.replace('{h}',dato.h||'16:00')):[dato.es||'',dato.ca||'',dato.en||''];
+  return cabeza('una frase')+`<h1>Arriba de vuestra web</h1>`+(i==null?K.LISTAS.map((x,k)=>boton('lista',esc(x[0].replace('{h}.','…')),'',` data-i="${k}"`)).join('')+boton('lista','Escribir otra','lin',' data-i="otra"'):
+  (propia?`<label>En castellano<textarea id="fes" maxlength="90">${esc(txt[0])}</textarea></label>${CA?`<label>En catalán (hace falta)<textarea id="fca" maxlength="90" lang="ca">${esc(txt[1])}</textarea></label>`:''}${EN?`<label>En inglés (si quieres)<textarea id="fen" maxlength="90" lang="en">${esc(txt[2])}</textarea></label>`:''}<a class="b lin" id="ftr" href="${esc(wa('Hola, soy de '+N.nombre+'. ¿Me pasas esta frase al catalán para la web? '))}" target="_blank" rel="noopener">Que me la traduzca OOOX</a>`:
+   `<p class="estado">«${esc(txt[0])}»</p>`+(CA?`<p class="nota">En catalán y en inglés sale traducida.</p>`:'')+(l[0].includes('{h}')?`<label>¿A qué hora?<input type="time" id="fh" value="${esc((dato.h||'16:00').padStart(5,'0'))}"></label>`:''))+
+  `<h2>¿Hasta cuándo?</h2>${[[h,'Solo hoy'],...(dom!==h?[[dom,'Hasta el domingo']]:[]),[H.suma(h,7),'Una semana'],[H.suma(h,30),'Un mes']].map(([f,t])=>boton('hasta',t,'elige',` data-f="${f}" aria-pressed="${f===fin}"`)).join('')}`+boton('guarda-frase','Ponerla','g n'))+boton('ini','Volver','lin')},
+
+ gente(){return cabeza('quién puede entrar')+`<h1>Quién puede entrar</h1>`+(!U?'<p class="nota">Esto es una muestra: en la web de verdad, cada persona tiene su enlace.</p>':
+  dato.k?`<div class="puesto"><p><b>El enlace de ${esc(dato.n)}.</b> Mándaselo solo a esa persona. No se vuelve a enseñar.</p>${boton('comparte','Mandárselo','n')}${boton('copia','Copiar el enlace')}</div>`:
+  gente.map(x=>`<div class="puesto"><p><b>${esc(x.n)}</b>${x.n===yo.n?' (tú)':''}, ${x.rol==='dueno'?'puede todo':'puede parar pedidos y marcar lo que se acaba'}${x.ult?'. Entró '+(H.ahora(x.ult).fecha===H.ahora(ahora()).fecha?'hoy':'el '+dl(H.ahora(x.ult).fecha)):'. Aún no ha entrado'}.</p>${x.rol==='equipo'?boton('fuera','Quitarle el acceso','',` data-n="${esc(x.n)}"`):''}</div>`).join('')+
+  `<div class="puesto"><label>Dar acceso a alguien del equipo<input id="gn" maxlength="24" placeholder="Su nombre" autocomplete="off"></label><p class="nota">Podrá parar los pedidos y marcar lo que se acaba. Nada más.</p>${boton('acceso','Crear su enlace','n')}</div>`)+boton('ini','Volver','lin')},
+
+ sinllave(){return cabeza()+`<h1>Este es el mando de ${esc(N.nombre)}</h1>${mal?'':'<p>Se abre con tu enlace privado. Búscalo en tu WhatsApp.</p>'}${boton('otra-vez','Probar otra vez','n')}<a class="b" href="${esc(wa('Hola, soy de '+N.nombre+'. No puedo entrar en el mando.'))}" target="_blank" rel="noopener">Pedir ayuda</a>`}
+};
+/* «hoy hay» trae sus pantallas, sus botones y sus avisos (js/hoy-mando.js) */
+Object.assign(V,HOYM.V);Object.assign(FALLOS,HOYM.FALLOS);
+/* solo se repinta si algo ha cambiado: si no, cada minuto se cerrarían los desplegables y un lector de pantalla lo repetiría todo */
+let puesto='';
+function pinta(){const h=V[vista]();if(h===puesto)return;puesto=h;const ac=document.activeElement,f=ac&&ac.id||'',d=ac&&ac.dataset||{},q=d.x&&(d.p||d.k)?`#m [data-x="${d.x}"][data-${d.p?'p':'k'}="${d.p||d.k}"]`:'',ab=[...document.querySelectorAll('#m details')].map(d=>d.open);$('#m').innerHTML=h;[...document.querySelectorAll('#m details')].forEach((d,i)=>{if(ab[i])d.open=true});const e=f?$('#'+f):q?$(q):null;if(e)e.focus({preventScroll:true})}
+
+/* ---------- lo que hace cada botón ---------- */
+const lo=f=>f===hoy()?'hoy':'el '+dl(f),X={
+ ini:()=>va('ini',{},true),deshacer(){const h=hecho;haz(h.atras,'Todo como estaba.')},
+ pausa:()=>haz({tipo:'pausa',min:E.pausa>ahora()?Math.min(180,Math.round((E.pausa-ahora())/60000)+30):30},'No se cogen pedidos durante un rato. Vuelven solos.',{atras:{tipo:'pausa',min:0}}),sigue:()=>haz({tipo:'pausa',min:0},'Se vuelven a coger pedidos.'),
+ 've-acabado':()=>va('acabado'),'ve-cerrar':()=>va('cerrar'),'ve-vac':()=>va('vac'),'ve-frase':()=>va('frase'),'ve-gente':()=>va('gente'),
+ otro:b=>va('dia',{f:b.dataset.f||''}),
+ 'cierra-ya'(){const c=K.cierraYa(con(),ahora());haz({tipo:'dia',f:c.f,r:c.r},'Hoy ya está cerrado. Mañana vuelve solo.')},
+ 'vuelve-luego'(){const M=con(),x=K.turno(M,ahora()),r=K.hasta(M,x.f,x.min).concat(K.escribe(H.tramos(M,x.f).filter(([a])=>a>x.min)));haz({tipo:'dia',f:x.f,r},'Cerrado hasta las '+r[r.length-1][0]+'. Luego abrís como siempre.')},
+ 'cierra-a'(b){const M=con(),f=K.turno(M,ahora()).f,m=+b.dataset.m,luego=H.tramos(M,f).some(([a])=>a>=m);haz({tipo:'dia',f,r:K.hasta(M,f,m)},'Hoy cerráis a las '+H.hora(m)+(luego?' y luego ya no abrís':'')+'. Mañana vuelve solo.')},
+ 'fiesta-si'(b){const f=b.dataset.f;haz({tipo:'dia',f,r:K.escribe(H.tramos(SIN,f))},may(dl(f))+' abrís como siempre.')},
+ 'fiesta-no'(b){const f=b.dataset.f;haz({tipo:'dia',f,r:[]},may(dl(f))+' está cerrado.')},
+ 'quita-dia':b=>haz({tipo:'dia',f:b.dataset.f,r:null},may(lo(b.dataset.f))+', el horario de siempre.'),
+ 'quita-novac':b=>haz({tipo:'novac',de:b.dataset.f},'Fuera esos días cerrados.'),google:()=>haz({tipo:'google',vh:E.vh},'Google y la web dicen lo mismo.'),
+ 'quita-nofrase'(){const f=E.frase;haz({tipo:'frase',es:''},'Fuera la frase.',{atras:Object.assign({tipo:'frase'},f)})},
+ async agota(b){const p=b.dataset.p;await marca(b,p,on=>manda({tipo:'agotado',p,on}))},async 'agota-largo'(b){if(performance.now()>quieto&&await manda({tipo:'agotado',p:b.dataset.p,on:true,siempre:true}))pinta()},
+ 'guarda-vac'(){const a=dato.a,b=dato.b;haz({tipo:'vac',de:a,a:b},a===b?'Cerráis el '+dl(a)+'.':'Cerráis del '+dl(a)+' al '+dl(b)+'.')},
+ 'guarda-dia'(){const f=dato.f,q=i=>($('#d'+i)||{}).value||'',c=x=>x.replace(/^0(\d)/,'$1'),r=[[q(0),q(1)],[q(2),q(3)]].filter(x=>x[0]&&x[1]).map(x=>x.map(c));if(!r.length){mal='Pon a qué hora abrís y a qué hora cerráis.';pinta();return}dato.r=r;
+  /* horas al revés o turnos que se pisan: se pregunta antes de poner una barbaridad en la web */
+  const t=H.tramos(Object.assign({},N,{festivos:{[f]:r}}),f),siempre=JSON.stringify(t)===JSON.stringify(H.tramos(SIN,f)),x=t.find(([,b])=>b>1800);if(!siempre&&(x||t.some(([a],i)=>i&&a<t[i-1][1]))){mal=x?'Has puesto que abrís a las '+H.hora(x[0])+' y cerráis a las '+H.hora(x[1])+' del día siguiente. Míralo.':'Los dos turnos se pisan. Mira las horas.';pinta();scrollTo(0,0);return}
+  haz({tipo:'dia',f,r},may(lo(f))+': '+lee(r)+'.')},
+ lista(b){dato={i:b.dataset.i==='otra'?'otra':+b.dataset.i};pinta();scrollTo(0,0)},hasta(b){recuerda();dato.hasta=b.dataset.f;pinta()},
+ 'guarda-frase'(){recuerda();const l=K.LISTAS[dato.i],h=(dato.h||'16:00').replace(/^0(\d)/,'$1'),t=l?l.map(s=>s.replace('{h}',h)):[dato.es,dato.ca,dato.en];if(!(t[0]||'').trim()){mal='Escribe la frase.';pinta();return}if(!l&&CA&&!(t[1]||'').trim()){mal='Falta en catalán: en Cataluña tiene que estar. Si no lo tienes, te la traducimos.';pinta();return}
+  haz({tipo:'frase',es:t[0],ca:t[1]||'',en:t[2]||'',hasta:dato.hasta||K.hoyLocal(ahora())},'Ya sale arriba de la web: «'+t[0]+'»',{atras:E.frase?Object.assign({tipo:'frase'},E.frase):{tipo:'frase',es:''}})},
+ async acceso(){const n=$('#gn').value.trim();if(!n){mal='Escribe su nombre.';pinta();return}const r=await manda({tipo:'acceso',n});if(r){dato={n:r.n,k:location.origin+location.pathname+'#k='+r.k};pinta();scrollTo(0,0)}},
+ async fuera(b){if(b.dataset.seguro){if(performance.now()-b.dataset.seguro<700)return;if(await manda({tipo:'quitar',n:b.dataset.n}))pinta();return}b.dataset.seguro=performance.now();b.textContent='¿Seguro? Su enlace dejará de funcionar. Toca otra vez';b.classList.add('n')},
+ async comparte(){const t='El mando de '+N.nombre+', solo para ti: '+dato.k;try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==='AbortError')return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')},
+ async copia(b){try{await navigator.clipboard.writeText(dato.k);b.textContent='Copiado'}catch(e){prompt('Copia el enlace:',dato.k)}},'otra-vez':()=>entra()
+};
+/* «se ha acabado»: se tocan varios seguidos. Cada uno espera su turno y se manda; no se repinta hasta el último, para que la lista no se mueva bajo el dedo.
+   Dos toques en el mismo plato antes de 0,7 s son uno. Recién repintada, «No volverá mañana» no vale: ha salido donde estaba otro plato */
+let faltan=0,quieto=0;const tocado={};
+async function marca(b,p,f){const t=performance.now();if(t-(tocado[p]||-1e4)<700)return;tocado[p]=t;const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);faltan++;await f(on);if(!--faltan){pinta();quieto=performance.now()+900}}
+const recuerda=()=>{for(const[k,i]of[['es','fes'],['ca','fca'],['en','fen'],['h','fh']])if($('#'+i))dato[k]=$('#'+i).value};
+Object.assign(X,HOYM.X);
+/* recién pintada la pantalla, los toques no valen un momento: con las manos mojadas se toca dos veces sin querer */
+$('#m').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b||b.disabled||performance.now()<desde)return;const f=X[b.dataset.x];if(f)f(b)});
+$('#m').addEventListener('change',e=>{const i=e.target.id;if(i==='va'||i==='vb'){dato[i==='va'?'a':'b']=e.target.value;if(i==='va'&&(!dato.b||dato.b<dato.a))dato.b=dato.a;
+  /* sin repintar la pantalla: en el iPhone se cerraría el calendario a medio elegir */
+  const x=document.createElement('div');x.innerHTML=V.vac();$('#vt').innerHTML=x.querySelector('#vt').innerHTML;$('#vb').min=dato.a||'';if($('#vb').value!==(dato.b||''))$('#vb').value=dato.b||'';$('[data-x="guarda-vac"]').disabled=x.querySelector('[data-x="guarda-vac"]').disabled;puesto=''}if(i==='df'){dato={f:e.target.value};pinta()}});
+$('#m').addEventListener('input',e=>{if(e.target.id==='fes'&&$('#ftr'))$('#ftr').href=wa('Hola, soy de '+N.nombre+'. ¿Me pasas esta frase al catalán para la web? «'+e.target.value+'»')});
+
+/* ---------- entrar ---------- */
+async function entra(){if(!U){const g=ls.get(KEY);if(g)try{E=Object.assign(K.nuevo(),JSON.parse(g))}catch(e){}K.limpia(E,ahora());pinta();return}
+ if(!llave){vista='sinllave';pinta();return}const d=await pregunta({k:llave},2);if(d.E){guarda(d);ls.set(KK,llave);if(vista==='sinllave')vista='ini';mal='';pinta()}else{mal=d.error==='llave'?FALLOS.llave:FALLOS[d.error]||FALLOS.red;vista='sinllave';pinta()}}
+document.title='El mando de '+N.nombre;entra();
+/* al volver al móvil después de un rato, lo que haya cambiado otra persona */
+let ult=Date.now();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ult>30000&&vista==='ini'){ult=Date.now();hecho=null;entra()}else if(document.hidden)ult=Date.now()});
+setInterval(()=>{if(vista==='ini'&&!document.hidden&&!liado){K.limpia(E,ahora());pinta()}},60000);
+if(!U)addEventListener('storage',e=>{if(e.key===KEY&&vista==='ini')entra()});
+</script>
+</body>
+</html>

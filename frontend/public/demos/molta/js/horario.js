@@ -30,13 +30,15 @@ function tramos(N,f){return(festivo(N,f)||(N.horario||{})[diaDe(f)]||[]).map(([a
 function estado(N,t){const n=ahora(t);
  const hoy=tramos(N,n.fecha).find(([a,b])=>n.min>=a&&n.min<b),noche=tramos(N,suma(n.fecha,-1)).find(([,b])=>n.min+D<b);
  if(hoy||noche){let fin=hoy?hoy[1]:noche[1]-D;
-  for(let i=0;i<8;i++){const d=Math.floor(fin/D),r=tramos(N,suma(n.fecha,d)).find(([a])=>a===fin-d*D);if(!r)break;fin=d*D+r[1]}   // un tramo pegado al siguiente (abierto 24 horas) es el mismo
+  for(let i=0;i<8;i++){const d=Math.floor(fin/D),r=tramos(N,suma(n.fecha,d)).find(([a,b])=>a<=fin-d*D&&b>fin-d*D);if(!r)break;fin=d*D+r[1]}   // un tramo pegado al siguiente (abierto 24 horas) es el mismo
   return{abierto:true,hasta:hora(fin),siempre:fin-n.min>=D,ahora:n}}
  for(let k=0;k<=LEJOS;k++){const f=suma(n.fecha,k),s=tramos(N,f).find(([a])=>k>0||a>n.min);if(s)return{abierto:false,abre:{dentro:k,dia:DIAS[diaDe(f)],fecha:f,hora:hora(s[0])},ahora:n}}
  return{abierto:false,abre:null,ahora:n}}
 
 const cuando=(a,T)=>a.dentro===0?T('hoy'):a.dentro===1?T('mañana'):a.dentro<7?T('el {dia}',{dia:T(a.dia)}):T('el {n} {demes}',{n:+a.fecha.slice(8),demes:T('de '+MESES[+a.fecha.slice(5,7)-1])});
-const enTexto=r=>r.map(([a,b])=>tr('de {a} a {b}',{a:hora(a),b:hora(b)})).join(' '+tr('y')+' ');
+/* un día corto: «3 de agosto»; sin el mes si solo:true */
+const corta=(f,T,solo)=>solo?String(+f.slice(8)):T('{n} {demes}',{n:+f.slice(8),demes:T('de '+MESES[+f.slice(5,7)-1])});
+const enTexto=r=>r.map(([a,b])=>a===0&&b===D?tr('abierto las 24 horas'):tr('de {a} a {b}',{a:hora(a),b:hora(b)})).join(' '+tr('y')+' ');
 /* las frases de la web. larga: la de la visita; corta: la del índice de la portada (vacías si el local no tiene horario) */
 function frases(N,t){const e=estado(N,t),a=e.abre;let larga='',corta='';
  if(e.abierto){larga=e.siempre?tr('Abierto las 24 horas.'):tr('Ahora mismo está abierto, hasta las {h}.',{h:e.hasta});corta=e.siempre?tr('abierto las 24 horas'):tr('abierto hasta las {h}',{h:e.hasta})}
@@ -46,10 +48,10 @@ function frases(N,t){const e=estado(N,t),a=e.abre;let larga='',corta='';
  return{larga,corta,estado:e}}
 
 /* a qué horas se puede recoger un pedido hecho ahora: solo con el local abierto. prepara: minutos que hacen falta;
-   abre: primera hora del día para recoger, si no es la de abrir. Devuelve [{chip, frase}]; vacío si no hay horario.
+   abre: primera hora del día para recoger, si no es la de abrir; dias: con cuántos días de antelación se puede. Devuelve [{chip, frase}]; vacío si no hay horario.
    chip es lo que lee el cliente, en su idioma; frase es lo que lee el local en el pedido, siempre en castellano */
-function recogida(N,t,o){o=Object.assign({prepara:10,paso:15,cuantas:4,abre:''},o);const n=ahora(t),out=[],techo=m=>Math.ceil(m/o.paso)*o.paso;
- for(let k=-1;k<=LEJOS&&!out.length;k++){const f=suma(n.fecha,k),ya=n.min-k*D;   // ya: el minuto de ahora contado desde las 0:00 de ese día
+function recogida(N,t,o){o=Object.assign({prepara:10,paso:15,cuantas:4,abre:'',dias:3},o);const n=ahora(t),out=[],techo=m=>Math.ceil(m/o.paso)*o.paso;
+ for(let k=-1;k<=o.dias&&!out.length;k++){const f=suma(n.fecha,k),ya=n.min-k*D;   // ya: el minuto de ahora contado desde las 0:00 de ese día
   tramos(N,f).forEach(([a,b],i)=>{if(out.length>=o.cuantas||ya+o.prepara>b)return;
    const ini=i===0&&min(o.abre)>a?min(o.abre):a+o.prepara;let m;   // ini: desde cuándo se puede recoger ese día
    if(ya+o.prepara>=ini){out.push({chip:tr('En {n} minutos',{n:o.prepara}),frase:'en '+o.prepara+' minutos'});m=techo(ya+o.prepara+1)}else m=techo(ini);
@@ -58,5 +60,5 @@ function recogida(N,t,o){o=Object.assign({prepara:10,paso:15,cuantas:4,abre:''},
     else{const q={dentro:d,dia:DIAS[diaDe(real)],fecha:real},c=cuando(q,tr);out.push({chip:c.charAt(0).toUpperCase()+c.slice(1)+', '+h,frase:cuando(q,es)+' a las '+h})}}})}
  return out}
 
-g.Horario={ahora,tramos,estado,frases,recogida,festivo,min,hora,suma,diaDe};
+g.Horario={ahora,tramos,estado,frases,recogida,festivo,min,hora,suma,diaDe,cuando,corta,enTexto,DIAS};
 })(typeof globalThis!=='undefined'?globalThis:this);

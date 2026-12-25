@@ -221,7 +221,8 @@ body[data-hdr="fin"] .top{background:transparent;color:#fff;--tb:#fff;--tf:var(-
 .rmain{gap:12px}
 .r1{font-weight:400}
 .r1 span+span{font-size:var(--step-small);color:var(--muted);font-variant-numeric:tabular-nums}
-.r2{display:none}
+/* una línea por plato: se calla la descripción, pero nunca un precio (el segundo, el de la terraza) ni un alérgeno */
+.r2>span:first-child{display:none}
 .row.on .r1 span:first-child{font-weight:500}
 .row.on .rp{outline-width:3px;outline-offset:2px}
 .radd{width:38px;height:38px;border-radius:10px}
@@ -237,6 +238,8 @@ body[data-hdr="fin"] .top{background:transparent;color:#fff;--tb:#fff;--tf:var(-
 .shd h2{font-size:1.9rem}
 .stabs button{font-weight:400}
 .stabs button::after{height:2px;border-radius:0}
+/* lo de hoy, en la carta entera */
+.hm{border-radius:12px}.hmt{font-family:var(--fd);font-weight:500;letter-spacing:-.01em}.hp h5{font-weight:400}
 .cod i{border-radius:12px}
 .drawer .df{border-radius:12px 12px 0 0}
 @media (min-width:901px){
@@ -256,7 +259,7 @@ body[data-hdr="fin"] .top{background:transparent;color:#fff;--tb:#fff;--tf:var(-
   .lista-fija .shd,.lista-fija .stabs{padding-left:var(--mp);padding-right:var(--m)}
   .lista-fija .stabs{justify-content:flex-start;gap:24px}
   .lista-fija .sbody{padding-left:var(--mp);padding-right:var(--m)}
-  .lista-fija .rows{max-width:540px}
+  .lista-fija :is(.rows,.hm){max-width:540px}
   .lista-fija #sClose,.lista-fija #list{display:none}
   .lista-fija .deck{justify-content:flex-start}
 }

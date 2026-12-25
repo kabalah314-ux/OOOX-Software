@@ -15,5 +15,5 @@ const di=(q,v)=>{try{navigator.sendBeacon(U.replace(/\/+$/,'')+'/'+N.slug+'/cuen
 const t=(performance.getEntriesByType('navigation')[0]||{}).type;if(!EMB&&t!=='reload'&&t!=='back_forward'){const v=viene();if(v){di('visita',v);if(/carta/.test(location.pathname))di('carta')}}
 let dado=0;addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('a[href],button');if(!x)return;const h=x.getAttribute('href')||'',L=N.lugar||{};
  if(x.id==='sendPriv')return;if(x.id==='back'){dado=0;return}if(x.id==='waLink'){if(!dado)di('pedido');dado=1}   // un pedido corregido o abierto dos veces es uno, hasta que dice «Ya lo he enviado»
- else if(/^tel:/.test(h))di('llamar');else if(/wa\.me/.test(h))di(/Os%20escribo/.test(h)&&!x.id?'privado':'whatsapp');else if(x.dataset.href==='lugar.mapa'||h&&h===L.mapa)di('llegar');else if(x.id==='gReview')di('resena');else if(/instagram\.com/.test(h))di('instagram')},{capture:true,passive:true});
+ else if(x.id==='verHoy'||x.dataset.s==='·hoy')di('hoy');else if(/^tel:/.test(h))di('llamar');else if(/wa\.me/.test(h))di(/Os%20escribo/.test(h)&&!x.id?'privado':'whatsapp');else if(x.dataset.href==='lugar.mapa'||h&&h===L.mapa)di('llegar');else if(x.id==='gReview')di('resena');else if(/instagram\.com/.test(h))di('instagram')},{capture:true,passive:true});
 })();

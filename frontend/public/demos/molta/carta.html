@@ -9,17 +9,17 @@
 <meta name="theme-color" content="#f4eadc">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%2322160f'/%3E%3Ccircle cx='50' cy='50' r='24' fill='%23e08a5c'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/pilcrow-rounded-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/base.css?v=769ece05">
+<link rel="stylesheet" href="css/base.css?v=7572a7d3">
 <script src="data/negocio.js?v=11b0de58"></script>
-<script src="js/idiomas.js?v=b077a676"></script>
-<script src="js/piezas.js?v=effdadb3"></script>
-<script src="js/local.js?v=332b24a2"></script>
+<script src="js/idiomas.js?v=090809d9"></script>
+<script src="js/piezas.js?v=1194a2a0"></script>
+<script src="js/local.js?v=c750f2f2"></script>
 <style>
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
 
 /* cabecera propia: solo cuando la carta se abre fuera de la web */
-.chead{position:absolute;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;height:var(--top);padding:env(safe-area-inset-top,0px) var(--m) 0}
+.chead{position:absolute;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;height:var(--top);padding:calc(env(safe-area-inset-top,0px) + var(--fr,0px)) var(--m) 0}
 .emb .chead{display:none}
 .emb .stage{touch-action:pinch-zoom}
 .wm{display:flex;align-items:baseline;gap:.45em;min-width:0;white-space:nowrap;font:700 var(--step-lead)/1 var(--font);letter-spacing:-.05em;text-decoration:none}
@@ -100,9 +100,9 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .fly img{width:100%;height:100%;border-radius:50%}
 
 /* la carta entera: una hoja de papel que sube */
-.scrim{position:fixed;inset:0;z-index:50;background:rgba(10,12,16,.52);opacity:0;visibility:hidden;transition:opacity var(--t-ui) ease,visibility 0s var(--t-ui)}
+.scrim{position:fixed;inset:var(--fr,0px) 0 0;z-index:50;background:rgba(10,12,16,.52);opacity:0;visibility:hidden;transition:opacity var(--t-ui) ease,visibility 0s var(--t-ui)}
 .sheet-open .scrim,.cart-open .scrim{opacity:1;visibility:visible;transition:opacity var(--t-ui) ease,visibility 0s}
-.sheet{position:fixed;left:50%;bottom:0;z-index:51;width:min(1120px,100%);height:min(93%,920px);display:flex;flex-direction:column;background:var(--bg);transform:translate(-50%,102%);visibility:hidden;transition:transform .28s var(--ease-out),visibility 0s .28s}
+.sheet{position:fixed;left:50%;bottom:0;z-index:51;width:min(1120px,100%);height:min(93%,920px,calc(100% - var(--fr,0px)));display:flex;flex-direction:column;background:var(--bg);transform:translate(-50%,102%);visibility:hidden;transition:transform .28s var(--ease-out),visibility 0s .28s}
 .sheet-open .sheet{transform:translate(-50%,0);visibility:visible;transition:transform .45s var(--ease-drawer),visibility 0s}
 .shd{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none;padding:18px var(--m) 4px}
 .shd h2{font:700 var(--step-head)/1 var(--font);letter-spacing:-.04em;text-transform:lowercase;margin-left:-.03em}
@@ -142,6 +142,16 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .row.on .rp{outline:4px solid var(--ink);outline-offset:3px}
 @media (hover:hover) and (pointer:fine){.rmain:hover .rp{transform:rotate(40deg)}}
 .sfoot{padding:26px 0 4px;font-size:var(--step-small);color:var(--muted);max-width:60ch}.sfoot.dos{padding-top:6px}
+/* lo de hoy (js/hoy-web.js): la primera sección de la carta entera. El menú va en un bloque del color del local */
+.hoyc.ssec{display:block}
+.hm{margin:14px 0 10px;padding:20px 22px 22px;border-radius:28px;background:var(--accent);color:var(--accent-ink)}
+.hmt{display:flex;align-items:baseline;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;font:700 var(--step-lead)/1.1 var(--font);letter-spacing:-.03em}.hmt h4{font:inherit}.hmt b{font-size:1.35em;white-space:nowrap}
+.hm>p{margin-top:6px;font-size:var(--step-small);line-height:1.4}
+.hps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:18px clamp(24px,4vw,56px);margin-top:16px}
+.hp h5{font:500 var(--step-small)/1.3 var(--font)}.hp ul{margin-top:4px;display:grid;gap:7px}.hp li{font-weight:500;line-height:1.3;text-wrap:pretty}
+.hp i{font-style:normal;font-weight:400;font-size:var(--step-small);white-space:nowrap}.hoyc small{display:block;font-weight:400;font-size:var(--step-small);line-height:1.4}
+.row.hr.solo{grid-template-columns:minmax(0,1fr);min-height:52px}.rmain.sinf{grid-template-columns:minmax(0,1fr)}.hr .r1{font-size:1.05em}.hpie{padding:8px 0 4px;font-size:var(--step-small);color:var(--muted)}
+.stabs.conhoy{overflow-x:auto;scrollbar-width:none}.stabs.conhoy::-webkit-scrollbar{display:none}.stabs.conhoy button{flex:none}
 @media (min-width:901px){
   .stabs{justify-content:flex-start;gap:34px}
   .stabs button{font-size:var(--step-body)}
@@ -279,6 +289,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
       <tr class="t"><th scope="row">Total</th><td id="total">0,00 €</td></tr>
     </table>
     <p class="err" id="err" role="alert" hidden>Escribe tu nombre para que te llamemos en barra.</p>
+    <p class="err" id="noPed" role="status" hidden></p>
     <button class="btn pri wide" id="send">Enviar pedido</button>
     <p class="note"><span id="noteP">Pagas en barra al recogerlo.</span> </p>
   </div>
@@ -313,8 +324,11 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 <div class="toast" id="ctoast" role="status" aria-live="polite"></div>
 
 <script src="js/gsap.min.js?v=28033e44"></script>
-<script src="js/horario.js?v=39241fcb"></script>
-<script src="js/sala-nucleo.js?v=239081d5"></script>
+<script src="js/horario.js?v=e754bc56"></script>
+<script src="js/hoy-nucleo.js?v=4a48b429" data-si="mando"></script>
+<script src="js/mando-nucleo.js?v=efefaf5c" data-si="mando"></script>
+<script src="js/aviso.js?v=9e27868b" data-si="mando"></script>
+<script src="js/sala-nucleo.js?v=694b3b57"></script>
 <script src="js/sala.js?v=03d2d421"></script>
 <script src="js/mazo.js?v=edb4028b"></script>
 <script>
@@ -338,11 +352,14 @@ const PARTES=GR.length?GR.map(x=>x[0]):SECS,solo=([n,ss])=>ss.length===1&&ss[0]=
 /* en la mesa: el QR de cada mesa abre carta.html?mesa=5 · con &sala=1 es el camarero tomando nota */
 const ROOT0=document.documentElement,QS=new URLSearchParams(location.search),mq=parseInt(QS.get('mesa'),10)||0,TI=LOCAL.tiene,MESA=TI.mesa&&mq>=1&&mq<=SALA.cfg.mesas?mq:0,STAFF=MESA>0&&QS.has('sala'),PED=TI.pedido||MESA>0;   // PED: se puede pedir
 ROOT0.classList.toggle('sinpedido',!PED);
+const AV=window.AVISO||{on(){},pide(){},out:()=>[],pausa:()=>'',ahora:()=>null};   // lo que el local dice desde su mando (js/aviso.js)
 let OUT=new Set();
 LOCAL.pintar();if(!EMB){$('#idiomaH').innerHTML=Idioma.selector();const mk=()=>LOCAL.marca($('.chead .wm'));mk();addEventListener('load',mk);addEventListener('resize',mk)}document.title=tr('La carta de {n}',{n:N.nombre})+(N.apellido?', '+N.apellido:'');
 const eur=LOCAL.eur,P=i=>LOCAL.plato(D[i].id,true),T=i=>LOCAL.plato(D[i].id);
 const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+tr(/^(i|hi(?!e))/i.test(a[a.length-1])?'e':'y')+' '+a[a.length-1];
-const notes=d=>{const o=[];if(d.tag)o.push(d.tag+'.');if(d.al.length)o.push(tr('Contiene {x}.',{x:join(d.al)}));return o.join(' ')};
+/* con recargo en la terraza, el precio entero de cada producto: el cliente no tiene que hacer la cuenta (Consum) */
+const TER=parseFloat(/%/.test((C.aqui||{}).terraza||'')?C.aqui.terraza:0)||0,terraza=d=>[...new Set(d.price.map(p=>eur(Math.round(Math.round(p*100)*(100+TER)/100)/100)))].join(' / ');
+const notes=d=>{const o=[];if(d.tag)o.push(d.tag+'.');if(TER)o.push(tr('En la terraza, {x}.',{x:terraza(d)}));if(d.al.length)o.push(tr('Contiene {x}.',{x:join(d.al)}));return o.join(' ')};
 const pre=i=>{const im=new Image();im.src=P((i+D.length)%D.length)};
 
 let cur=0,blend=0,busy=false,dragging=false,K=1;
@@ -360,14 +377,14 @@ const sn=s=>tr(s),sc=s=>tr(SHORT[s]||s);
 const bloque=(sec,h)=>{const idx=D.map((x,k)=>k).filter(k=>D[k].sec===sec);
  return `<section class="ssec${h==='h4'?' sb':''}" data-s="${sec}">${h?`<div class="sh2${h==='h4'?' sb':''}"><${h}>${sn(sec)}</${h}><span>${idx.length}</span></div>`:''}<div class="rows">${idx.map(fila).join('')}</div></section>`};
 /* lo que la carta de un bar tiene que decir (Codi de consum, Ley 7/2022 y Ley 1/2025). carta.aqui:{terraza:'no' | 'mismo' | '10 %'}, o false si no se consume en el local */
-const PIE=[tr('Precios con el IVA incluido.')];if(C.aqui){PIE.push(tr('El agua del grifo es gratis: pídela.'),tr('Si te sobra comida, te la ponemos para llevar sin coste.'));const z=C.aqui.terraza;if(z==='mismo')PIE.push(tr('En la terraza, los mismos precios.'));else if(z&&z!=='no')PIE.push(tr('En la terraza, un {x} más.',{x:z}))}
+const PIE=[tr('Precios con el IVA incluido.')];if(C.aqui){PIE.push(tr('Te ofrecemos agua del grifo gratis.'),tr('Si te sobra comida, te la ponemos para llevar sin coste.'));const z=C.aqui.terraza;if(z==='mismo')PIE.push(tr('En la terraza, los mismos precios.'));else if(z&&z!=='no')PIE.push(tr('En la terraza, el precio que pone en cada producto.'))}
 sheet.innerHTML=`<div class="shd"><h2 id="shT">${tr('la carta')}</h2><button class="rb" id="sClose" aria-label="${tr('Cerrar la carta')}">${I.x}</button></div>
 <nav class="stabs${GR.length?' g':''}" id="stabs" aria-label="${tr('Partes de la carta')}">${PARTES.map(s=>`<button data-s="${s}">${sn(s)}</button>`).join('')}</nav>
 <div class="sbody" id="sBody">${GR.length?GR.map(G=>`<section class="sgrp" data-g="${G[0]}"><div class="sh2 sg"><h3>${sn(G[0])}</h3><span>${D.filter(d=>GOF[d.sec]===G[0]).length}</span></div>${G[1].map(s=>bloque(s,solo(G)?'':'h4')).join('')}</section>`).join(''):SECS.map(s=>bloque(s,'h3')).join('')}
-<p class="sfoot">${LOCAL.esc(PIE.join(' '))}</p><p class="sfoot dos">${LOCAL.esc(C.nota||tr('Si tienes alguna alergia, pregunta siempre en barra.'))}${TI.legal?` <a href="${LOCAL.con('legal.html')}" target="_top">${tr('Aviso legal y privacidad')}</a>`:''}</p></div>`;
+<p class="sfoot">${LOCAL.esc(PIE.join(' '))}</p><p class="sfoot dos">${LOCAL.esc(C.nota||tr('Si tienes alguna alergia, pregunta siempre en barra.'))}${TI.legal?` <a href="${LOCAL.con('legal'+(LOCAL.idioma==='es'?'':'-'+LOCAL.idioma)+'.html')}" target="_top">${tr('Aviso legal y privacidad')}</a>`:''}</p></div>`;
 sheet.querySelectorAll('.row').forEach(r=>{rowsEl[+r.dataset.i]=r});
 let lastFocus=null;
-function modal(el,on){el.inert=!on;el.setAttribute('aria-hidden',!on);aWeb({ooox:'overlay',on:overlay()});if(on){lastFocus=document.activeElement;setTimeout(()=>{const f=el.querySelector('button,a[href],input');f&&f.focus({preventScroll:true})},60)}else if(lastFocus&&lastFocus.focus){lastFocus.focus({preventScroll:true});lastFocus=null}}
+function modal(el,on){el.inert=!on;el.setAttribute('aria-hidden',!on);aWeb({ooox:'overlay',on:overlay(),pedido:document.body.classList.contains('cart-open')});if(on){lastFocus=document.activeElement;setTimeout(()=>{const f=el.querySelector('button,a[href],input');f&&f.focus({preventScroll:true})},60)}else if(lastFocus&&lastFocus.focus){lastFocus.focus({preventScroll:true});lastFocus=null}}
 function openSheet(){if(DOCK()){veFila(cur);return}document.body.classList.add('sheet-open');modal(sheet,true);const t=sheet.querySelector(`.ssec[data-s="${D[cur].sec}"]`),g=t.closest('.sgrp'),a=g&&g.querySelector('.ssec')===t?g:t,b=$('#sBody');b.scrollTop=Math.max(0,a.offsetTop-b.offsetTop);spy();
  if(!RM)gsap.fromTo(sheet.querySelectorAll('.rp'),{rotation:-40},{rotation:0,duration:.55,ease:'power3.out',stagger:{each:.01,from:rowsEl.indexOf(rowsEl[cur])},delay:.08,overwrite:'auto'})}
 function closeSheet(){if(!document.body.classList.contains('sheet-open'))return;document.body.classList.remove('sheet-open');modal(sheet,false)}
@@ -444,10 +461,10 @@ function fill(i){const d=D[i];
  $('#dName').textContent=d.name;$('#dLine').textContent=d.line;$('#dDesc').textContent=d.desc;
  $('#dIng').innerHTML='<caption class="vh">'+tr('Ingredientes')+'</caption>'+d.ing.map(([a,b])=>`<tr><th scope="row">${b}</th><td>${a}</td></tr>`).join('');
  $('#stats').innerHTML=SL.map((l,k)=>`<div><dt>${l}</dt><dd aria-label="${tr('{n} de 5',{n:d.st[k]||0})}">${[1,2,3,4,5].map(j=>`<i class="${j<=d.st[k]?'on':''}"></i>`).join('')}</dd></div>`).join('');
- $('#dAlg').textContent=notes(d)||(LOCAL.tiene.comida?tr('Sin alérgenos declarados.'):'');
+ $('#dAlg').textContent=(notes(d)+(LOCAL.tiene.comida&&!d.al.length&&!d.tag?' '+tr('Sin alérgenos declarados.'):'')).trim();
  if(i!==fill.last)blend=0;fill.last=i;
  const bl=$('#blend');bl.hidden=!d.opts;bl.innerHTML=d.opts?d.opts.map((o,k)=>`<button data-b="${k}" aria-pressed="${k===blend}">${o}</button>`).join(''):'';
- const out=OUT.has(d.id);$('#addBtn').disabled=out;$('#addT').textContent=tr(out?'Agotado por hoy':d.opts&&innerWidth<=900?'Añadir':'Añadir al pedido');$('#dPrice').textContent=out?'':eur(priceOf(i));$('#soloP').textContent=out?tr('Agotado por hoy'):eur(priceOf(i));
+ const out=OUT.has(d.id);$('#addBtn').disabled=out;const ago=AV.out().includes(d.id)?'Agotado':'Agotado por hoy';$('#addT').textContent=tr(out?ago:d.opts&&innerWidth<=900?'Añadir':'Añadir al pedido');$('#dPrice').textContent=out?'':eur(priceOf(i));$('#soloP').textContent=out?tr(ago):eur(priceOf(i));
  if(!out&&$('#addBtn').scrollWidth>$('#addBtn').clientWidth+1)$('#addT').textContent=tr('Añadir');   // el precio no se sale nunca del botón
 
  const idx=D.map((x,k)=>k).filter(k=>D[k].sec===d.sec),nx=[];{let k=i;for(let n=0;n<(innerWidth>480?3:2);n++){k=libre(k,1);nx.push(k)}}
@@ -581,7 +598,7 @@ function renderCart(bump){guardaCart();const{n,s}=totals();$('#cnt').textContent
  $('#items').innerHTML=n?Object.entries(cart).map(([k,q])=>`<div class="it"><img src="${T(kIdx(k))}" alt="" width="52" height="52"><div><b>${kName(k)}</b><small>${eur(kPrice(k))}</small></div><div class="qty"><button class="rb" data-i="${k}" data-d="-1" aria-label="${tr('Quitar uno')}">${I.minus}</button><span>${q}</span><button class="rb" data-i="${k}" data-d="1" aria-label="${tr('Añadir uno')}">${I.plus}</button></div></div>`).join('')
   :'<div class="empty"><p class="lead">'+tr(MESA?'Tu pedido está vacío. Elige algo de la carta y te lo llevamos a la mesa.':'Tu pedido está vacío. Elige algo de la carta y lo tendrás listo en barra.')+'</p><button class="btn pri" id="emptyGo">'+tr('Ver la carta')+'</button></div>';
  $('#df').hidden=!n;$('#sub').textContent=eur(s);$('#iva').textContent=eur(s-s/(1+(C.iva||10)/100));$('#total').textContent=eur(s);
- $('#send').textContent=MESA?tr(STAFF?'Anotar en la mesa {n}':'Pedir a la mesa {n}',{n:MESA}):tr('Pedir por WhatsApp');postCart(bump);
+ $('#send').textContent=MESA?tr(STAFF?'Anotar en la mesa {n}':'Pedir a la mesa {n}',{n:MESA}):tr('Pedir por WhatsApp');sePuede();postCart(bump);
  if(bump){const c=$('#cartBtn');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}}
 $('#items').addEventListener('click',e=>{if(e.target.closest('#emptyGo')){closeCart();openSheet();return}const b=e.target.closest('button[data-i]');if(!b)return;const i=b.dataset.i;cart[i]=(cart[i]||0)+ +b.dataset.d;if(cart[i]<=0)delete cart[i];renderCart()});
 $('#nameIn').addEventListener('input',()=>{$('#err').hidden=true});
@@ -592,16 +609,20 @@ $('#addBtn').onclick=()=>{if(OUT.has(D[cur].id))return;const k=keyOf(cur);cart[k
  const tx=to.left+to.width/2-(from.left+from.width/2),ty=to.top+to.height/2-(from.top+from.height/2);
  gsap.timeline({onComplete:()=>{f.remove();done()}}).to(f,{x:tx*.4,y:ty*.4-from.height*.25,scale:.45,rotation:120,duration:.32,ease:'power2.out'}).to(f,{x:tx,y:ty,scale:.06,rotation:300,duration:.36,ease:'power2.in'})};
 /* horas de recogida: solo las que caen con el local abierto (js/horario.js). Sin horario en los datos no se pregunta la hora */
-let pick='';const horas=()=>Horario.recogida(N,null,{abre:C.abre,prepara:C.prepara||10});
+let pick='';const horas=()=>Horario.recogida(N,AV.ahora(),{abre:C.abre,prepara:C.prepara||10});
 function chips(){const op=horas();pick=op.some(x=>x.frase===pick)?pick:op.length?op[0].frase:'';
- $('#pickL').textContent=tr(Horario.estado(N).abierto?'Hora de recogida':'Ahora está cerrado. ¿Cuándo lo recoges?');if(!MESA)$('#pickF').hidden=!op.length;
+ $('#pickL').textContent=tr(Horario.estado(N,AV.ahora()).abierto?'Hora de recogida':'Ahora está cerrado. ¿Cuándo lo recoges?');if(!MESA)$('#pickF').hidden=!op.length;
  $('#chips').innerHTML=op.map(x=>`<button type="button" class="chip" data-t="${x.frase}" aria-pressed="${x.frase===pick}">${x.chip}</button>`).join('')}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;$$('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));pick=b.dataset.t});
-function openCart(){closeSheet();chips();renderCart();document.body.classList.add('cart-open');modal($('#drawer'),true)}
+/* cuándo no se cogen pedidos: con la pausa del mando, o si falta mucho para abrir (en vacaciones nadie pide para dentro de tres semanas) */
+const HAYH=Object.values(N.horario||{}).some(r=>r&&r.length);
+function nopuede(){const p=AV.pausa();if(p&&!STAFF)return tr(MESA?'Ahora no cogemos pedidos desde la mesa. Pide a un camarero.':'Ahora hay mucha gente y no cogemos pedidos. Vuelve a probar a las {h}.',{h:p});if(MESA||!HAYH||horas().length)return'';const e=Horario.estado(N,AV.ahora());return e.abre?tr('Ahora no cogemos pedidos. Volvemos {d}.',{d:Horario.cuando(e.abre,tr)}):tr('Ahora no cogemos pedidos.')}
+function sePuede(){const t=nopuede();$('#noPed').textContent=t;$('#noPed').hidden=!t;$('#send').disabled=!!t;if(t&&AV.pausa())$('#send').textContent=tr('Pedidos en pausa');return!t}
+function openCart(){AV.pide(60000);closeSheet();chips();renderCart();document.body.classList.add('cart-open');modal($('#drawer'),true)}
 function closeCart(){if(!document.body.classList.contains('cart-open'))return;document.body.classList.remove('cart-open');modal($('#drawer'),false)}
 $('#cartBtn').onclick=openCart;$('#closeCart').onclick=closeCart;$('#scrim').onclick=()=>{closeCart();closeSheet()};
 /* enviar */
-$('#send').onclick=()=>{if(MESA){pedirMesa();return}const{n,s}=totals(),name=$('#nameIn').value.trim();if(!n)return;if(!name){$('#err').hidden=false;$('#nameIn').focus();return}
+$('#send').onclick=()=>{if(!sePuede())return;if(MESA){pedirMesa();return}const{n,s}=totals(),name=$('#nameIn').value.trim();if(!n)return;if(!name){$('#err').hidden=false;$('#nameIn').focus();return}
  if(pick&&!horas().some(x=>x.frase===pick)){chips();aviso(tr('Esa hora ya no se puede. Mira las que quedan.'));return}   // la carta llevaba un rato abierta
  /* el pedido sale escrito por el WhatsApp del local. La web no dice nunca que está recibido: eso lo contesta el local */
  const msg=`Hola, ${N.nombre}. Soy ${name} y quiero pedir para recoger${pick?' '+pick:''}:\n`+Object.entries(cart).map(([k,q])=>`· ${q} × ${kEs(k)}`).join('\n')+(ALP().length?`\nAlérgenos de lo que pido: ${ALP().join(', ')}.`:'')+`\nTotal: ${LOCAL.eurEs(s)}. Lo pago al recogerlo.`+(LOCAL.idioma==='en'?'\n(Este cliente usa la web en inglés.)':'');
@@ -619,7 +640,7 @@ const VK='ooox_visto_'+N.slug+'_'+MESA,visto=(()=>{try{return JSON.parse(session
 /* lo agotado desaparece de la carta y del pedido en el momento */
 function setOut(a){const nu=new Set(a);if(nu.size===OUT.size&&[...nu].every(x=>OUT.has(x)))return;OUT=nu;
  rowsEl.forEach((r,k)=>{if(r)r.hidden=OUT.has(D[k].id)});
- sheet.querySelectorAll('.ssec,.sgrp').forEach(sec=>{const n=[...sec.querySelectorAll('.row')].filter(r=>!r.hidden).length,sp=sec.querySelector(':scope>.sh2 span');sec.hidden=!n;if(sp)sp.textContent=n});
+ sheet.querySelectorAll('.ssec:not(.hoyc),.sgrp:not(.hoyc)').forEach(sec=>{const n=[...sec.querySelectorAll('.row')].filter(r=>!r.hidden).length,sp=sec.querySelector(':scope>.sh2 span');sec.hidden=!n;if(sp)sp.textContent=n});
  $$('#stabs button').forEach(b=>{const t=parteEl(b.dataset.s);b.hidden=!t||t.hidden});
  const fuera=[];Object.keys(cart).forEach(k=>{if(OUT.has(D[kIdx(k)].id)){fuera.push(D[kIdx(k)].name);delete cart[k]}});
  if(fuera.length){renderCart();aviso(tr('Se acaba de agotar: {x}. Lo hemos quitado de tu pedido.',{x:join(fuera)}))}
@@ -629,7 +650,7 @@ function abrirMesa(){if(mvOpen)return;mvOpen=true;closeCart();closeSheet();mv.cl
 function cerrarMesa(){if(!mvOpen)return;mvOpen=false;mv.classList.remove('on');modal(mv,false)}
 function abrirUnir(){if(unOpen)return;unOpen=true;$('#unL').textContent=tr('La mesa {n} ya tiene una cuenta en marcha. Pide el código a alguien de tu mesa y pedís a la misma cuenta.',{n:MESA});$('#unE').hidden=true;$('#unC').value='';un.classList.add('on');modal(un,true)}
 function cerrarUnir(){if(!unOpen)return;unOpen=false;un.classList.remove('on');modal(un,false)}
-function pintaMesa(){const v=SALA.mesa(MESA);setOut(v.agotados);if(!MESA)return;
+function pintaMesa(){const v=SALA.mesa(MESA);setOut([...v.agotados,...AV.out()]);if(!MESA)return;
  $('#cuentaBtn').hidden=STAFF||!(v.miembro||v.e==='pide');$('#cuentaT').textContent=v.e==='pide'?tr('en espera'):eur(v.total||0);if(STAFF)return;
  if(v.e==='ocupada'&&!soloVer)abrirUnir();if(v.e!=='ocupada')cerrarUnir();
  const rech=v.rechazado&&v.rechazado!==visto.rech,cerr=v.cerrada&&v.cerrada!==visto.cerr;
@@ -667,7 +688,7 @@ $('#unF').addEventListener('submit',e=>{e.preventDefault();const c=$('#unC').val
 $('#ivaL').textContent=tr('IVA incluido ({n} %)',{n:C.iva||10});
 if(MESA){document.documentElement.classList.add('enmesa');$('#wmS').textContent=tr(STAFF?'nota, mesa {n}':'mesa {n}',{n:MESA});$('#dT').textContent=tr(STAFF?'nota, mesa {n}':'pedido, mesa {n}',{n:MESA});
  $('#pickF').hidden=$('#nameL').hidden=true;$('#noteP').textContent=tr(STAFF?'Sale directo a cocina y a barra, a la cuenta de la mesa.':'El camarero lo confirma y sale a cocina y a barra. Se paga al final, en la mesa.');$('#aSala').hidden=!STAFF}
-SALA.on(pintaMesa);
+SALA.on(pintaMesa);AV.on(()=>{pintaMesa();chips();renderCart();if(!EMB)fit()});
 
 /* ===== arranque ===== */
 {const q=new URLSearchParams(location.search).get('p'),k=D.findIndex(d=>d.id===q);if(k>0)cur=k}
@@ -688,5 +709,6 @@ if(!EMB)intro();
 addEventListener('message',e=>{const m=e.data||{};if(e.source!==parent)return;if(m.ooox==='enter')intro();if(m.ooox==='quieta')QUIETA=m.on;if(m.ooox==='openCart')openCart()});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{acopla();fit();fill(cur)},80)});
 </script>
+<script src="js/hoy-web.js?v=50066c00" data-si="mando"></script>
 </body>
 </html>

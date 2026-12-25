@@ -151,8 +151,9 @@ function pasaDia(S,t){S.llamadas=S.llamadas||[];S.nl=S.nl||0;S.reservas=S.reserv
  Object.keys(S.mesas).forEach(n=>{const m=S.mesas[n];if(abierta(m)&&t-(m.t0||0)>TOPE.olvido&&cierra(S,+n,t))toca=true});
  if(!Object.values(S.mesas).some(abierta)){const h=S.historial,q=resumen(S);if(q.mesas||q.llamadas)h.push({dia:S.dia,mesas:q.mesas,total:Math.round(q.total*100)/100,min:Math.round(q.min*10)/10,top:q.top.slice(0,3).map(x=>({n:x.n,q:x.q}))});
   /* llamadas y reservas llevan nombres y teléfonos: a los 30 días se borran */
-  const v=S.v,nl=S.nl,nr=S.nr,ll=S.llamadas.filter(c=>t-c.t<TOPE.guarda*864e5),rs=S.reservas.filter(r=>r.fecha>=sumar(DIA(t),-TOPE.guarda));
-  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,nuevo(t));S.v=v;S.llamadas=ll;S.nl=nl;S.reservas=rs;S.nr=nr;S.historial=h.slice(-TOPE.dias);toca=true}
+  /* lo que el dueño ha quitado desde su mando hasta una fecha, sigue quitado hasta esa fecha */
+  const siguen=Object.entries(S.hasta||{}).filter(([,f])=>f>=DIA(t)),v=S.v,nl=S.nl,nr=S.nr,ll=S.llamadas.filter(c=>t-c.t<TOPE.guarda*864e5),rs=S.reservas.filter(r=>r.fecha>=sumar(DIA(t),-TOPE.guarda));
+  Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,nuevo(t));S.v=v;S.llamadas=ll;S.nl=nl;S.reservas=rs;S.nr=nr;S.historial=h.slice(-TOPE.dias);if(siguen.length){S.hasta=Object.fromEntries(siguen);S.agotados=Object.keys(S.hasta)}toca=true}
  if(toca)S.v++;return toca}
 
 /* aplica una acción. actor = {rol:'cliente'|'sala'|'agente', disp:'id del móvil'}. Devuelve {ok} o {error} */
@@ -195,7 +196,8 @@ function aplicar(S,cfg,a,actor,t){t=t||Date.now();a=a||{};actor=actor||{};
   case'ticket':{if((e=soloSala()))return e;const p=S.pedidos.find(x=>x.id===a.id),k=p&&p.tk&&p.tk[a.est];if(!k)return{error:'ticket'};
    if(!ORDEN.includes(a.e))return{error:'estado'};k.e=a.e;if(a.e==='marcha'&&!k.t1)k.t1=t;if(a.e==='listo'){k.t1=k.t1||t;k.t2=t}if(a.e==='servido')k.t3=t;break}
   case'agotar':{if((e=soloSala()))return e;if(!tiene(cfg.P,a.p))return{error:'producto'};const i=S.agotados.indexOf(a.p);
-   if(a.on&&i<0)S.agotados.push(a.p);if(!a.on&&i>=0)S.agotados.splice(i,1);break}
+   if(a.on&&i<0)S.agotados.push(a.p);if(!a.on&&i>=0)S.agotados.splice(i,1);
+   if(a.on&&/^\d{4}-\d\d-\d\d$/.test(a.hasta))(S.hasta=S.hasta||{})[a.p]=a.hasta;else if(S.hasta&&!a.on)delete S.hasta[a.p];break}
   case'atender':{if((e=soloSala()))return e;const x=S.avisos.find(x=>x.id===a.id);if(!x)return{error:'aviso'};x.ok=true;break}
   case'abrir':{if((e=soloSala()))return e;if(!mesaOk(a.mesa))return{error:'mesa'};abrir(S,a.mesa,t);break}
   case'nota':{if((e=soloSala()))return e;if(!mesaOk(a.mesa))return{error:'mesa'};const fuera=[],l=lineas(S,cfg,a.l,fuera);if(!l.length)return{error:'vacio'};

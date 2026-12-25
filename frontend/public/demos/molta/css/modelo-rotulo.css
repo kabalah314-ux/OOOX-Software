@@ -198,6 +198,8 @@ body[data-hdr="visita"] .top{background:var(--ink);color:#fff;--tb:#fff;--tf:var
 .sh2 h4{font-weight:800;letter-spacing:-.03em}
 .stabs button::after{height:3px;border-radius:0}
 .row.on .rp{outline-color:var(--ink)}
+/* lo de hoy, en la carta entera */
+.hm{border-radius:0}.hmt{font-weight:800;letter-spacing:-.03em}
 .radd.ok{background:var(--accent);color:var(--accent-ink)}
 .cod i{border-radius:0}
 @media (min-width:901px){
