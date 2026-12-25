@@ -4,6 +4,7 @@ AQUI=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join
 from playwright.async_api import async_playwright
 from reloj import pon_hora
 import buzon_falso
+from cita_pasos import hasta, hoja_hasta   # la cita y las hojas del técnico van paso a paso desde el 20-11-2026
 B=os.environ.get('SITIO_URL','http://127.0.0.1:8790/'); OUT=os.path.join(sys.argv[1],'cap')+'/'; os.makedirs(OUT,exist_ok=True)
 CAJAS={}
 async def caja(pg, nombre, sel):
@@ -23,17 +24,16 @@ async def main():
         U=await cen.evaluate("Oficio.estado().avisos.filter(a=>a.e==='nuevo'&&!a.cita).sort((a,b)=>b.t-a.t)[0].id")
         # el cliente pide su cita
         cli=await ctx.new_page(); await cli.goto(B+'cita.html'); await cli.wait_for_selector('.avc')
-        await cli.evaluate("document.querySelector('#av').scrollIntoView({block:'start'});scrollBy(0,-70)")
-        await foto(cli,'cita-0'); await caja(cli,'cita-grifo','.avc:has(input[value=grifo])')
-        await cli.locator('.avc:has(input[value=grifo])').click(); await cli.wait_for_timeout(400)
-        await cli.evaluate("document.querySelector('#fr').scrollIntoView({block:'start'});scrollBy(0,-70)")
-        await foto(cli,'cita-1a')
+        await cli.evaluate('scrollTo(0,0)'); await foto(cli,'cita-0'); await caja(cli,'cita-grifo','.avc:has(input[value=grifo])')
+        await cli.locator('.avc:has(input[value=grifo])').click(); await hasta(cli,'fr'); await cli.wait_for_selector('[data-fr]')
+        await cli.evaluate('scrollTo(0,0)'); await foto(cli,'cita-1a')
         fr=cli.locator('[data-fr]:not([disabled])').nth(1); await fr.click(); await cli.wait_for_timeout(300)
-        await cli.evaluate("document.querySelector('#fr').scrollIntoView({block:'start'});scrollBy(0,-70)")
+        await cli.evaluate('scrollTo(0,0)')
         await caja(cli,'cita-franja','[data-fr][aria-checked=true]'); await foto(cli,'cita-1')
+        await hasta(cli,'tu')
         for i,v in (('c_nomap','Laura Gómez Prat'),('c_tel','600 123 456'),('c_dir','C/ de Mallorca 200, 3.º 1.ª'),('c_cp','08036')):
             await cli.fill('#'+i, v)
-        await cli.locator('#f button[type=submit]').click(); await cli.wait_for_selector('#rConfirma')
+        await hasta(cli,'resumen')
         await cli.evaluate("scrollTo(0,document.body.scrollHeight)"); await caja(cli,'cita-confirma','#rConfirma'); await foto(cli,'cita-2')
         await cli.locator('#rConfirma').click(); await cli.wait_for_timeout(700); await cli.evaluate('scrollTo(0,0)'); await foto(cli,'cita-3')
         C=await cli.evaluate("location.hash.split('/').pop()")
@@ -58,10 +58,8 @@ async def main():
         await cli.goto(B+f'cita.html#/aviso/{U}'); await cli.wait_for_selector('.quien'); await cli.evaluate('scrollTo(0,0)')
         await caja(cli,'cli-quien','.quien'); await foto(cli,'cli-camino')
         # el precio firmado
-        await tec.locator(f'[data-a=empezar][data-id="{U}"]').click(); await tec.wait_for_selector('dialog[open] #pF'); await tec.wait_for_timeout(500)
-        await tec.evaluate("(()=>{const d=document.querySelector('dialog[open]');const b=d.querySelector('.hb');if(b)b.scrollTop=b.scrollHeight})()")
-        await tec.wait_for_timeout(300)
-        await caja(tec,'tec-firma','dialog[open] #pF'); await caja(tec,'tec-pok','dialog[open] #pOk'); await caja(tec,'tec-total','dialog[open] .ptot'); await foto(tec,'tec-2')
+        await tec.locator(f'[data-a=empezar][data-id="{U}"]').click(); await tec.wait_for_selector('dialog[open] #pL'); await hoja_hasta(tec,'#pF'); await tec.wait_for_timeout(800)
+        await caja(tec,'tec-firma','dialog[open] #pF'); await caja(tec,'tec-pok','dialog[open] #pOk'); await caja(tec,'tec-total','dialog[open] #pT2 .ptot'); await foto(tec,'tec-2')
         await pon_hora(ctx,'2026-11-17T11:04:00+01:00')
         # firmado con una firma de verdad (la de la muestra), para que el parte la lleve bonita
         await tec.evaluate(f"""(()=>{{document.querySelectorAll('dialog[open]').forEach(d=>d.close());const K=OficioNucleo,cfg=K.cfgDe(OFICIO_NEGOCIO),A=Oficio.estado().avisos.find(a=>a.id==='{U}');
@@ -71,12 +69,13 @@ async def main():
         await pon_hora(ctx,'2026-11-17T11:51:00+01:00')
         await tec.locator(f'[data-a=terminar][data-id="{U}"]').click(); await tec.wait_for_selector('dialog[open] #tM'); await tec.wait_for_timeout(400)
         await tec.locator('dialog[open] [data-modo=tarjeta]').click(); await tec.wait_for_timeout(300)
-        await caja(tec,'tec-tarjeta','dialog[open] [data-modo=tarjeta]'); await caja(tec,'tec-tok','dialog[open] #tOk'); await foto(tec,'tec-5')
+        await caja(tec,'tec-tarjeta','dialog[open] [data-modo=tarjeta]'); await foto(tec,'tec-5a')
+        await hoja_hasta(tec,'#tOk'); await tec.wait_for_timeout(300); await caja(tec,'tec-tok','dialog[open] #tOk'); await foto(tec,'tec-5')
         await tec.evaluate(f"""(()=>{{document.querySelectorAll('dialog[open]').forEach(d=>d.close());return Oficio.hacer({{tipo:'terminar',id:'{U}',modo:'tarjeta',firma:FIRMA}},{{rol:'tecnico',id:'{T}'}}).ok}})()""")
         await tec.evaluate(f"location.hash='#/papel/{U}/parte'"); await tec.wait_for_timeout(900); await tec.evaluate('scrollTo(0,0)'); await foto(tec,'tec-6')
         # los cobros
-        await cen.goto(B+'app.html?fijo#/cobros'); await cen.wait_for_selector('.resumen.pest'); await cen.wait_for_timeout(500)
-        await caja(cen,'cen-cobros','.resumen.pest'); await foto(cen,'cen-4')
+        await cen.goto(B+'app.html?fijo#/cobros'); await cen.wait_for_selector('.pestas'); await cen.wait_for_timeout(500)
+        await caja(cen,'cen-cobros','.pestas'); await foto(cen,'cen-4')
         # los papeles, en grande
         pp=await br.new_context(viewport={'width':760,'height':1000},device_scale_factor=2)
         await pon_hora(pp)

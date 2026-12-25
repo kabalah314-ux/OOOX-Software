@@ -1,0 +1,45 @@
+# El vídeo de venta de OOOX Oficios (webs-negocios/demos/video-venta), hecho en una máquina de GitHub: pantallas de la demo,
+# escenas fotograma a fotograma, música y archivo final. No publica nada: deja el vídeo, su portada, la imagen del correo y
+# unos fotogramas para mirarlos en la propia ejecución; de ahí se suben a mano a la demo (assets/video).
+# El repositorio es público: las máquinas estándar de GitHub no cuestan nada.
+name: Vídeo de venta de Oficios
+on:
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'webs-negocios/demos/video-venta/**'
+      - '.github/workflows/oficios-video.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: oficios-video-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  video:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Navegador, ffmpeg y lo que usa la música
+        run: |
+          pip install playwright==1.65.1 pillow==13.0.0 numpy scipy
+          python -m playwright install --with-deps chromium
+          command -v ffmpeg >/dev/null || sudo apt-get install -y ffmpeg
+      - name: Hacer el vídeo
+        run: bash webs-negocios/demos/video-venta/hacer.sh "$RUNNER_TEMP/video-venta"
+      - name: Fotogramas para mirarlo (uno por segundo)
+        run: |
+          mkdir -p "$RUNNER_TEMP/salida/fotogramas"
+          V=frontend/public/demos/ramirez-24h/assets/video
+          cp "$V"/oficios-demo.mp4 "$V"/oficios-demo-portada.jpg "$V"/oficios-demo-correo.jpg "$RUNNER_TEMP/salida/"
+          ffmpeg -v error -i "$V/oficios-demo.mp4" -vf "fps=1,scale=960:-1" "$RUNNER_TEMP/salida/fotogramas/s%02d.jpg"
+          ls -la "$V"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-de-venta
+          path: ${{ runner.temp }}/salida
+          retention-days: 14

@@ -185,11 +185,11 @@ escena(9,(el,d)=>{const T=texto(el,'En casa del cliente','5',['Precio cerrado y'
 
 /* ===== 7. Terminado: los papeles ===== */
 escena(10,(el,d)=>{const T=texto(el,'Terminado','6',['El parte y la','garantía salen','solos.'],'Firmados y listos para mandar por WhatsApp con un toque.');
- const M=movil(el,['tec-5']),D=dedo(el),A=aro(el);
+ const M=movil(el,['tec-5a','tec-5']),D=dedo(el),A=aro(el);
  const H1=h('div','hoja ab','<img src="cap/papel-parte.jpg" alt="">',el),H2=h('div','hoja ab','<img src="cap/papel-garantia.jpg" alt="">',el);
  const L=h('div','toque ab','Mandar por <em>WhatsApp</em>',el);
  return t=>{velo(el,t,d);dibTexto(T,t,130,240);const p=entra(t,d),sal=E.io3(seg(t,3.2,4.0)),x=mix(1420,1240,p)+sal*260,y=96;pon(M.m,x,y,1,p*(1-sal));
-  pantallas(M,t,[[0,0]]);const tj=enMovil(x,y,1,C['tec-tarjeta']),ok=enMovil(x,y,1,C['tec-tok']);dibAro(A,t,.9,tj,2.4);dibDedos(D,t,[[2.6,centro(ok)]]);
+  pantallas(M,t,[[0,0],[1.9,1]]);const tj=enMovil(x,y,1,C['tec-tarjeta']),ok=enMovil(x,y,1,C['tec-tok']);dibAro(A,t,.7,tj,1.75);dibDedos(D,t,[[2.6,centro(ok)]]);
   /* las hojas salen de donde estaba el móvil y se abren en abanico */
   const a=E.o5(seg(t,3.5,4.6)),b=E.o5(seg(t,3.8,4.9)),q=1-E.io3(seg(t,d-.45,d));
   pon(H2,mix(1330,1290,b),mix(700,150,b),.92,b*q,mix(0,5,b));pon(H1,mix(1330,1000,a),mix(700,110,a),.92,a*q,mix(0,-4,a));
@@ -197,7 +197,7 @@ escena(10,(el,d)=>{const T=texto(el,'Terminado','6',['El parte y la','garantía 
 
 /* ===== 8. Los cobros ===== */
 escena(7.4,(el,d)=>{const T=texto(el,'La oficina','7',['Sabes qué has','cobrado y qué','falta.'],'Y el mes, listo para tu gestoría.');
- const M=movil(el,['cen-4']),A=aro(el),F=flecha(el),L=eti(el,'Por cobrar, por<br>facturar y cobrado hoy<small>Cada trabajo, con su forma de pago.</small>');
+ const M=movil(el,['cen-4']),A=aro(el),F=flecha(el),L=eti(el,'Por cobrar, por<br>facturar y la caja<small>Cada trabajo, con su forma de pago.</small>');
  return t=>{velo(el,t,d);dibTexto(T,t,130,240);const p=entra(t,d),x=mix(1420,1240,p),y=96;pon(M.m,x,y,1,p);pantallas(M,t,[[0,0]]);
   const r=enMovil(x,y,1,C['cen-cobros']);dibAro(A,t,1.3,r);dibEti(L,t,1.6,880,r.y+150);dibFlecha(F,t,1.7,{x:1130,y:r.y+146},{x:r.x-14,y:r.y+r.h/2},.3)}});
 

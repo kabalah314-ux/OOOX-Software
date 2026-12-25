@@ -17,3 +17,7 @@ aquí (`musica.py`), sin muestras de nadie.
 
 Si cambia la app, `bash hacer.sh` lo rehace con las pantallas nuevas. Si cambian los tiempos de una escena, hay que
 ponerlos también en `hacer.sh` (los toques de la música).
+
+Sin ordenador, lo hace GitHub (`.github/workflows/oficios-video.yml`, gratis): al subir un cambio de esta carpeta a una rama, o a
+mano desde «Actions». No publica nada: deja los tres archivos y unos fotogramas para mirarlos en la propia ejecución
+(`gh run download <id> -n video-de-venta`), y se suben a la demo a mano.
