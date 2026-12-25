@@ -43,7 +43,8 @@ jobs:
         run: node webs-negocios/demos/shots.mjs /tmp/out 2>&1 | tee /tmp/shots-log.txt
 
       - name: Publicar en la rama demo-shots
-        if: always()
+        # también si falla alguna captura, para ver el registro; pero no si se cancela: con «always()» cancelar dejaba la rama vacía (25-12-2026)
+        if: ${{ !cancelled() }}
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
