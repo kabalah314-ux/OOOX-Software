@@ -320,7 +320,7 @@ función con las reglas `2026.11.18a` del commit `ae20bc2`: los servicios de la 
 `web`, los huecos que la dan a la cita y la foto de un servicio sin código). Comprobado: dice esas reglas, los huecos de
 Voltio traen `web` y una foto que no está puesta en la web contesta «nadie». La base de datos no cambia.
 
-**Preparado y sin desplegar (25-12-2026): las reglas `2026.12.25b`.** Quitan todo cobro por la urgencia (la ley de consumo
+**Desplegadas el 25-12-2026: las reglas `2026.12.25b`** (versión 6 de la función, commit `7946251`). Quitan todo cobro por la urgencia (la ley de consumo
 de Catalunya no lo deja: Ley 22/2010, art. 251-7) y dejan un solo recargo, el de noche o festivo, que se decide con la hora
 de empezar (la de la acción «empezar», que pone el juez) y se guarda en el aviso (`pres.rec`, `tot.rec` y `tot.por`). La
 app manda lo que ha firmado el cliente (`rec` y `total`): el servidor nunca guarda más, aunque su reloj y el del móvil caigan
