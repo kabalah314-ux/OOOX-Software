@@ -256,7 +256,7 @@ async def main():
         es(t0 == 'Tarifa normal.' and t1.startswith('De noche: un 40 % más en la mano de obra'), f'el mismo presupuesto, a las 21:50 y a las 22:10: el recargo lo decide la hora de empezar ({t0!r} → {t1!r})')
         es(sum('con el 40 % de noche' in x for x in l1) == 1 and any(x.startswith('Mano de obra') and 'con el 40 % de noche' in x for x in l1), f'solo la mano de obra lleva el recargo; ni el desplazamiento ni el material ({l1})')
         await hoja_hasta(tn, '#pF'); await tn.wait_for_timeout(250); f1 = await texto(tn, '#pT2')
-        es('El 40 % de noche es por trabajar entre las 22 y las 6 h.' in f1, f'antes de firmar, el cliente lee cuánto es el recargo y por qué ({f1!r})')
+        es('La mano de obra y los trabajos a precio fijo llevan un 40 % más por ser de noche (de 22 a 6 h).' in f1, f'antes de firmar, el cliente lee cuánto es el recargo y por qué ({f1!r})')
         await firma(tn, '#pF'); await tn.click('#pOk'); await tn.wait_for_timeout(350)
         A = await cn.evaluate(AV + f"('{nid}')"); es(A and A['e'] == 'curso' and A['tot']['rec'] == 'noche' and A['tot']['total'] > 0, f"queda firmado con el recargo de noche ({A and A['tot'].get('rec')})")
         await cn.goto(B + f'app.html#/papel/{nid}/presupuesto'); await cn.wait_for_selector('.papel'); pp = await texto(cn, '.papel')
@@ -272,7 +272,16 @@ async def main():
         eu = lambda s: float(s.replace('€', '').replace('.', '').replace(',', '.').strip() or 0)
         es(ba and eu(n1) < eu(n0) and await tn.locator('#pOk').is_disabled() and A['e'] == 'camino', f'si mientras firma deja de tocar el recargo, el precio baja y hay que firmar el nuevo ({n0} → {n1})')
         await firma(tn, '#pF'); await tn.click('#pOk'); await tn.wait_for_timeout(350); A = await cn.evaluate(AV + f"('{mid2}')")
+        es(A['pres']['total'] <= round(eu(n1) * 100), 'y nunca más de lo firmado')
         es(A['e'] == 'curso' and A['tot']['rec'] == '' and abs(A['tot']['total'] / 100 - eu(n1)) < .01, f"y queda a tarifa normal, con lo que ha firmado ({A['tot']['total'] / 100} €)")
+        # la hoja abierta a las 21:58 y firmada a las 22:01 no sube sola: se queda con el precio que ha visto y firmado
+        await pon_hora(xn, '2026-11-18T21:20:00+01:00'); await tn.evaluate(f"Oficio.hacer({{tipo:'terminar',id:'{mid2}',modo:'tarjeta'}},{{rol:'tecnico',id:'{mtec2}'}})")
+        r = await cn.evaluate(CREA + "('fuga',false,'611000063','C/ Verdi 63')"); aid3, tec3 = r.get('id'), r.get('tec')
+        await pon_hora(xn, '2026-11-18T21:57:30+01:00')
+        await tn.goto(B + f'app.html?papel=tecnico&tec={tec3}#/aviso/{aid3}'); await tn.reload(); await tn.wait_for_selector('[data-a=voy]'); await tn.click('[data-a=voy]'); await tn.wait_for_selector('[data-a=empezar]')
+        await tn.click('[data-a=empezar]'); await tn.wait_for_selector('dialog[open] #pL'); await hoja_hasta(tn, '#pF'); await tn.wait_for_timeout(250); await firma(tn, '#pF'); v0 = await texto(tn, '#pT2 .num')
+        await pon_hora(xn, '2026-11-18T22:01:00+01:00'); await tn.click('#pOk'); await tn.wait_for_timeout(350); A = await cn.evaluate(AV + f"('{aid3}')")
+        es(A['e'] == 'curso' and A['tot']['rec'] == '' and abs(A['tot']['total'] / 100 - eu(v0)) < .01, f"abierta a las 21:58 y firmada a las 22:01: se guarda lo firmado ({v0} · {A['tot']['total'] / 100} €)")
         await xn.close()
 
         # ---------- 10. el tablero del día: todo el equipo en el mismo eje de horas, y a qué hora llegaría cada uno a una cita ----------

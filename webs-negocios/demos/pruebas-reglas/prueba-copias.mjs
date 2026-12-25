@@ -205,7 +205,7 @@ const COMPLETO = path.join(aqui, 'completos/voltio.js'), hC = h(COMPLETO);
     'alta: sube sus datos completos (con los apellidos y los horarios), no el archivo público');
   es(r.ok && r.codigos.map(g => g.n).slice(1).join() === NC.tecnicos.map(t => t.n + ' ' + t.ap).join(), 'alta: cada código, con el nombre entero de su técnico');
   // cambia un precio en los datos completos: hasta rehacer el público, ni lista, ni datos nuevos para el servidor
-  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace("visita:{t:'Visita y diagnóstico',p10:35,", "visita:{t:'Visita y diagnóstico',p10:37,"));
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace("visita:{t:'Visita y diagnóstico',p10:35}", "visita:{t:'Visita y diagnóstico',p10:37}"));
   L = lista({ plantilla: sitio, destino, completos: CD }).find(c => c.id === id); let x = await subirDatos({ plantilla: sitio, destino, id, completos: CD });
   es(leeNegocio(f).N.catalogo.visita.p10 === 37 && L.errores.some(e => /no cuadran con su archivo público/.test(e)) && !x.ok && /primero, node copias\.mjs publica voltio-srv/.test(x.errores[0]),
     'con otro precio en los datos completos, la lista da error y no salen datos nuevos para el servidor: los clientes verían otro precio');

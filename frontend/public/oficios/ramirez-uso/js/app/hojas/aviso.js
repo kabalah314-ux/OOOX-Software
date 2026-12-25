@@ -361,11 +361,21 @@ function hPrecio(A, ampliar) {
         (rec === 'festivo' ? 'Festivo' : 'De noche') +
         ': un ' +
         Math.round((ampliar ? A.tot.por : cfg.recargo) * 100) +
-        ' % más en la mano de obra y los trabajos a precio fijo. Ni el material ni el desplazamiento lo llevan.' +
+        ' % más en la mano de obra y los trabajos a precio fijo. El material y el desplazamiento suelto no lo llevan.' +
         (ampliar ? '' : ' Queda fijado al firmar.')
       );
-    const f = !A.cita && cfg.recargo > 0 && (!ampliar || A.tot.rec) ? K.franjaRec(cfg, Date.now()) : '';
-    return f ? 'Tarifa normal: ' + (f === 'festivo' ? 'hoy es festivo' : 'es de noche') + ', pero el trabajo acabaría fuera del horario del recargo.' : 'Tarifa normal.';
+    const t = Date.now(),
+      f = !A.cita && cfg.recargo > 0 && (!ampliar || A.tot.rec) ? K.franjaRec(cfg, t) : '';
+    if (!f) return 'Tarifa normal.';
+    /* de noche o en fiesta y, aun así, tarifa normal: porque el trabajo no cabe entero o por la hora de llegada que se le dijo al cliente */
+    return (
+      'Tarifa normal: ' +
+      (f === 'festivo' ? 'hoy es festivo' : 'es de noche') +
+      ', pero ' +
+      (!ampliar && K.recargoEn(cfg, t, K.durMax(cfg, A.av, lin))
+        ? 'al cliente se le dijo que llegabas a las ' + K.hora(A.eta) + ', antes del recargo.'
+        : 'el trabajo acabaría fuera del horario del recargo.')
+    );
   };
   /* paso a paso (20-11-2026): lo que se hace, el precio y, al final, lo que lee y firma el cliente. «No acepta el precio»
     sale desde el precio */
@@ -430,7 +440,8 @@ function hPrecio(A, ampliar) {
         ? ''
         : '<p class="dn"' + (l ? ' lang="' + l + '"' : '') + '>' + esc(_c(DES.urgente, null, l)) + '</p>';
   };
-  let pintado = false;
+  let pintado = false,
+    total = 0; /* el total que tiene delante el cliente cuando firma: las reglas no guardan nunca más */
   const p = cambia => {
     /* al cambiar lo que se hace, cambia lo que se calcula que dura; y la hora corre: el recargo se mira cada vez que se pinta */
     const antes = rec,
@@ -442,6 +453,7 @@ function hPrecio(A, ampliar) {
         ? K.precio(cfg, K.juntaLin(cfg, A, lin, rec), { rec: A.tot.rec, por, local, gratis: GR, garan: GA })
         : K.precio(cfg, lin, { rec, local, gratis: GR, garan: GA }),
       solo = K.precio(cfg, lin, { rec, por, tipo: T.tipo, sinMin: ampliar && hayMo, gratis: GR, garan: GA });
+    total = T.total;
     if ($('#pR', d)) $('#pR', d).textContent = tarTxt();
     $('#pL', d).innerHTML =
       solo.lineas
@@ -575,16 +587,16 @@ function hPrecio(A, ampliar) {
       d.close();
       hNoAcepta(A, local, ampliar ? null : lin, rec);
     } else if (b.id === 'pOk') {
-      /* si mientras firmaba ha dejado de tocar el recargo, baja el precio y se firma el bueno. Al revés no: se queda con el
-         precio que ha firmado, sin recargo («rec» dice a las reglas lo que llevaba) */
+      /* si mientras firmaba ha dejado de tocar el recargo, cambia el precio y se firma el bueno. Al revés no: se queda con el
+         precio que ha firmado, sin recargo («rec» y «total» dicen a las reglas lo que ha firmado) */
       if (rec && !recAhora()) {
         p(true);
-        toast('Ya no toca recargo: ha bajado el precio. Que lo firme otra vez.');
+        toast('Ya no toca recargo: ha cambiado el precio. Que lo firme otra vez.');
         return;
       }
       const r = ampliar
-        ? hacer({ tipo: 'ampliar', id: A.id, lineas: lin, rec, firma: pad.ruta(), pide })
-        : hacer({ tipo: 'empezar', id: A.id, pres: { lineas: lin, local, rec, firma: pad.ruta(), pide } });
+        ? hacer({ tipo: 'ampliar', id: A.id, lineas: lin, rec, total, firma: pad.ruta(), pide })
+        : hacer({ tipo: 'empezar', id: A.id, pres: { lineas: lin, local, rec, total, firma: pad.ruta(), pide } });
       if (r.ok) {
         d.close();
         toast(ampliar ? 'Ampliación firmada: ' + K.eur(r.dif) + ' más.' : 'Presupuesto firmado. Empieza el trabajo.');

@@ -126,6 +126,7 @@ const ERR = {
   pronto: 'Todavía no puedes salir: «Voy» se activa media hora antes de la franja.',
   firma: 'Falta la firma del cliente.',
   lineas: 'El presupuesto está vacío.',
+  precio: 'El precio ha cambiado y ahora sale más alto que el que ha firmado: enséñale el nuevo y que lo firme otra vez.',
   pide: 'Falta que el cliente marque «Quiero que lo hagáis ya».',
   plan: 'Elige un plan.',
   ya: 'Ese cliente ya tiene un contrato en esa dirección.',

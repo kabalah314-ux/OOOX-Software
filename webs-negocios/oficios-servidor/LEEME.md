@@ -320,10 +320,11 @@ función con las reglas `2026.11.18a` del commit `ae20bc2`: los servicios de la 
 `web`, los huecos que la dan a la cita y la foto de un servicio sin código). Comprobado: dice esas reglas, los huecos de
 Voltio traen `web` y una foto que no está puesta en la web contesta «nadie». La base de datos no cambia.
 
-**Preparado y sin desplegar (25-12-2026): las reglas `2026.12.25`.** Quitan todo cobro por la urgencia (la ley de consumo
+**Preparado y sin desplegar (25-12-2026): las reglas `2026.12.25a`.** Quitan todo cobro por la urgencia (la ley de consumo
 de Catalunya no lo deja: Ley 22/2010, art. 251-7) y dejan un solo recargo, el de noche o festivo, que se decide con la hora
-de empezar (la de la acción «empezar», que pone el juez) y se guarda en el aviso (`pres.rec`, `tot.rec` y `tot.por`). El
-juez y la base de datos no cambian; sí las reglas y los datos de Voltio. El orden importa:
+de empezar (la de la acción «empezar», que pone el juez) y se guarda en el aviso (`pres.rec`, `tot.rec` y `tot.por`). La
+app manda lo que ha firmado el cliente (`rec` y `total`): el servidor nunca guarda más, aunque su reloj y el del móvil caigan
+a lados distintos de las 22; si saliera más, contesta `precio` y se firma otra vez. El juez y la base de datos no cambian; sí las reglas y los datos de Voltio. El orden importa:
 
 1. **La función**, con el commit nuevo en las dos líneas `import` y en `VERSION` de `funcion/index.ts`. Las reglas nuevas
    valen con los datos de antes: la visita y el material no llevan recargo aunque los datos lo digan. Una app que aún lleve

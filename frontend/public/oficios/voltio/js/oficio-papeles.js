@@ -18,7 +18,7 @@ const lt=l=>l.k!=='otro'?_(l.t):l.t==='Otro material'?_('Otro material'):l.t;
    ampliación). Si solo lo lleva una parte (se añadió algo fuera de la franja), cuál. Nada si no lo lleva */
 const pctRec=T=>Math.round((T.por||0)*100);
 const rec=(l,T)=>!l.u||!T||!T.rec?'':(l.qr!=null?(l.un==='h'?dur(Math.round(l.qr*60)):l.qr)+' ':'')+(T.rec==='festivo'?_('con el {pct} % de festivo',{pct:pctRec(T)}):_('con el {pct} % de noche',{pct:pctRec(T)}));
-const notaRec=T=>!T||!T.rec?'':T.rec==='festivo'?_('El {pct} % de festivo es por trabajar en domingo o en fiesta. El material no lo lleva.',{pct:pctRec(T)}):_('El {pct} % de noche es por trabajar entre las 22 y las 6 h. El material no lo lleva.',{pct:pctRec(T)});
+const notaRec=T=>!T||!T.rec?'':T.rec==='festivo'?_('La mano de obra y los trabajos a precio fijo llevan un {pct} % más por ser domingo o fiesta. El material no lo lleva.',{pct:pctRec(T)}):_('La mano de obra y los trabajos a precio fijo llevan un {pct} % más por ser de noche (de 22 a 6 h). El material no lo lleva.',{pct:pctRec(T)});
 /* lo que dura una garantía, dicho como se dice: «1 año», «6 meses», «2 años» (16-11-2026: antes decía siempre un año) */
 const plazo=m=>!(m>0)?'':m%12===0?(m===12?_('1 año'):_('{n} años',{n:m/12})):(m===1?_('1 mes'):_('{n} meses',{n:m}));
 /* los meses entre dos fechas («2026-11-16» y «2027-05-16»): los de la garantía de un trabajo, aunque el negocio cambie su plazo después */

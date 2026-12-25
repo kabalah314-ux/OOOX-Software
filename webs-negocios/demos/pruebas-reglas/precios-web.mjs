@@ -22,7 +22,7 @@ const c = x => Math.round(x * 100);   // el catálogo, en céntimos
 es(c(DESP) === cfg.cat.desp.p10, `desplazamiento: web ${DESP} €, catálogo ${cfg.cat.desp.p10 / 100} €`);
 es(c(MO) === cfg.cat.mo.p10, `mano de obra: web ${MO} €/h, catálogo ${cfg.cat.mo.p10 / 100} €/h`);
 es(SUR === cfg.recargo, `recargo de noche y festivos: web ${SUR}, datos ${cfg.recargo}`);
-es(!/\bURGE\b|data-urg|class="svu"/.test(h), 'la web no lleva ninguna cifra ni precio aparte por la prisa');
+es(!/\bURGE\b|data-urg/.test(h) && /const recLlegada=\(\)=>recargo\(madrid\(new Date\(Date\.now\(\)\+etaMin\(\)\*60000\)\)\);/.test(h), 'la web no lleva ninguna cifra ni precio aparte por la prisa, y el recargo que avisa es el de la hora a la que se llegaría');
 // y las reglas de la web y las de la app dicen lo mismo en cada momento: el recargo empieza y acaba a la misma hora
 { const i0 = h.indexOf("const HOL=["), i1 = h.indexOf('function madrid(', i0), j0 = h.indexOf('const recargo=n=>'), j1 = h.indexOf('\n', j0), W = new Function(h.slice(i0, i1) + h.slice(j0, j1) + ';return{HOL,recargo}')();
   es(JSON.stringify(W.HOL) === JSON.stringify(N.festivos), 'los festivos de la web son los de los datos');

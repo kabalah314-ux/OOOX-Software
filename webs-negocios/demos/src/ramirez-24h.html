@@ -15,6 +15,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23ffc400'/%3E%3Cpath d='M30 76V24h22c12 0 19 6 19 16 0 8-5 13-12 15l14 21H59L47 57h-5v19z' fill='%23141414'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fuentes/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fuentes/barlow-500.woff2" as="font" type="font/woff2" crossorigin>
+<!-- la foto de la entrada se pide desde el principio (la de ordenador o la de móvil, según la pantalla), no al final de la página -->
+<link rel="preload" href="assets/entrada-h-poster.jpg" as="image" media="(min-aspect-ratio: 1/1)">
+<link rel="preload" href="assets/entrada-v-poster.jpg" as="image" media="(max-aspect-ratio: 99/100)">
 <style>
 @font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(assets/fuentes/barlow-400.woff2) format('woff2')}
 @font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(assets/fuentes/barlow-500.woff2) format('woff2')}
@@ -39,6 +42,8 @@
  --cinta-fina:repeating-linear-gradient(-45deg,var(--senal) 0 6px,var(--negro) 6px 12px); /* taste-skill-ignore: la misma cinta, más fina */
 }
 @media (max-width:899px){:root{--top:56px;--bar:calc(68px + var(--sb))}}
+/* en móviles bajos, menos margen arriba y abajo de cada pantalla; si aun así no cabe, la encoge un poco «cabe()» */
+@media (max-width:899px) and (max-height:760px){.sx{padding-top:calc(var(--top) + 12px);padding-bottom:calc(var(--bar) + 12px)}}
 *,*::before,*::after{box-sizing:border-box}
 *{margin:0;padding:0}
 html{background:var(--asfalto);color:var(--texto);-webkit-text-size-adjust:100%;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -55,7 +60,10 @@ a{color:inherit}
 .btn svg{width:1.3em;height:1.3em;flex:none}
 .btn.pri{background:var(--senal);border-color:var(--senal);color:var(--negro)}
 .btn:active{transform:scale(.97)}
-@media (hover:hover) and (pointer:fine){.btn:hover{border-color:var(--texto)}.btn.pri:hover{background:var(--senal-2);border-color:var(--senal-2)}}
+/* «Pedir cita urgente» (19-11-2026): el botón destacado, amarillo y con la cinta de aviso a la izquierda */
+.btn.urg{position:relative;overflow:hidden;background:var(--senal);border-color:var(--senal);color:var(--negro);padding-left:1.7em}
+.btn.urg::before{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;background:var(--cinta-fina)}
+@media (hover:hover) and (pointer:fine){.btn:hover{border-color:var(--texto)}.btn.pri:hover,.btn.urg:hover{background:var(--senal-2);border-color:var(--senal-2)}}
 .acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 
 /* ===== cabecera ===== */
@@ -74,51 +82,61 @@ body[data-hdr="averias"] .top{background:#000}
 .langs button{min-width:40px;min-height:44px;font:600 var(--s-small)/1 var(--fb);color:var(--suave);border-radius:8px}
 .langs button[aria-pressed="true"]{color:var(--texto);text-decoration:underline 3px var(--senal);text-underline-offset:7px}
 .calltop{display:none;min-height:46px;font-family:var(--fd);font-weight:700;font-size:var(--s-lead);letter-spacing:.02em}
+.citatop{display:none;min-height:46px}
 .navb{display:grid;place-items:center;width:44px;height:44px;margin-right:-8px;border-radius:10px}
 .navb svg{width:26px;height:26px}
-@media (min-width:900px){.top{display:grid;grid-template-columns:1fr auto 1fr}.tlinks{display:flex}.tact{justify-self:end}.langs{display:flex}.calltop{display:inline-flex}.navb{display:none}}
+@media (min-width:900px){.top{display:grid;grid-template-columns:1fr auto 1fr}.tlinks{display:flex}.tact{justify-self:end}.langs{display:flex}.calltop,.citatop{display:inline-flex}.navb{display:none}}
+/* entre 900 y 1199 px no caben el número entero y los dos botones: el de llamar se queda en el icono */
+@media (min-width:900px) and (max-width:1199px){.calltop .ctn{display:none}.calltop{padding:0 .8em}.langs{display:none}}
+/* tabletas en horizontal (900–1099 px): el nombre no se parte en dos líneas; un poco más pequeño y los enlaces más juntos */
+@media (min-width:900px) and (max-width:1099px){.wm{white-space:nowrap;font-size:clamp(1.6rem,2.85vw,2.5rem)}.tlinks{gap:clamp(12px,1.6vw,22px)}}
 
-/* ===== llamar, siempre a mano del pulgar (móvil) ===== */
+/* ===== pedir cita (y llamar, si no puede esperar), siempre a mano del pulgar (móvil) ===== */
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:flex;gap:8px;padding:8px var(--m) calc(8px + var(--sb));background:var(--asfalto)}
 .bar .btn{min-height:52px;padding:0 .9em}
-.bar .pri{flex:1.7}
-.bar .wa{flex:1}
+.bar .urg{flex:1 1 auto}
+.bar .cita{flex:0 0 auto}
+.bar .cita svg{display:none}
+/* en los móviles estrechos, sin iconos: así «Pedir cita urgente» cabe en una línea, también en catalán y en inglés */
+@media (max-width:399px){.bar .btn svg{display:none}.bar .btn{padding:0 .6em;font-size:.9375rem}.bar .btn.urg{padding-left:1.2em}}
 @media (min-width:900px){.bar{display:none}}
 
-/* ===== entrada: la furgoneta cruza la calle y frena en tu portal ===== */
-.track{position:relative;height:400svh}
+/* ===== entrada: al abrir, la furgoneta llega, el técnico baja y se planta delante; acaba en la portada ===== */
+.track{position:relative;height:100svh}
 .stage{position:sticky;top:0;isolation:isolate;height:100svh;overflow:hidden;background:#0b0d0f}
 .stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(11,13,15,.62),rgba(11,13,15,0) 22%)} /* taste-skill-ignore: velo bajo la cabecera */
-.scrim.b{background:linear-gradient(rgba(11,13,15,0) 34%,rgba(11,13,15,.6) 62%,rgba(11,13,15,.9))} /* taste-skill-ignore: velo para leer la entrada sobre el vídeo */
-.veil{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s ease;background:linear-gradient(0deg,rgba(11,13,15,.9) 6%,rgba(11,13,15,.56) 46%,rgba(11,13,15,.08) 80%)} /* taste-skill-ignore: velo para leer la bienvenida sin tapar a Jordi */
-@media (min-width:900px) and (min-aspect-ratio:1/1){.veil{background:linear-gradient(90deg,rgba(11,13,15,.86) 6%,rgba(11,13,15,.5) 44%,rgba(11,13,15,0) 70%)}} /* taste-skill-ignore: el mismo velo, de lado en pantallas anchas */
+.veil{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s ease;background:linear-gradient(0deg,rgba(11,13,15,.9) 6%,rgba(11,13,15,.56) 46%,rgba(11,13,15,.08) 80%)} /* taste-skill-ignore: velo para leer la bienvenida sin tapar al técnico */
+@media (min-width:900px) and (min-aspect-ratio:1/1){.veil{background:linear-gradient(90deg,rgba(11,13,15,.88) 4%,rgba(11,13,15,.55) 30%,rgba(11,13,15,0) 47%)}} /* taste-skill-ignore: el mismo velo, de lado en pantallas anchas; el técnico, en el centro, queda limpio */
 .ready .veil{opacity:1}
-.intro{position:absolute;left:var(--m);right:var(--m);top:0;z-index:2;height:100svh;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:16px;padding-bottom:calc(var(--bar) + 30px);pointer-events:none}
-.intro>*{pointer-events:auto}
-.h1{font:800 var(--s-disp)/.86 var(--fd);letter-spacing:-.005em;max-width:9.4em;text-wrap:balance}
+.h1{font:800 var(--s-mid)/.95 var(--fd);letter-spacing:.005em;color:#e4e7ea;text-wrap:balance}
 .lead{font-size:var(--s-lead);line-height:1.36;max-width:34ch}
-.intro .lead{color:#d8dbde}
 .hint{display:flex;align-items:center;gap:10px;font-size:var(--s-body);color:#c6cbd0}
 .hint svg{width:18px;height:18px;flex:none;animation:baja 1.8s var(--ease-out) infinite}
 @keyframes baja{0%,100%{transform:translateY(0)}50%{transform:translateY(5px)}}
 @media (prefers-reduced-motion:reduce){.hint svg{animation:none}}
 .stage-acts{display:none}
-@media (min-width:900px){.stage-acts{display:flex}.intro{padding-bottom:56px}}
-@media (max-height:600px){.intro .lead{display:none}}
-/* al pararse la furgoneta: la hora de llegada, enorme y en vivo */
-.index{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--bar) + 30px);display:grid;justify-items:start;gap:16px;opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s .4s}
-.ready .index{opacity:1;visibility:visible;transition:opacity .5s ease .1s,visibility 0s}
+@media (min-width:900px){.stage-acts{display:flex}}
+/* al acabar la entrada: quiénes somos y la hora de llegada, enorme y en vivo. Mientras corre el vídeo no se ve
+   (ni se toca), pero está en la página: el título y los botones existen desde el principio */
+.index{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--bar) + 30px);display:grid;justify-items:start;gap:16px;opacity:0;pointer-events:none;transition:opacity .4s ease}
+.ready .index{opacity:1;pointer-events:auto;transition:opacity .5s ease .1s}
+.index .h1{margin-bottom:-4px}
 .hola{font:800 var(--s-disp)/.86 var(--fd);letter-spacing:-.01em;max-width:7.2em;text-wrap:balance}
 @media (min-width:900px){.hola{font-size:min(var(--s-disp),7.6vw);max-width:9.6em}}
 .hola b{color:var(--senal);font-weight:800;font-variant-numeric:tabular-nums}
 .guardia{display:flex;align-items:center;gap:10px;font-weight:500}
 .guardia i{width:10px;height:10px;border-radius:50%;background:var(--senal);flex:none}
+/* las dos puertas: lo que puede esperar va con cita (la principal); lo que no, se llama */
+.urge-l{font-size:var(--s-small);color:#b8bec4;max-width:40ch}
 @media (min-width:900px){.index{bottom:56px;max-width:66vw}}
+/* en pantallas anchas el técnico está en el centro: el texto, en el tercio de la izquierda */
+@media (min-width:900px) and (min-aspect-ratio:1/1){.index{max-width:min(40vw,620px)}.hola{font-size:min(var(--s-disp),5.4vw);max-width:6.4em}}
 
 /* ===== pantallas apiladas: la que llega pasa por encima, con la cinta de aviso en el borde ===== */
 main{position:relative}
-html.snap{scroll-snap-type:y mandatory}
+html.snap{scroll-snap-type:none}
+.sx,.snap0,.snapT{scroll-snap-align:none!important}
 .snap0,.snapT{position:absolute;left:0;right:0;bottom:0;height:100svh;pointer-events:none;scroll-snap-align:start;scroll-snap-stop:always}
 .snapT{top:0;bottom:auto}
 .sx{position:relative;isolation:isolate;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:calc(var(--top) + 24px) var(--m) calc(var(--bar) + 24px);background:var(--asfalto);overflow-x:clip;scroll-snap-align:start;scroll-snap-stop:always}
@@ -135,33 +153,56 @@ html.snap{scroll-snap-type:y mandatory}
 .ln>span{display:block}
 .fig{font-family:var(--fd);font-weight:800;line-height:.86;font-variant-numeric:tabular-nums;letter-spacing:-.005em}
 
-/* ===== 1 · ¿qué te pasa? Una avería cada vez, sobre negro de estudio ===== */
+/* ===== 1 · ¿qué necesitas arreglar? Los servicios, cada uno con su foto, su precio y su reserva, sobre negro de estudio =====
+   Toda la tarjeta lleva a la cita con el servicio ya elegido (el enlace «Reservar» la cubre entera); «Qué incluye» abre el
+   desglose. Las tarjetas se pintan con lo que el negocio cambia en su app (nombre, frase, precio, foto, orden y si salen).
+   En el móvil (18-11-2026), cuadradas y en fila: se pasan de lado con el dedo y la pantalla se queda quieta; el siguiente
+   gesto hacia abajo pasa a la pantalla siguiente */
 .av{background:#000}
-.avg{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "c" "o" "d";gap:14px}
-.avt{grid-area:t}
-.chips{grid-area:c;display:flex;flex-wrap:wrap;gap:6px}
-.chips button{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--asfalto-3);font-weight:600;font-size:var(--s-body);color:#d4d8dc;transition:border-color var(--t-ui) var(--ease-out),background-color var(--t-ui) var(--ease-out),color var(--t-ui) var(--ease-out)}
-.chips button[aria-pressed="true"]{background:var(--senal);border-color:var(--senal);color:var(--negro)}
-.avobj{grid-area:o;position:relative;justify-self:center;width:min(70vw,30svh,560px);aspect-ratio:1;touch-action:pan-y;-webkit-user-select:none;user-select:none}
-.avobj img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
-.avd{grid-area:d;display:grid;gap:12px;justify-items:start}
-.avn{font:800 var(--s-h2)/.86 var(--fd);letter-spacing:-.01em}
-.avp{font:800 var(--s-mid)/1 var(--fd);color:var(--senal)}
-.avm{font-size:var(--s-lead);color:#d4d8dc}
-.avm b{font-weight:700;color:var(--texto)}
-.urg{display:none;align-items:center;gap:6px;font-size:var(--s-small);font-weight:600;color:var(--negro);background:var(--senal);border-radius:6px;padding:4px 8px;margin-top:2px}
-.is-urg .urg{display:inline-flex}
-.avl{color:#c9ced3;max-width:36ch}
-.flechas{display:flex;gap:6px}
-.flechas button{display:grid;place-items:center;width:52px;height:52px;border-radius:12px;border:2px solid var(--asfalto-3)}
-.flechas svg{width:22px;height:22px}
-@media (hover:hover) and (pointer:fine){.flechas button:hover{border-color:var(--texto)}.chips button:not([aria-pressed="true"]):hover{border-color:#5a626b}}
-@media (min-width:600px) and (max-width:899px){.avobj{width:min(60vw,38svh)}}
-@media (max-height:740px) and (max-width:899px){.avl{display:none}.avobj{width:min(62vw,26svh)}}
-@media (min-width:900px){
- .avg{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-areas:". o" "t o" "c o" "d o" ". o";grid-template-rows:1fr auto auto auto 1fr;column-gap:4vw;row-gap:18px;align-items:start;min-height:calc(100svh - var(--top) - 48px)}
- .avobj{width:min(46vw,72svh,640px);align-self:center}
- .avd{margin-top:3svh}
+.sv-in{display:grid;gap:18px}
+.svt{display:grid;gap:10px;justify-items:start}
+.svl{max-width:52ch;color:#c9ced3}
+.svs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.svc{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:8px;padding:0 12px 12px;border-radius:16px;border:1px solid var(--asfalto-3);background:#050607;transition:border-color var(--t-ui) var(--ease-out)}
+.svc img{width:calc(100% + 24px);max-width:none;height:auto;margin:0 -12px;aspect-ratio:5/4;object-fit:cover;border-radius:15px 15px 0 0;background:#000;-webkit-user-drag:none} /* la foto de cada servicio (Flow, 16-11) o la que pone el negocio */
+.svx{display:grid;gap:6px;align-content:start}
+.svc h3{font:700 var(--s-mid)/.95 var(--fd);letter-spacing:.005em;text-wrap:balance}
+.svd{font-size:var(--s-small);line-height:1.3;color:#b8bec4}
+.svps{display:grid;gap:6px;justify-items:start;margin-top:4px}
+.svp{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.svp b{font:800 1.5rem/1 var(--fd);font-variant-numeric:tabular-nums;color:var(--texto)}
+/* solo si, llamando ahora, se llegaría de noche o en festivo: el precio de esa hora, en amarillo, como «Si llamas ahora, recargo de noche» */
+.svu{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;padding:6px 10px 5px;border-radius:8px;background:var(--senal);color:var(--negro);line-height:1.1}
+.svu span{font-size:.875rem;font-weight:700}
+.svu b{font:800 1.125rem/1 var(--fd);font-variant-numeric:tabular-nums}
+.sva{display:grid;gap:2px}
+.sva .btn{width:100%;min-height:48px;padding:0 .8em}
+.sva .btn::after{content:"";position:absolute;inset:0;border-radius:16px} /* toda la tarjeta reserva */
+.sva .txt{position:relative;z-index:3;justify-self:start;min-height:44px;font-size:var(--s-small);font-weight:600;color:#d4d8dc;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#5a626b}
+.svc:has(.btn:focus-visible){border-color:var(--senal)}
+.sva .btn:focus-visible{outline-offset:2px}
+.svdots{display:none}
+@media (hover:hover) and (pointer:fine){.svc:hover{border-color:#5a626b}.svc:hover .btn{border-color:var(--texto)}.sva .txt:hover{text-decoration-color:var(--texto)}}
+@media (min-width:1200px){.svs{grid-template-columns:repeat(6,minmax(0,1fr))}.svc h3{font-size:clamp(1.5rem,1.9vw,2rem)}}
+@media (max-width:599px){
+ .sv-in{gap:14px}
+ .svs{--lado:min(80vw,48svh,360px);display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:var(--m);margin:0 calc(var(--m) * -1);padding:2px var(--m);scrollbar-width:none}
+ .svs::-webkit-scrollbar{display:none}
+ /* la foto y el degradado van por debajo (z negativo dentro de la tarjeta): así el texto queda encima sin posicionarlo y
+    el enlace de «Reservar» sigue cubriendo la tarjeta entera */
+ .svc{flex:0 0 var(--lado);height:var(--lado);display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:14px 14px 12px;overflow:hidden;z-index:0;scroll-snap-align:start;scroll-snap-stop:always}
+ .svc img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;margin:0;aspect-ratio:auto;border-radius:inherit}
+ .svc::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(to top,rgba(0,0,0,.94) 0%,rgba(0,0,0,.8) 40%,rgba(0,0,0,0) 74%);pointer-events:none} /* taste-skill-ignore: para leer el texto sobre la foto */
+ .svx{gap:5px}
+ .svc h3{font-size:1.75rem}
+ .svd{display:none}
+ .svps{margin-top:2px}
+ .sva{display:flex;align-items:center;gap:12px}
+ .sva .btn{flex:1;width:auto;min-height:46px}
+ .sva .txt{flex:none}
+ .svdots{display:flex;justify-content:center;gap:7px;min-height:8px}
+ .svdots i{width:7px;height:7px;border-radius:50%;background:#5a626b;transition:background-color var(--t-ui) var(--ease-out)}
+ .svdots i.on{background:var(--senal)}
 }
 
 /* ===== 2 · lo que cuesta: un parte de trabajo ===== */
@@ -169,8 +210,8 @@ html.snap{scroll-snap-type:y mandatory}
 .cut{display:grid;gap:14px;justify-items:start}
 .ahora{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:var(--s-body);padding:8px 14px 8px 12px;border-radius:999px;background:var(--asfalto-2)}
 .ahora i{width:10px;height:10px;border-radius:50%;background:var(--texto);flex:none}
-.is-urg .ahora{background:var(--senal);color:var(--negro)}
-.is-urg .ahora i{background:var(--negro)}
+.con-rec .ahora{background:var(--senal);color:var(--negro)}
+.con-rec .ahora i{background:var(--negro)}
 .parte{position:relative;justify-self:center;width:100%;max-width:560px;background:var(--papel);color:var(--tinta);border-radius:4px 4px 6px 6px;padding:26px clamp(18px,4vw,34px) 22px;box-shadow:0 2px 0 rgba(0,0,0,.25),0 34px 60px -24px rgba(0,0,0,.75);transform:rotate(-1.2deg)} /* taste-skill-ignore: sombra de un papel sobre el asfalto */
 .parte::before{content:"";position:absolute;left:0;right:0;top:-7px;height:14px;background:radial-gradient(circle at 7px 7px,var(--asfalto) 4px,transparent 4.5px) 0 0/20px 14px repeat-x} /* taste-skill-ignore: el borde arrancado del talonario */
 .ph{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:10px;border-bottom:2px solid var(--tinta);font-size:var(--s-small);color:var(--tinta-2)}
@@ -180,11 +221,6 @@ html.snap{scroll-snap-type:y mandatory}
 .prow .fig small{font-size:.42em;font-weight:700;margin-left:.08em}
 .prow span:last-child{font-weight:500;line-height:1.25}
 .sello{position:absolute;right:16px;bottom:-18px;transform:rotate(-7deg);border:3px solid var(--tinta);border-radius:6px;padding:7px 11px 6px;background:var(--papel);font:800 var(--s-lead)/1 var(--fd);letter-spacing:.06em;text-transform:uppercase}
-.pej{display:grid;gap:6px;padding:14px 0 6px;font-family:var(--fd);font-weight:600;font-size:var(--s-lead);line-height:1.15}
-.pej[hidden]{display:none}
-.pej p{display:flex;justify-content:space-between;gap:12px}
-.pej .tot{border-top:2px solid var(--tinta);padding-top:6px;font-weight:800;font-size:var(--s-mid)}
-.pej .dom{font-family:var(--fb);font-weight:500;font-size:var(--s-small);color:var(--tinta-2);justify-content:flex-start}
 @media (min-width:900px){.cug{grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:6vw}.parte{max-width:640px;padding:34px 40px 30px}.prow{padding:18px 0}.prow .fig{font-size:clamp(5rem,6.4vw,7rem)}}
 
 /* ===== 3 · tu barrio: el mapa de distritos ===== */
@@ -206,6 +242,14 @@ html.snap{scroll-snap-type:y mandatory}
 @media (hover:hover) and (pointer:fine){.mapa .d:not(.on):hover path{fill:#4a525a}}
 .mapa .taller path{fill:var(--senal);stroke:var(--negro);stroke-width:4}
 .mapa .mar{font:600 36px var(--fb);fill:#5d656d;letter-spacing:.2em}
+/* la lista de barrios: la parte rápida, con letra de lectura y botones grandes (en el móvil, una fila que se desliza) */
+.balista{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.balista button{display:inline-flex;align-items:baseline;gap:.4em;min-height:40px;padding:0 12px;border-radius:999px;border:2px solid var(--asfalto-3);font-weight:600;font-size:var(--s-small);color:#d4d8dc;white-space:nowrap}
+.balista button span{font-weight:400;color:#aab1b8}
+.balista button[aria-pressed="true"]{border-color:var(--senal);color:var(--texto)}
+.balista button[aria-pressed="true"] span{color:var(--texto)}
+@media (max-width:899px){.balista{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--m) * -1);padding:2px var(--m);scroll-padding:0 var(--m)}.balista::-webkit-scrollbar{display:none}}
+@media (hover:hover) and (pointer:fine){.balista button:not([aria-pressed="true"]):hover{border-color:#5a626b}}
 .bar-out{display:grid;gap:6px;min-height:5.4em}
 .bar-out .r{font:800 var(--s-h2)/.9 var(--fd)}
 .bar-out .r b{color:var(--senal);font-weight:800}
@@ -261,7 +305,8 @@ html.snap{scroll-snap-type:y mandatory}
 .fin .ffoto img{width:100%;height:100%;object-fit:cover}
 .fin .ffoto::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(11,13,15,.94) 8%,rgba(11,13,15,.62) 48%,rgba(11,13,15,.2) 86%)} /* taste-skill-ignore: velo para leer el teléfono sobre la foto */
 .fin .in{position:relative;z-index:1;display:grid;gap:14px;justify-items:start}
-.num{display:block;font:800 clamp(4rem,19vw,13rem)/.84 var(--fd);letter-spacing:-.01em;color:var(--senal);text-decoration:none;white-space:nowrap}
+.num{display:block;font:800 clamp(3.4rem,15vw,9rem)/.84 var(--fd);letter-spacing:-.01em;color:var(--texto);text-decoration:none;white-space:nowrap}
+.fin .fur{font-size:var(--s-body);color:#c9ced3}
 .fpie{display:grid;gap:10px;margin-top:22px;width:100%;font-size:var(--s-small);color:#b8bec4}
 .fpie a{color:var(--texto)}
 .fpie .langs{display:flex}
@@ -279,7 +324,6 @@ html.snap{scroll-snap-type:y mandatory}
 .rb svg{width:22px;height:22px}
 .sbody{overflow-y:auto;overscroll-behavior:contain;padding:4px var(--m) calc(22px + var(--sb));display:grid;gap:14px}
 .drate{font-weight:600}
-.is-urg .drate{display:inline-block;background:var(--senal);padding:4px 8px;border-radius:6px}
 .drows li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 0;border-bottom:1px solid var(--raya)} /* taste-skill-ignore: filas de una tabla de precios */
 .drows b{font:700 var(--s-lead)/1 var(--fd);white-space:nowrap}
 .dtot{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:4px}
@@ -304,7 +348,8 @@ html.snap{scroll-snap-type:y mandatory}
 .navsheet nav{display:grid;gap:4px}
 .navsheet nav a{font:800 var(--s-h2)/1.02 var(--fd);text-decoration:none}
 .navsheet .langs{display:flex}
-.navsheet .num-s{font:700 var(--s-mid)/1 var(--fd);color:var(--senal);text-decoration:none}
+.navsheet .num-s{font:700 var(--s-mid)/1 var(--fd);color:var(--texto);text-decoration:none}
+.navsheet .btn.pri{justify-self:start}
 
 /* ===== vistas previas de la demo (llamada y WhatsApp) ===== */
 .dlg{border:0;padding:0;margin:auto;width:min(92vw,420px);border-radius:20px;background:var(--papel);color:var(--tinta);overflow:hidden}
@@ -328,7 +373,7 @@ html.snap{scroll-snap-type:y mandatory}
 .toast{position:fixed;left:50%;bottom:calc(var(--bar) + 18px);z-index:90;transform:translate(-50%,20px);max-width:min(92vw,440px);padding:12px 16px;border-radius:12px;background:var(--texto);color:var(--negro);font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s var(--ease-out)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
-.shot .track{height:100svh}.shot .intro{display:none}.shot .veil{opacity:1}.shot .scrim.b{opacity:0}.shot .hint svg{animation:none}
+.shot .veil{opacity:1}.shot .hint svg{animation:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}.tind{transition:opacity .2s ease}.sheet,.sheet.on{transition:visibility 0s,opacity .2s ease}}
 </style>
 </head>
@@ -336,14 +381,16 @@ html.snap{scroll-snap-type:y mandatory}
 <header class="top" id="top">
   <a class="wm" href="#" id="home" aria-label="Ramírez 24 h: volver a la entrada" data-ta="aria-label:a.home">Ramírez<span>24 h</span></a>
   <nav class="tlinks" aria-label="Secciones" data-ta="aria-label:a.nav">
+    <a href="#averias" data-go="averias" data-t="nav.averias">Servicios</a>
     <a href="#cuesta" data-go="cuesta" data-t="nav.precio">Precio</a>
     <a href="#barrio" data-go="barrio" data-t="nav.barrio">Barrio</a>
     <a href="#garantia" data-go="garantia" data-t="nav.garantia">Garantía</a>
-     <a href="cita.html" data-t="nav.cita">Pedir cita</a>
+    <a href="cliente.html" data-t="nav.zona">Tu zona</a>
   </nav>
   <div class="tact">
     <div class="langs" role="group" aria-label="Idioma" data-ta="aria-label:a.lang"><button data-lang="es" aria-pressed="true">ES</button><button data-lang="ca" aria-pressed="false">CA</button><button data-lang="en" aria-pressed="false">EN</button></div>
-    <a class="btn pri calltop" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span class="vh" data-t="b.llamar">Llamar</span>930 00 00 00</a>
+    <a class="btn pri citatop" href="cita.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h3"/></svg><span data-t="nav.cita">Pedir cita</span></a>
+    <a class="btn calltop" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span class="vh" data-t="b.llamar">Llamar</span><span class="ctn">930 00 00 00</span></a>
     <button class="navb" id="navOpen" aria-label="Abrir el menú" data-ta="aria-label:a.menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></button>
   </div>
 </header>
@@ -352,51 +399,77 @@ html.snap{scroll-snap-type:y mandatory}
   <section class="track" id="track" aria-label="Entrada: la furgoneta llega a tu portal" data-ta="aria-label:a.track">
     <div class="stage" id="stage">
       <video id="v" muted playsinline preload="auto" aria-hidden="true"></video>
+      <script>document.getElementById('v').poster='assets/entrada-'+(matchMedia('(min-aspect-ratio:1/1)').matches?'h':'v')+'-poster.jpg'</script>
       <div class="scrim"></div>
-      <div class="scrim b" id="scrimB"></div>
       <div class="veil"></div>
-      <div class="index" id="index" aria-hidden="true" inert>
+      <div class="index" id="index">
+        <h1 class="h1" id="h1" data-t="in.t">Fontaneros 24 horas.</h1>
         <p class="hola" id="hola">Llegamos antes de las <b data-eta>03:52</b>.</p>
         <p class="guardia"><i aria-hidden="true"></i><span id="guardia">3 técnicos de guardia ahora mismo.</span></p>
+        <p class="urge-l" id="urgeL">¿No puede esperar? Llámanos y salimos ahora. El precio se cierra antes de empezar.</p>
         <div class="acts stage-acts">
-          <a class="btn pri" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-t="b.llamar">Llamar</span></a>
-          <a class="btn" href="https://wa.me/34930000000" data-wa><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.6-2h5.8l1.6 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span data-t="b.foto">Mandar foto</span></a>
+          <a class="btn urg" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-t="b.urg">Pedir cita urgente</span></a>
+          <a class="btn cita" href="cita.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h3"/></svg><span data-t="nav.cita">Pedir cita</span></a>
+          <a class="btn" href="https://wa.me/34930000000" data-wa><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.6-2h5.8l1.6 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span data-t="b.foto">Enviar foto por WhatsApp</span></a>
         </div>
-        <p class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span data-t="w.sig">Precio, barrio y garantía: desliza.</span></p>
+        <p class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span data-t="w.sig">Servicios, precio y garantía: desliza.</span></p>
       </div>
-    </div>
-    <div class="intro" id="intro">
-      <h1 class="h1" data-t="in.t">Fontaneros 24 horas.</h1>
-      <p class="lead" data-t="in.l">Fugas, atascos y averías en Barcelona. Llegamos en 25–40 minutos.</p>
-      <div class="acts stage-acts">
-        <a class="btn pri" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-t="b.llamar">Llamar</span></a>
-        <a class="btn" href="https://wa.me/34930000000" data-wa><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.6-2h5.8l1.6 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span data-t="b.foto">Mandar foto</span></a>
-      </div>
-      <p class="hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span data-t="in.h">Desliza y mira a qué hora llegamos.</span></p>
     </div>
     <div class="snapT"></div>
     <div class="snap0"></div>
   </section>
 
-  <section class="sx av" id="averias" aria-labelledby="avT">
-    <div class="in avg" id="avg">
-      <h2 class="h2 avt" id="avT" data-t="av.t">¿Qué te pasa?</h2>
-      <div class="chips" id="chips" role="group" aria-label="Averías" data-ta="aria-label:a.averias"></div>
-      <div class="avobj" id="avObj"><img id="avImg" src="assets/img/av-fuga.webp" srcset="assets/img/av-fuga-s.webp 600w,assets/img/av-fuga.webp 1024w" sizes="(min-width:900px) 46vw,76vw" alt="" width="1024" height="1024"></div>
-      <div class="avd">
-        <p class="avn" id="avN" aria-live="polite">Fuga</p>
-        <p class="avp" id="avP">desde 75 €</p>
-        <p class="avm" id="avMp">Llegamos en <b id="avM">25–40 min</b>.</p>
-        <p class="urg" id="avU">De noche o festivo: +40 % en la mano de obra</p>
-        <p class="avl" id="avL">Tubería, llave de paso o latiguillo.</p>
-        <div class="acts">
-          <button class="btn pri" id="esEsto" data-t="av.es">Es esto</button>
-          <div class="flechas">
-            <button id="avPrev" aria-label="Avería anterior" data-ta="aria-label:a.prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-            <button id="avNext" aria-label="Avería siguiente" data-ta="aria-label:a.next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-          </div>
-        </div>
+  <section class="sx av" id="averias" aria-labelledby="avT" data-largo>
+    <div class="in sv-in" id="avg">
+      <div class="svt">
+        <h2 class="h2 avt" id="avT" data-t="av.t">¿Qué necesitas arreglar?</h2>
+        <p class="svl"><span data-t="sv.l">Precios orientativos con IVA. El precio final se cierra y lo firmas antes de empezar.</span> <span id="svNoc">De 22 a 6 h, domingos y festivos, la mano de obra y los trabajos a precio fijo llevan un 40 % más.</span></p>
       </div>
+      <ul class="svs" id="svs">
+        <li class="svc" data-av="fuga" data-paso>
+          <img src="assets/img/sv-fuga-s.webp" srcset="assets/img/sv-fuga-s.webp 600w,assets/img/sv-fuga.webp 1024w" sizes="(min-width:1200px) 15vw,(min-width:600px) 30vw,46vw" alt="" width="600" height="480" loading="lazy" decoding="async">
+          <h3 data-t="av.fuga">Fuga de agua</h3>
+          <p class="svd" data-t="av.fuga.d">Una tubería, una llave de paso o un latiguillo que pierde agua.</p>
+          <p class="svp" data-precio="fuga"></p>
+          <div class="sva"><a class="btn" href="cita.html?servicio=fuga" data-reserva="fuga" aria-label="Reservar Fuga de agua"><span data-t="sv.res">Reservar</span></a><button class="txt" type="button" data-incluye="fuga" data-t="sv.inc">Qué incluye</button></div>
+        </li>
+        <li class="svc" data-av="atasco" data-paso>
+          <img src="assets/img/sv-atasco-s.webp" srcset="assets/img/sv-atasco-s.webp 600w,assets/img/sv-atasco.webp 1024w" sizes="(min-width:1200px) 15vw,(min-width:600px) 30vw,46vw" alt="" width="600" height="480" loading="lazy" decoding="async">
+          <h3 data-t="av.atasco">Atasco</h3>
+          <p class="svd" data-t="av.atasco.d">El fregadero, la ducha, el váter o el bajante no tragan.</p>
+          <p class="svp" data-precio="atasco"></p>
+          <div class="sva"><a class="btn" href="cita.html?servicio=atasco" data-reserva="atasco" aria-label="Reservar Atasco"><span data-t="sv.res">Reservar</span></a><button class="txt" type="button" data-incluye="atasco" data-t="sv.inc">Qué incluye</button></div>
+        </li>
+        <li class="svc" data-av="termo" data-paso>
+          <img src="assets/img/sv-termo-s.webp" srcset="assets/img/sv-termo-s.webp 600w,assets/img/sv-termo.webp 1024w" sizes="(min-width:1200px) 15vw,(min-width:600px) 30vw,46vw" alt="" width="600" height="480" loading="lazy" decoding="async">
+          <h3 data-t="av.termo">Sin agua caliente</h3>
+          <p class="svd" data-t="av.termo.d">El termo eléctrico no calienta, hace saltar la luz o pierde agua.</p>
+          <p class="svp" data-precio="termo"></p>
+          <div class="sva"><a class="btn" href="cita.html?servicio=termo" data-reserva="termo" aria-label="Reservar Sin agua caliente"><span data-t="sv.res">Reservar</span></a><button class="txt" type="button" data-incluye="termo" data-t="sv.inc">Qué incluye</button></div>
+        </li>
+        <li class="svc" data-av="cisterna" data-paso>
+          <img src="assets/img/sv-cisterna-s.webp" srcset="assets/img/sv-cisterna-s.webp 600w,assets/img/sv-cisterna.webp 1024w" sizes="(min-width:1200px) 15vw,(min-width:600px) 30vw,46vw" alt="" width="600" height="480" loading="lazy" decoding="async">
+          <h3 data-t="av.cisterna">Cisterna que pierde</h3>
+          <p class="svd" data-t="av.cisterna.d">No para de correr el agua o no se llena.</p>
+          <p class="svp" data-precio="cisterna"></p>
+          <div class="sva"><a class="btn" href="cita.html?servicio=cisterna" data-reserva="cisterna" aria-label="Reservar Cisterna que pierde"><span data-t="sv.res">Reservar</span></a><button class="txt" type="button" data-incluye="cisterna" data-t="sv.inc">Qué incluye</button></div>
+        </li>
+        <li class="svc" data-av="grifo" data-paso>
+          <img src="assets/img/sv-grifo-s.webp" srcset="assets/img/sv-grifo-s.webp 600w,assets/img/sv-grifo.webp 1024w" sizes="(min-width:1200px) 15vw,(min-width:600px) 30vw,46vw" alt="" width="600" height="480" loading="lazy" decoding="async">
+          <h3 data-t="av.grifo">Grifo que gotea</h3>
+          <p class="svd" data-t="av.grifo.d">Gotea, está duro o hay que cambiarlo.</p>
+          <p class="svp" data-precio="grifo"></p>
+          <div class="sva"><a class="btn" href="cita.html?servicio=grifo" data-reserva="grifo" aria-label="Reservar Grifo que gotea"><span data-t="sv.res">Reservar</span></a><button class="txt" type="button" data-incluye="grifo" data-t="sv.inc">Qué incluye</button></div>
+        </li>
+        <li class="svc" data-av="otra" data-paso>
+          <img src="assets/img/sv-otra-s.webp" srcset="assets/img/sv-otra-s.webp 600w,assets/img/sv-otra.webp 1024w" sizes="(min-width:1200px) 15vw,(min-width:600px) 30vw,46vw" alt="" width="600" height="480" loading="lazy" decoding="async">
+          <h3 data-t="av.otra">Otra avería</h3>
+          <p class="svd" data-t="av.otra.d">¿No sabes qué es? Cuéntanoslo con una nota o una foto.</p>
+          <p class="svp" data-precio="otra"></p>
+          <div class="sva"><a class="btn" href="cita.html?servicio=otra" data-reserva="otra" aria-label="Reservar Otra avería"><span data-t="sv.res">Reservar</span></a><button class="txt" type="button" data-incluye="otra" data-t="sv.inc">Qué incluye</button></div>
+        </li>
+      </ul>
+      <div class="svdots" id="svDots" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -404,22 +477,15 @@ html.snap{scroll-snap-type:y mandatory}
     <div class="in cug">
       <div class="cut">
         <h2 class="h2" id="cuT" data-t="cu.t">Lo que cuesta.</h2>
-        <p class="ahora" id="ahora"><i aria-hidden="true"></i><span id="ahoraT">Ahora, tarifa normal.</span></p>
+        <p class="ahora" id="ahora"><i aria-hidden="true"></i><span id="ahoraT">Si llamas ahora, tarifa normal.</span></p>
         <p class="lead" data-t="cu.l">Precio cerrado antes de empezar.</p>
-        <button class="btn" id="verEj" aria-expanded="false" aria-controls="pEj" data-t="cu.ej">Ver el ejemplo</button>
+        <button class="btn" id="verEj" aria-haspopup="dialog" aria-controls="p-ejemplo" data-t="cu.ej">Ver el ejemplo</button>
       </div>
       <div class="parte" id="parte" data-ui>
         <div class="ph"><b data-t="p.t">Parte de trabajo</b><span id="pFecha">13/11/2026</span></div>
-        <div class="prow"><span class="fig">30 €</span><span data-t="p.r1">Desplazamiento en Barcelona</span></div>
-        <div class="prow"><span class="fig">45 €<small>/h</small></span><span data-t="p.r2">Mano de obra</span></div>
-        <div class="prow"><span class="fig">+40 %</span><span data-t="p.r3">Mano de obra y trabajos a precio fijo, de 22 a 6 h, domingos y festivos</span></div>
-        <div class="pej" id="pEj" hidden>
-          <p><span data-t="ej.t">Una fuga de 1 h 30 min, un martes</span></p>
-          <p><span data-t="ej.r1">Desplazamiento</span><span id="ej1">30,00 €</span></p>
-          <p><span data-t="ej.r2">Mano de obra, 1 h 30 min</span><span id="ej2">67,50 €</span></p>
-          <p class="tot"><span data-t="ej.tot">Total</span><span id="ej3">97,50 €</span></p>
-          <p class="dom" id="ejDom">El mismo trabajo un domingo: 136,50 €.</p>
-        </div>
+        <div class="prow"><span class="fig" data-fig="desp">30 €</span><span data-t="p.r1">Desplazamiento en Barcelona</span></div>
+        <div class="prow"><span class="fig" data-fig="mo">45 €<small>/h</small></span><span data-t="p.r2">Mano de obra</span></div>
+        <div class="prow"><span class="fig" data-fig="sur">+40 %</span><span data-t="p.r3">Mano de obra y trabajos a precio fijo, de 22 a 6 h, domingos y festivos</span></div>
         <p class="sello" data-t="p.sello">Precio cerrado</p>
       </div>
     </div>
@@ -431,6 +497,7 @@ html.snap{scroll-snap-type:y mandatory}
         <h2 class="h2" id="baT" data-t="ba.t">¿En qué barrio estás?</h2>
         <div class="bat-o">
           <div class="bar-out" aria-live="polite"><p class="r" id="baR">Toca tu barrio.</p><p class="e" id="baE">Y te decimos a qué hora llegamos.</p></div>
+          <div class="balista" id="baLista" role="group" aria-label="Barrios" data-ta="aria-label:a.barrios"></div>
           <div class="cp"><label for="cp" data-t="ba.cp">O escribe tu código postal</label><input id="cp" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="08028" enterkeyhint="done"></div>
           <p class="cp-msg" id="cpMsg" aria-live="polite"></p>
           <p class="leyenda" data-t="ba.ley">Minutos en llegar desde el taller de Sants, con tráfico normal.</p>
@@ -449,11 +516,11 @@ html.snap{scroll-snap-type:y mandatory}
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span data-t="ga.d2">Factura con IVA</span></li>
           <li><b>4,8</b><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg><span data-t="ga.d3">en 540 reseñas</span></li>
         </ul>
-        <ol class="pasos"><li data-t="ga.p1">Llamas</li><li data-t="ga.p2">Llegamos</li><li data-t="ga.p3">Precio cerrado</li><li data-t="ga.p4">Garantía</li></ol>
+        <ol class="pasos"><li data-t="ga.p1">Pides</li><li data-t="ga.p2">Llegamos</li><li data-t="ga.p3">Precio cerrado</li><li data-t="ga.p4">Garantía</li></ol>
         <button class="btn" id="verRes" data-t="ga.res">Leer reseñas</button>
       </div>
       <div class="gcard" id="gcard" data-ui>
-        <img class="gfoto" src="assets/img/jordi.webp" alt="Jordi Ramírez, el fundador, en la puerta de un portal" data-ta="alt:ga.alt" width="640" height="857" loading="lazy">
+        <img class="gfoto" src="assets/img/jordi.webp" alt="Jordi Ramírez, el fundador, de noche en una calle de Barcelona" data-ta="alt:ga.alt" width="640" height="857" loading="lazy">
         <div class="gtx">
           <p class="k" data-t="ga.k">Garantía de Ramírez 24 h</p>
           <p class="fig" data-t="ga.big">1 año</p>
@@ -506,20 +573,20 @@ html.snap{scroll-snap-type:y mandatory}
           <div><p class="mt" data-t="mi.3">Haz una foto y mándanosla.</p><p class="ms" data-t="mi.3s">Así venimos con la pieza que toca.</p></div>
         </li>
       </ol>
-      <div class="acts"><a class="btn pri" href="https://wa.me/34930000000" data-wa><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.6-2h5.8l1.6 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span data-t="mi.btn">Mandar la foto</span></a></div>
+      <div class="acts"><a class="btn pri" href="https://wa.me/34930000000" data-wa><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.6-2h5.8l1.6 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span data-t="mi.btn">Enviar foto por WhatsApp</span></a></div>
     </div>
   </section>
 
   <footer class="sx fin" id="fin" aria-labelledby="fiT">
     <picture class="ffoto"><source media="(max-aspect-ratio:1/1)" srcset="assets/img/fin-v.webp"><img src="assets/img/fin-h.webp" alt="" width="1376" height="768" loading="lazy"></picture>
     <div class="in">
-      <h2 class="h2" id="fiT" data-t="fi.t">¿Fuga ahora?</h2>
+      <h2 class="h2" id="fiT" data-t="fi.t">Pide cita o llámanos.</h2>
+      <p class="fur" data-t="fi.urg">¿No puede esperar? Llama, a cualquier hora:</p>
       <a class="num" href="tel:+34930000000" data-call>930 00 00 00</a>
       <p class="lead" data-t="fi.l">24 horas, 365 días. Taller en Sants.</p>
-      <p class="lead cital"><a href="cita.html" data-t="fi.cita">¿Puede esperar? Pide cita</a></p>
       <div class="acts">
-        <a class="btn pri" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-t="b.llamar">Llamar</span></a>
-        <a class="btn" href="https://wa.me/34930000000" data-wa><span data-t="fi.wa">WhatsApp</span></a>
+        <a class="btn pri" href="cita.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h3"/></svg><span data-t="nav.cita">Pedir cita</span></a>
+        <a class="btn" href="https://wa.me/34930000000" data-wa><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.6-2h5.8l1.6 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span data-t="b.foto">Enviar foto por WhatsApp</span></a>
         <button class="btn" id="toTop" data-t="fi.top">Volver a la entrada</button>
       </div>
       <div class="fpie">
@@ -530,39 +597,53 @@ html.snap{scroll-snap-type:y mandatory}
   </footer>
 </main>
 
-<nav class="bar" aria-label="Llamar o escribir" data-ta="aria-label:a.bar">
-  <a class="btn pri" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-t="bar.llamar">Llamar ahora</span></a>
-  <a class="btn wa" href="https://wa.me/34930000000" data-wa><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.6-2h5.8l1.6 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span data-t="bar.foto">Foto</span></a>
+<nav class="bar" aria-label="Pedir cita urgente o con cita" data-ta="aria-label:a.bar">
+  <a class="btn urg" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-t="b.urg">Pedir cita urgente</span></a>
+  <a class="btn cita" href="cita.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h3"/></svg><span data-t="nav.cita">Pedir cita</span></a>
 </nav>
 
 <div class="navsheet" id="navsheet" role="dialog" aria-modal="true" aria-label="Menú" data-ta="aria-label:a.menuT" aria-hidden="true" inert>
   <nav aria-label="Secciones" data-ta="aria-label:a.nav">
-    <a href="#averias" data-go="averias" data-t="nav.averias">Averías</a>
+    <a href="#averias" data-go="averias" data-t="nav.averias">Servicios</a>
     <a href="#cuesta" data-go="cuesta" data-t="nav.precio">Precio</a>
     <a href="#barrio" data-go="barrio" data-t="nav.barrio">Barrio</a>
     <a href="#garantia" data-go="garantia" data-t="nav.garantia">Garantía</a>
-     <a href="cita.html" data-t="nav.cita">Pedir cita</a>
+    <a href="cliente.html" data-t="nav.zona">Tu zona</a>
   </nav>
+  <a class="btn pri" href="cita.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h3"/></svg><span data-t="nav.cita">Pedir cita</span></a>
   <a class="num-s" href="tel:+34930000000" data-call>930 00 00 00</a>
   <div class="langs" role="group" aria-label="Idioma" data-ta="aria-label:a.lang"><button data-lang="es" aria-pressed="true">ES</button><button data-lang="ca" aria-pressed="false">CA</button><button data-lang="en" aria-pressed="false">EN</button></div>
 </div>
 
 <div class="pscrim" id="pscrim"></div>
 <section class="sheet" id="p-desglose" role="dialog" aria-modal="true" aria-labelledby="dT" aria-hidden="true" inert>
-  <div class="shd"><h2 id="dT">Fuga, ahora.</h2><button class="rb" data-close aria-label="Cerrar" data-ta="aria-label:a.cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="shd"><h2 id="dT">Fuga de agua: qué incluye</h2><button class="rb" data-close aria-label="Cerrar" data-ta="aria-label:a.cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sbody">
-    <p class="drate" id="dRate">Tarifa normal.</p>
+    <p class="drate" id="dRate">Tarifa normal: de lunes a sábado, de 6 a 22 h, si no es fiesta.</p>
     <ul class="drows" id="dRows"></ul>
     <div class="dtot"><span data-t="d.tot">Total</span><b id="dTot">75–140 €</b></div>
-    <p class="dalt" id="dAlt"></p>
     <p class="dnote" id="dNote"></p>
-    <p class="dnote" data-t="d.cerrado">El precio exacto te lo cerramos antes de empezar.</p>
-      <p class="dnote" data-t="d.iva">Precios con IVA para una vivienda (10 %). Si el material pasa del 40 % del trabajo o es un local, el IVA es del 21 %.</p>
-      <p class="dnote"><a href="cita.html" data-t="d.cita">¿Puede esperar? Pide cita con tarifa normal</a></p>
+    <p class="dnote" data-t="d.cerrado">El precio final se cierra y lo firmas antes de empezar.</p>
+    <p class="dnote" data-t="d.iva">Precios con IVA para una vivienda (10 %). Si el material pasa del 40 % del trabajo o es un local, el IVA es del 21 %.</p>
+    <p class="dalt" id="dAlt"></p>
     <div class="acts">
-      <a class="btn pri" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-t="b.llamar">Llamar</span></a>
-      <a class="btn" href="https://wa.me/34930000000" data-wa><span data-t="b.foto">Mandar foto</span></a>
+      <a class="btn pri" id="dRes" href="cita.html?servicio=fuga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h3"/></svg><span id="dResT">Reservar Fuga de agua</span></a>
+      <a class="btn" href="tel:+34930000000" data-call><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span data-t="b.llamar">Llamar</span></a>
     </div>
+  </div>
+</section>
+<section class="sheet" id="p-ejemplo" role="dialog" aria-modal="true" aria-labelledby="ejT" aria-hidden="true" inert>
+  <div class="shd"><h2 id="ejT" data-t="ej.h">Un ejemplo.</h2><button class="rb" data-close aria-label="Cerrar" data-ta="aria-label:a.cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sbody">
+    <p class="drate" data-t="ej.t">Una fuga de 1 h 30 min, un martes por la mañana</p>
+    <ul class="drows">
+      <li><span data-t="ej.r1">Desplazamiento</span><b id="ej1">30,00 €</b></li>
+      <li><span data-t="ej.r2">Mano de obra, 1 h 30 min</span><b id="ej2">67,50 €</b></li>
+    </ul>
+    <div class="dtot"><span data-t="ej.tot">Total</span><b id="ej3">97,50 €</b></div>
+    <p class="dalt" id="ejDom">La misma fuga, en domingo: 124,50 €. El 40 % más va solo en la mano de obra.</p>
+    <p class="dnote" data-t="d.cerrado">El precio final se cierra y lo firmas antes de empezar.</p>
+    <div class="acts"><a class="btn pri" href="cita.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14.5h3"/></svg><span data-t="nav.cita">Pedir cita</span></a></div>
   </div>
 </section>
 <section class="sheet" id="p-resenas" role="dialog" aria-modal="true" aria-labelledby="rT" aria-hidden="true" inert>
@@ -578,8 +659,134 @@ html.snap{scroll-snap-type:y mandatory}
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script type="application/json" id="i18n">{"ca":{"a.home":"Ramírez 24 h: tornar a l’entrada","a.nav":"Seccions","a.lang":"Idioma","a.menu":"Obrir el menú","a.menuT":"Menú","a.track":"Entrada: la furgoneta arriba al teu portal","a.averias":"Avaries","a.prev":"Avaria anterior","a.next":"Avaria següent","a.bar":"Trucar o escriure","a.cerrar":"Tancar","a.s5":"5 de 5","a.s4":"4 de 5","a.mapa":"Mapa dels districtes de Barcelona","nav.precio":"Preu","nav.barrio":"Barri","nav.garantia":"Garantia","nav.averias":"Avaries","b.llamar":"Trucar","b.foto":"Enviar foto","bar.llamar":"Trucar ara","bar.foto":"Foto","in.t":"Lampistes 24 hores.","in.l":"Fuites, embussos i avaries a Barcelona. Arribem en 25–40 minuts.","in.h":"Llisca i mira a quina hora arribem.","hola":"Arribem abans de les <b data-eta>{t}</b>.","guardia":"{n} tècnics de guàrdia ara mateix.","w.sig":"Preu, barri i garantia: llisca.","av.m":"Arribem en {m}.","av.m.d":"A {b}, arribem en {m}.","av.t":"Què et passa?","av.precio":"Preu","av.llegamos":"Arribem en","av.es":"És això","desde":"des de {p}","urg":"De nit o festiu: +40 % a la mà d’obra","av.fuga":"Fuita","av.atasco":"Embús","av.termo":"Sense aigua calenta","av.cisterna":"Cisterna","av.grifo":"Aixeta","av.otra":"Una altra cosa","av.fuga.l":"Canonada, clau de pas o flexo.","av.atasco.l":"Aigüera, vàter, dutxa o baixant.","av.termo.l":"Termo elèctric o escalfador.","av.cisterna.l":"L’aigua no para de córrer o no carrega.","av.grifo.l":"Goteja, perd o s’ha de canviar.","av.otra.l":"Explica-ho i et donem el preu al moment.","cu.t":"El que costa.","cu.n":"Ara, tarifa normal.","cu.u":"Ara, recàrrec de nit o festiu: +40 %.","cu.l":"Preu tancat abans de començar.","cu.ej":"Veure l’exemple","cu.ej2":"Amagar l’exemple","p.t":"Part de treball","p.r1":"Desplaçament a Barcelona","p.r2":"Mà d’obra","p.r3":"Mà d’obra i feines a preu fix, de 22 a 6 h, diumenges i festius","p.sello":"Preu tancat","ej.t":"Una fuita d’1 h 30 min, un dimarts","ej.r1":"Desplaçament","ej.r2":"Mà d’obra, 1 h 30 min","ej.tot":"Total","ej.dom":"La mateixa feina un diumenge: {p}.","ba.t":"A quin barri ets?","ba.toca":"Toca el teu barri.","ba.toca2":"I et diem a quina hora arribem.","ba.r":"{b}: <b>{m}</b>.","ba.eta":"Si truques ara, arribem abans de les {t}.","ba.cp":"O escriu el teu codi postal","ba.no":"Aquest codi no és de Barcelona. Truca’ns: també anem a L’Hospitalet, Esplugues i Sant Adrià.","ba.ley":"Minuts per arribar des del taller de Sants, amb trànsit normal.","ba.taller":"Taller","ba.mar":"MAR","ga.t":"Ho signem.","ga.d1":"Empresa instal·ladora autoritzada","ga.d2":"Factura amb IVA","ga.d3":"en 540 ressenyes","ga.p1":"Truques","ga.p2":"Arribem","ga.p3":"Preu tancat","ga.p4":"Garantia","ga.res":"Llegir ressenyes","ga.k":"Garantia de Ramírez 24 h","ga.big":"1 any","ga.s":"A cada feina, per escrit i a la teva factura.","ga.firma":"Jordi Ramírez","ga.alt":"Jordi Ramírez, el fundador, a la porta d’un portal","mi.t":"Mentre arribem.","mi.1":"Tanca la clau de pas.","mi.1s":"Gira la roda cap a la dreta, fins al final.","mi.2":"Aigua a prop d’un endoll?","mi.2s":"Abaixa el diferencial del quadre de la llum.","mi.3":"Fes una foto i envia-la’ns.","mi.3s":"Així venim amb la peça que toca.","mi.btn":"Enviar la foto","fi.t":"Fuita ara?","fi.l":"24 hores, 365 dies. Taller a Sants.","fi.wa":"WhatsApp","fi.top":"Tornar a l’entrada","fi.demo":"Web de mostra feta per OOOX: empresa, telèfon, preus i ressenyes són d’exemple.","fi.cta":"En vull una així","fi.mapa":"Mapa: Ajuntament de Barcelona (CC BY 4.0).","d.t":"{a}, ara.","d.n":"Tarifa normal.","d.u":"De nit o festiu: +40 % a la mà d’obra i les feines a preu fix.","d.alt.n":"De 22 a 6 h, diumenges i festius: {p}.","d.alt.u":"De dilluns a dissabte, de 6 a 22 h: {p}.","d.tot":"Total","d.cerrado":"El preu exacte te’l tanquem abans de començar.","re.t":"El que diuen.","re.1":"Van venir a les dues de la matinada. Ens van donar el preu abans de tocar res i va ser aquest.","re.1a":"Núria, Les Corts","re.2":"Vaig enviar una foto del termo per WhatsApp i van venir amb la peça. En una hora, aigua calenta.","re.2a":"Andrés, Sants","re.3":"Ràpids i nets. El preu final va ser el del pressupost.","re.3a":"Claire, Eixample","re.ej":"Ressenyes d’exemple: aquesta web és una mostra.","wa.full":"{a} a {b}, ara. Us envio foto.","wa.av":"{a}, ara. Us envio foto.","wa.b":"Avaria a {b}, ara. Us envio foto.","wa.none":"Tinc una avaria, ara. Us envio foto.","wa.fuga":"Fuita","wa.atasco":"Embús","wa.termo":"Sense aigua calenta","wa.cisterna":"Cisterna que perd","wa.grifo":"Aixeta que goteja","wa.otra":"Avaria","dm.callT":"Trucada directa","dm.callN":"A la web real, aquest botó truca amb un toc. A la demo no truquem a ningú.","dm.waT":"Així li arriba el missatge a Ramírez","dm.waN":"A la web real, aquest botó obre WhatsApp amb el missatge ja escrit. La foto l’afegeixes tu.","dm.cta":"En vull una així","dm.close":"Tancar","dm.online":"en línia","min":"min","d.iva":"Preus amb IVA per a un habitatge (10 %). Si el material passa del 40 % de la feina o és un local, l’IVA és del 21 %.","d.cita":"Pot esperar? Demana cita amb tarifa normal","fi.cita":"Pot esperar? Demana cita","nav.cita":"Demanar cita","fi.dentro":"Veure l’app per dins","dm.band":"Veure-ho arribar a la safata de Ramírez"},"en":{"a.home":"Ramírez 24 h: back to the start","a.nav":"Sections","a.lang":"Language","a.menu":"Open the menu","a.menuT":"Menu","a.track":"Intro: the van pulls up at your door","a.averias":"Problems","a.prev":"Previous problem","a.next":"Next problem","a.bar":"Call or message","a.cerrar":"Close","a.s5":"5 out of 5","a.s4":"4 out of 5","a.mapa":"Map of Barcelona’s districts","nav.precio":"Prices","nav.barrio":"Area","nav.garantia":"Guarantee","nav.averias":"Problems","b.llamar":"Call","b.foto":"Send a photo","bar.llamar":"Call now","bar.foto":"Photo","in.t":"24-hour plumbers.","in.l":"Leaks, blockages and breakdowns in Barcelona. We get there in 25–40 minutes.","in.h":"Swipe and see when we’ll arrive.","hola":"We’ll be there by <b data-eta>{t}</b>.","guardia":"{n} plumbers on call right now.","w.sig":"Prices, area and guarantee: swipe.","av.m":"We get there in {m}.","av.m.d":"To {b}: {m}.","av.t":"What’s wrong?","av.precio":"Price","av.llegamos":"We arrive in","av.es":"That’s it","desde":"from {p}","urg":"Night or holiday: +40% on labour","av.fuga":"Leak","av.atasco":"Blockage","av.termo":"No hot water","av.cisterna":"Cistern","av.grifo":"Tap","av.otra":"Something else","av.fuga.l":"Pipe, stopcock or flexi hose.","av.atasco.l":"Sink, toilet, shower or soil stack.","av.termo.l":"Electric water heater or boiler.","av.cisterna.l":"Water keeps running or it won’t fill.","av.grifo.l":"Dripping, leaking or needs replacing.","av.otra.l":"Tell us and we’ll quote you on the spot.","cu.t":"What it costs.","cu.n":"Right now: standard rate.","cu.u":"Right now: night or holiday surcharge, +40%.","cu.l":"Fixed price before we start.","cu.ej":"See an example","cu.ej2":"Hide the example","p.t":"Job sheet","p.r1":"Call-out within Barcelona","p.r2":"Labour","p.r3":"Labour and fixed-price jobs, 10 pm to 6 am, Sundays and holidays","p.sello":"Fixed price","ej.t":"A 1 h 30 min leak, on a Tuesday","ej.r1":"Call-out","ej.r2":"Labour, 1 h 30 min","ej.tot":"Total","ej.dom":"The same job on a Sunday: {p}.","ba.t":"Which area are you in?","ba.toca":"Tap your area.","ba.toca2":"We’ll tell you when we’ll arrive.","ba.r":"{b}: <b>{m}</b>.","ba.eta":"Call now and we’ll be there by {t}.","ba.cp":"Or type your postcode","ba.no":"That postcode isn’t in Barcelona. Call us: we also cover L’Hospitalet, Esplugues and Sant Adrià.","ba.ley":"Minutes to reach you from our Sants workshop, in normal traffic.","ba.taller":"Workshop","ba.mar":"SEA","ga.t":"We put it in writing.","ga.d1":"Licensed plumbing company","ga.d2":"VAT invoice","ga.d3":"from 540 reviews","ga.p1":"You call","ga.p2":"We arrive","ga.p3":"Fixed price","ga.p4":"Guarantee","ga.res":"Read reviews","ga.k":"Ramírez 24 h guarantee","ga.big":"1 year","ga.s":"On every job, in writing, on your invoice.","ga.firma":"Jordi Ramírez","ga.alt":"Jordi Ramírez, the founder, at the door of an apartment building","mi.t":"Until we get there.","mi.1":"Turn off the stopcock.","mi.1s":"Turn the wheel clockwise, all the way.","mi.2":"Water near a socket?","mi.2s":"Switch off the main breaker in the fuse box.","mi.3":"Take a photo and send it.","mi.3s":"So we bring the right part.","mi.btn":"Send the photo","fi.t":"Leak right now?","fi.l":"24 hours, 365 days. Workshop in Sants.","fi.wa":"WhatsApp","fi.top":"Back to the start","fi.demo":"Sample website made by OOOX: the company, phone number, prices and reviews are examples.","fi.cta":"I want one like this","fi.mapa":"Map: Ajuntament de Barcelona (CC BY 4.0).","d.t":"{a}, right now.","d.n":"Standard rate.","d.u":"Night or holiday: +40% on labour and fixed-price jobs.","d.alt.n":"10 pm to 6 am, Sundays and public holidays: {p}.","d.alt.u":"Monday to Saturday, 6 am to 10 pm: {p}.","d.tot":"Total","d.cerrado":"We agree the exact price with you before we start.","re.t":"What people say.","re.1":"They came at two in the morning. They gave us the price before touching anything, and that’s what we paid.","re.1a":"Núria, Les Corts","re.2":"I sent a photo of the water heater on WhatsApp and they came with the part. Hot water again within the hour.","re.2a":"Andrés, Sants","re.3":"Quick and tidy. The final price matched the quote.","re.3a":"Claire, Eixample","re.ej":"Sample reviews: this website is a demo.","wa.full":"{a} in {b}, right now. Sending you a photo.","wa.av":"{a}, right now. Sending you a photo.","wa.b":"Plumbing problem in {b}, right now. Sending you a photo.","wa.none":"I have a plumbing problem, right now. Sending you a photo.","wa.fuga":"Leak","wa.atasco":"Blockage","wa.termo":"No hot water","wa.cisterna":"Leaking cistern","wa.grifo":"Dripping tap","wa.otra":"Problem","dm.callT":"One-tap call","dm.callN":"On the real site, this button calls the business in one tap. In the demo we don’t call anyone.","dm.waT":"This is the message Ramírez gets","dm.waN":"On the real site, this button opens WhatsApp with the message already written. You add the photo.","dm.cta":"I want one like this","dm.close":"Close","dm.online":"online","min":"min","d.iva":"Prices include VAT for a home (10%). If parts exceed 40% of the job, or it is business premises, VAT is 21%.","d.cita":"Can it wait? Book a visit at the standard rate","fi.cita":"Can it wait? Book a visit","nav.cita":"Book a visit","fi.dentro":"See the app behind it","dm.band":"See it arrive in Ramírez’s inbox"},"es":{"av.m":"Llegamos en {m}.","av.m.d":"A {b} llegamos en {m}.","hola":"Llegamos antes de las <b data-eta>{t}</b>.","guardia":"{n} técnicos de guardia ahora mismo.","desde":"desde {p}","urg":"De noche o festivo: +40 % en la mano de obra","av.fuga":"Fuga","av.atasco":"Atasco","av.termo":"Sin agua caliente","av.cisterna":"Cisterna","av.grifo":"Grifo","av.otra":"Otra cosa","av.fuga.l":"Tubería, llave de paso o latiguillo.","av.atasco.l":"Fregadero, váter, ducha o bajante.","av.termo.l":"Termo eléctrico o calentador.","av.cisterna.l":"No para de correr el agua o no carga.","av.grifo.l":"Gotea, pierde o hay que cambiarlo.","av.otra.l":"Cuéntanoslo y te damos el precio al momento.","cu.n":"Ahora, tarifa normal.","cu.u":"Ahora, recargo de noche o festivo: +40 %.","cu.ej2":"Ocultar el ejemplo","ej.dom":"El mismo trabajo un domingo: {p}.","ba.toca":"Toca tu barrio.","ba.toca2":"Y te decimos a qué hora llegamos.","ba.r":"{b}: <b>{m}</b>.","ba.eta":"Si llamas ahora, llegamos antes de las {t}.","ba.no":"Ese código no es de Barcelona. Llámanos: también vamos a L’Hospitalet, Esplugues y Sant Adrià.","ba.taller":"Taller","ba.mar":"MAR","a.mapa":"Mapa de los distritos de Barcelona","mi.1":"Cierra la llave de paso.","mi.1s":"Gira la rueda a la derecha, hasta el final.","mi.2":"¿Agua cerca de un enchufe?","mi.2s":"Baja el diferencial del cuadro de la luz.","mi.3":"Haz una foto y mándanosla.","mi.3s":"Así venimos con la pieza que toca.","d.alt.n":"De 22 a 6 h, domingos y festivos: {p}.","d.alt.u":"De lunes a sábado, de 6 a 22 h: {p}.","d.t":"{a}, ahora.","d.n":"Tarifa normal.","d.u":"De noche o festivo: +40 % en la mano de obra y los trabajos a precio fijo.","wa.full":"{a} en {b}, ahora. Os mando foto.","wa.av":"{a}, ahora. Os mando foto.","wa.b":"Avería en {b}, ahora. Os mando foto.","wa.none":"Tengo una avería, ahora. Os mando foto.","wa.fuga":"Fuga","wa.atasco":"Atasco","wa.termo":"Sin agua caliente","wa.cisterna":"Cisterna que pierde","wa.grifo":"Grifo que gotea","wa.otra":"Avería","dm.callT":"Llamada directa","dm.callN":"En la web real, este botón llama con un toque. En la demo no llamamos a nadie.","dm.waT":"Así le llega el mensaje a Ramírez","dm.waN":"En la web real, este botón abre WhatsApp con el mensaje ya escrito. La foto la añades tú.","dm.cta":"Quiero una web así","dm.close":"Cerrar","dm.online":"en línea","min":"min","dm.band":"Verlo llegar a la bandeja de Ramírez"}}</script>
+<script type="application/json" id="i18n">{"ca":{"a.home":"Ramírez 24 h: tornar a l’entrada","a.nav":"Seccions","a.lang":"Idioma","a.menu":"Obrir el menú","a.menuT":"Menú","a.track":"Entrada: la furgoneta arriba al teu portal","a.averias":"Avaries","a.bar":"Demanar cita urgent o amb cita","a.cerrar":"Tancar","a.s5":"5 de 5","a.s4":"4 de 5","a.mapa":"Mapa dels districtes de Barcelona","nav.precio":"Preu","nav.barrio":"Barri","nav.garantia":"Garantia","nav.averias":"Serveis","b.llamar":"Trucar","b.foto":"Enviar foto per WhatsApp","bar.llamar":"Trucar ara","in.t":"Lampistes 24 hores.","hola":"Arribem abans de les <b data-eta>{t}</b>.","guardia":"{n} tècnics de guàrdia ara mateix.","w.sig":"Serveis, preu i garantia: llisca.","av.t":"Què necessites arreglar?","desde":"des de {p}","av.fuga":"Fuita d’aigua","av.atasco":"Embús","av.termo":"Sense aigua calenta","av.cisterna":"Cisterna que perd","av.grifo":"Aixeta que goteja","av.otra":"Una altra avaria","cu.t":"El que costa.","cu.n":"Si truques ara, tarifa normal.","cu.l":"Preu tancat abans de començar.","cu.ej":"Veure l’exemple","p.t":"Part de treball","p.r1":"Desplaçament a Barcelona","p.r2":"Mà d’obra","p.r3":"Mà d’obra i feines a preu fix, de 22 a 6 h, diumenges i festius","p.sello":"Preu tancat","ej.t":"Una fuita d’1 h 30 min, un dimarts al matí","ej.r1":"Desplaçament","ej.r2":"Mà d’obra, 1 h 30 min","ej.tot":"Total","ej.dom":"La mateixa fuita, en diumenge: {p}. El {r} més va només a la mà d’obra.","ba.t":"A quin barri ets?","ba.toca":"Toca el teu barri.","ba.toca2":"I et diem a quina hora arribem.","ba.r":"{b}: <b>{m}</b>.","ba.eta":"Si truques ara, arribem abans de les {t}.","ba.cp":"O escriu el teu codi postal","ba.no":"Aquest codi no és de Barcelona. Truca’ns: també anem a L’Hospitalet, Esplugues i Sant Adrià.","ba.ley":"Minuts per arribar des del taller de Sants, amb trànsit normal.","ba.taller":"Taller","ba.mar":"MAR","ga.t":"Ho signem.","ga.d1":"Empresa instal·ladora autoritzada","ga.d2":"Factura amb IVA","ga.d3":"en 540 ressenyes","ga.p1":"Demanes","ga.p2":"Arribem","ga.p3":"Preu tancat","ga.p4":"Garantia","ga.res":"Llegir ressenyes","ga.k":"Garantia de Ramírez 24 h","ga.big":"1 any","ga.s":"A cada feina, per escrit i a la teva factura.","ga.firma":"Jordi Ramírez","ga.alt":"Jordi Ramírez, el fundador, de nit en un carrer de Barcelona","mi.t":"Mentre arribem.","mi.1":"Tanca la clau de pas.","mi.1s":"Gira la roda cap a la dreta, fins al final.","mi.2":"Aigua a prop d’un endoll?","mi.2s":"Abaixa el diferencial del quadre de la llum.","mi.3":"Fes una foto i envia-la’ns.","mi.3s":"Així venim amb la peça que toca.","mi.btn":"Enviar foto per WhatsApp","fi.t":"Demana cita o truca’ns.","fi.l":"24 hores, 365 dies. Taller a Sants.","fi.wa":"WhatsApp","fi.top":"Tornar a l’entrada","fi.demo":"Web de mostra feta per OOOX: empresa, telèfon, preus i ressenyes són d’exemple.","fi.cta":"En vull una així","fi.mapa":"Mapa: Ajuntament de Barcelona (CC BY 4.0).","d.t":"{a}: què inclou","d.n":"Tarifa normal: de dilluns a dissabte, de 6 a 22 h, si no és festa.","d.tot":"Total","d.cerrado":"El preu final es tanca i el signes abans de començar.","re.t":"El que diuen.","re.1":"Van venir a les dues de la matinada. Ens van donar el preu abans de tocar res i va ser aquest.","re.1a":"Núria, Les Corts","re.2":"Vaig enviar una foto del termo per WhatsApp i van venir amb la peça. En una hora, aigua calenta.","re.2a":"Andrés, Sants","re.3":"Ràpids i nets. El preu final va ser el del pressupost.","re.3a":"Claire, Eixample","re.ej":"Ressenyes d’exemple: aquesta web és una mostra.","wa.full":"{a} a {b}, ara. Us envio foto.","wa.av":"{a}, ara. Us envio foto.","wa.b":"Avaria a {b}, ara. Us envio foto.","wa.none":"Tinc una avaria, ara. Us envio foto.","wa.fuga":"Fuita","wa.atasco":"Embús","wa.termo":"Sense aigua calenta","wa.cisterna":"Cisterna que perd","wa.grifo":"Aixeta que goteja","wa.otra":"Avaria","dm.callT":"Trucada directa","dm.callN":"A la web real, aquest botó truca amb un toc. A la demo no truquem a ningú.","dm.waT":"Així li arriba el missatge a Ramírez","dm.waN":"A la web real, aquest botó obre WhatsApp amb el missatge ja escrit. La foto l’afegeixes tu.","dm.cta":"En vull una així","dm.close":"Tancar","dm.online":"en línia","min":"min","d.iva":"Preus amb IVA per a un habitatge (10 %). Si el material passa del 40 % de la feina o és un local, l’IVA és del 21 %.","nav.cita":"Demanar cita","nav.zona":"La teva zona","fi.dentro":"Veure l’app per dins","dm.band":"Veure-ho arribar a la safata de Ramírez","a.barrios":"Barris","sv.l":"Preus orientatius amb IVA. El preu final es tanca i el signes abans de començar.","av.fuga.d":"Una canonada, una clau de pas o un flexo que perd aigua.","av.atasco.d":"L’aigüera, la dutxa, el vàter o el baixant no empassen.","av.termo.d":"El termo elèctric no escalfa, fa saltar la llum o perd aigua.","av.cisterna.d":"L’aigua no para de córrer o no s’omple.","av.grifo.d":"Goteja, va dura o s’ha de canviar.","av.otra.d":"No saps què és? Explica-ho amb una nota o una foto.","sv.res":"Reservar","sv.resA":"Reservar: {a}","sv.inc":"Què inclou","sv.desde":"Des de {p}","in.urg":"No pot esperar? Truca’ns i sortim ara. El preu es tanca abans de començar.","fi.urg":"No pot esperar? Truca, a qualsevol hora:","b.urg":"Demanar cita urgent","ej.h":"Un exemple.","sv.noc":"De 22 a 6 h, diumenges i festius, la mà d’obra i les feines a preu fix porten un {r} més.","cu.noc":"Si truques ara, recàrrec de nit.","cu.fes":"Si truques ara, recàrrec de festiu.","d.noc":"De 22 a 6 h, diumenges i festius, {p}: la mà d’obra i les feines a preu fix porten un {r} més.","sv.noche":"Ara, de nit","sv.festivo":"Ara, festiu"},"en":{"a.home":"Ramírez 24 h: back to the start","a.nav":"Sections","a.lang":"Language","a.menu":"Open the menu","a.menuT":"Menu","a.track":"Intro: the van pulls up at your door","a.averias":"Problems","a.bar":"Book an emergency or a regular visit","a.cerrar":"Close","a.s5":"5 out of 5","a.s4":"4 out of 5","a.mapa":"Map of Barcelona’s districts","nav.precio":"Prices","nav.barrio":"Area","nav.garantia":"Guarantee","nav.averias":"Services","b.llamar":"Call","b.foto":"Send a photo on WhatsApp","bar.llamar":"Call now","in.t":"24-hour plumbers.","hola":"We’ll be there by <b data-eta>{t}</b>.","guardia":"{n} plumbers on call right now.","w.sig":"Services, prices and guarantee: swipe.","av.t":"What needs fixing?","desde":"from {p}","av.fuga":"Water leak","av.atasco":"Blockage","av.termo":"No hot water","av.cisterna":"Leaking cistern","av.grifo":"Dripping tap","av.otra":"Another problem","cu.t":"What it costs.","cu.n":"If you call now: standard rate.","cu.l":"Fixed price before we start.","cu.ej":"See an example","p.t":"Job sheet","p.r1":"Call-out within Barcelona","p.r2":"Labour","p.r3":"Labour and fixed-price jobs, 10 pm to 6 am, Sundays and holidays","p.sello":"Fixed price","ej.t":"A 1 h 30 min leak, on a Tuesday morning","ej.r1":"Call-out","ej.r2":"Labour, 1 h 30 min","ej.tot":"Total","ej.dom":"The same leak on a Sunday: {p}. The extra {r} is on the labour only.","ba.t":"Which area are you in?","ba.toca":"Tap your area.","ba.toca2":"We’ll tell you when we’ll arrive.","ba.r":"{b}: <b>{m}</b>.","ba.eta":"Call now and we’ll be there by {t}.","ba.cp":"Or type your postcode","ba.no":"That postcode isn’t in Barcelona. Call us: we also cover L’Hospitalet, Esplugues and Sant Adrià.","ba.ley":"Minutes to reach you from our Sants workshop, in normal traffic.","ba.taller":"Workshop","ba.mar":"SEA","ga.t":"We put it in writing.","ga.d1":"Licensed plumbing company","ga.d2":"VAT invoice","ga.d3":"from 540 reviews","ga.p1":"You ask","ga.p2":"We arrive","ga.p3":"Fixed price","ga.p4":"Guarantee","ga.res":"Read reviews","ga.k":"Ramírez 24 h guarantee","ga.big":"1 year","ga.s":"On every job, in writing, on your invoice.","ga.firma":"Jordi Ramírez","ga.alt":"Jordi Ramírez, the founder, on a Barcelona street at night","mi.t":"Until we get there.","mi.1":"Turn off the stopcock.","mi.1s":"Turn the wheel clockwise, all the way.","mi.2":"Water near a socket?","mi.2s":"Switch off the main breaker in the fuse box.","mi.3":"Take a photo and send it.","mi.3s":"So we bring the right part.","mi.btn":"Send a photo on WhatsApp","fi.t":"Book a visit or call us.","fi.l":"24 hours, 365 days. Workshop in Sants.","fi.wa":"WhatsApp","fi.top":"Back to the start","fi.demo":"Sample website made by OOOX: the company, phone number, prices and reviews are examples.","fi.cta":"I want one like this","fi.mapa":"Map: Ajuntament de Barcelona (CC BY 4.0).","d.t":"{a}: what’s included","d.n":"Standard rate: Monday to Saturday, 6 am to 10 pm, except public holidays.","d.tot":"Total","d.cerrado":"The final price is agreed and you sign it before we start.","re.t":"What people say.","re.1":"They came at two in the morning. They gave us the price before touching anything, and that’s what we paid.","re.1a":"Núria, Les Corts","re.2":"I sent a photo of the water heater on WhatsApp and they came with the part. Hot water again within the hour.","re.2a":"Andrés, Sants","re.3":"Quick and tidy. The final price matched the quote.","re.3a":"Claire, Eixample","re.ej":"Sample reviews: this website is a demo.","wa.full":"{a} in {b}, right now. Sending you a photo.","wa.av":"{a}, right now. Sending you a photo.","wa.b":"Plumbing problem in {b}, right now. Sending you a photo.","wa.none":"I have a plumbing problem, right now. Sending you a photo.","wa.fuga":"Leak","wa.atasco":"Blockage","wa.termo":"No hot water","wa.cisterna":"Leaking cistern","wa.grifo":"Dripping tap","wa.otra":"Problem","dm.callT":"One-tap call","dm.callN":"On the real site, this button calls the business in one tap. In the demo we don’t call anyone.","dm.waT":"This is the message Ramírez gets","dm.waN":"On the real site, this button opens WhatsApp with the message already written. You add the photo.","dm.cta":"I want one like this","dm.close":"Close","dm.online":"online","min":"min","d.iva":"Prices include VAT for a home (10%). If parts exceed 40% of the job, or it is business premises, VAT is 21%.","nav.cita":"Book a visit","nav.zona":"Your account","fi.dentro":"See the app behind it","dm.band":"See it arrive in Ramírez’s inbox","a.barrios":"Areas","sv.l":"Guide prices incl. VAT. The final price is agreed and you sign it before we start.","av.fuga.d":"A pipe, stopcock or flexi hose that’s leaking.","av.atasco.d":"The sink, shower, toilet or soil stack won’t drain.","av.termo.d":"The electric water heater won’t heat, trips the power or leaks.","av.cisterna.d":"The water keeps running or it won’t fill.","av.grifo.d":"It drips, it’s stiff or it needs replacing.","av.otra.d":"Not sure what it is? Tell us with a note or a photo.","sv.res":"Book","sv.resA":"Book: {a}","sv.inc":"What’s included","sv.desde":"From {p}","in.urg":"Can’t wait? Call us and we’ll leave now. The price is agreed before we start.","fi.urg":"Can’t wait? Call, any time:","b.urg":"Emergency visit","ej.h":"An example.","sv.noc":"From 10 pm to 6 am, on Sundays and public holidays, labour and fixed-price jobs cost {r} more.","cu.noc":"If you call now: night surcharge.","cu.fes":"If you call now: Sunday and holiday surcharge.","d.noc":"From 10 pm to 6 am, on Sundays and public holidays, {p}: labour and fixed-price jobs cost {r} more.","sv.noche":"Now, at night","sv.festivo":"Now, Sunday or holiday"},"es":{"hola":"Llegamos antes de las <b data-eta>{t}</b>.","guardia":"{n} técnicos de guardia ahora mismo.","desde":"desde {p}","av.fuga":"Fuga de agua","av.atasco":"Atasco","av.termo":"Sin agua caliente","av.cisterna":"Cisterna que pierde","av.grifo":"Grifo que gotea","av.otra":"Otra avería","cu.n":"Si llamas ahora, tarifa normal.","ej.dom":"La misma fuga, en domingo: {p}. El {r} más va solo en la mano de obra.","ba.toca":"Toca tu barrio.","ba.toca2":"Y te decimos a qué hora llegamos.","ba.r":"{b}: <b>{m}</b>.","ba.eta":"Si llamas ahora, llegamos antes de las {t}.","ba.no":"Ese código no es de Barcelona. Llámanos: también vamos a L’Hospitalet, Esplugues y Sant Adrià.","ba.taller":"Taller","ba.mar":"MAR","a.mapa":"Mapa de los distritos de Barcelona","mi.1":"Cierra la llave de paso.","mi.1s":"Gira la rueda a la derecha, hasta el final.","mi.2":"¿Agua cerca de un enchufe?","mi.2s":"Baja el diferencial del cuadro de la luz.","mi.3":"Haz una foto y mándanosla.","mi.3s":"Así venimos con la pieza que toca.","d.t":"{a}: qué incluye","d.n":"Tarifa normal: de lunes a sábado, de 6 a 22 h, si no es fiesta.","wa.full":"{a} en {b}, ahora. Os mando foto.","wa.av":"{a}, ahora. Os mando foto.","wa.b":"Avería en {b}, ahora. Os mando foto.","wa.none":"Tengo una avería, ahora. Os mando foto.","wa.fuga":"Fuga","wa.atasco":"Atasco","wa.termo":"Sin agua caliente","wa.cisterna":"Cisterna que pierde","wa.grifo":"Grifo que gotea","wa.otra":"Avería","dm.callT":"Llamada directa","dm.callN":"En la web real, este botón llama con un toque. En la demo no llamamos a nadie.","dm.waT":"Así le llega el mensaje a Ramírez","dm.waN":"En la web real, este botón abre WhatsApp con el mensaje ya escrito. La foto la añades tú.","dm.cta":"Quiero una web así","dm.close":"Cerrar","dm.online":"en línea","min":"min","dm.band":"Verlo llegar a la bandeja de Ramírez","sv.desde":"Desde {p}","sv.resA":"Reservar {a}","in.urg":"¿No puede esperar? Llámanos y salimos ahora. El precio se cierra antes de empezar.","sv.l":"Precios orientativos con IVA. El precio final se cierra y lo firmas antes de empezar.","sv.noc":"De 22 a 6 h, domingos y festivos, la mano de obra y los trabajos a precio fijo llevan un {r} más.","cu.noc":"Si llamas ahora, recargo de noche.","cu.fes":"Si llamas ahora, recargo de festivo.","d.noc":"De 22 a 6 h, domingos y festivos, {p}: la mano de obra y los trabajos a precio fijo llevan un {r} más.","sv.noche":"Ahora, de noche","sv.festivo":"Ahora, festivo"}}</script>
+<script>
+/* LA MUESTRA CON EL NOMBRE DE UN NEGOCIO, también en su web (19-11-2026, noche): con el enlace de su carta («?m=…», o lo
+   que ya dejó en esta pestaña), esta web sale con su nombre, su teléfono y su dirección en lugar de los del negocio de
+   ejemplo; la foto y la firma del fundador inventado no salen; y arriba, siempre, que es una muestra de OOOX. Lo mismo que
+   «muestraDe» en js/oficio-estado.js para la cita y la app. Caducada, a más de 90 días o mal hecha, la demo de siempre. */
+(function(){
+ const MK='ooox:muestra',sto=(()=>{try{return sessionStorage}catch(e){return null}})();
+ const limpia=s=>String(s==null?'':s).normalize('NFC').replace(/[^\p{L}\p{N} &.,'’·\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,48);
+ const lee=t=>{try{if(typeof t!=='string'||!/^[A-Za-z0-9_-]{8,400}$/.test(t))return null;const b=atob(t.replace(/-/g,'+').replace(/_/g,'/'));
+  const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));return j&&typeof j==='object'&&!Array.isArray(j)?j:null}catch(e){return null}};
+ let t=null;try{t=new URLSearchParams(location.search).get('m')}catch(e){}if(!t&&sto)try{t=sto.getItem(MK)}catch(e){}
+ if(!t)return;const j=lee(t),n=j&&limpia(j.n),h=j&&typeof j.h==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(j.h)?j.h:'';
+ const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date()),dias=x=>(Date.parse(x+'T12:00:00Z')-Date.parse(hoy+'T12:00:00Z'))/864e5;
+ const fuera=()=>{try{sto&&sto.removeItem(MK)}catch(e){}};
+ if(!j||j.v!==1||n.length<2||!h){fuera();return}
+ const viva=dias(h)>=0&&dias(h)<=90;if(!viva)fuera();else try{sto&&sto.setItem(MK,t)}catch(e){}
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const aviso=()=>{if(document.getElementById('muestraOoox'))return;const e=document.createElement('div');e.id='muestraOoox';e.setAttribute('role','note');
+  /* fijo arriba, encima de la cabecera (que baja lo que mide): se ve siempre, también con la entrada a pantalla completa */
+  e.style.cssText='position:fixed;left:0;right:0;top:0;z-index:70;padding:6px 12px calc(6px);padding-top:calc(6px + env(safe-area-inset-top,0px));background:#ffd23f;color:#111;font:600 13px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center';
+  const wa='https://wa.me/34670409550?text='+encodeURIComponent('Hola, Oscar. He visto la muestra de OOOX Oficios para '+n+' y me interesa.');
+  e.innerHTML=viva?'Muestra de OOOX para <b>'+esc(n)+'</b>: no es su web, es una demo con clientes inventados, hasta el '+esc(h.split('-').reverse().join('-'))+'. <a href="'+wa+'" target="_blank" rel="noopener" style="color:#111">Me interesa</a>'
+   :'Esta muestra ya ha caducado. Lo que ves es la demo de OOOX Oficios, con un negocio inventado.';
+  document.body.insertBefore(e,document.body.firstChild);
+  const baja=()=>{const t=document.querySelector('header.top,.top');if(t)t.style.top=e.offsetHeight+'px'};baja();addEventListener('resize',baja,{passive:true})};
+ if(!viva){if(document.body)aviso();else document.addEventListener('DOMContentLoaded',aviso);return}
+ const t9=typeof j.t==='string'&&/^[6789]\d{8}$/.test(j.t)?j.t:'',tel=t9?t9.replace(/^(\d{3})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4'):'';
+ const dd=String(j.d==null?'':j.d).normalize('NFC').replace(/[^\p{L}\p{N} &.,'’·ºª()\/\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,80);
+ const w=n.split(' '),m=w.length<2?[n,'']:[w.slice(0,-1).join(' '),w[w.length-1]];
+ /* su nota y sus reseñas de Google (las de verdad, si van en el enlace); si no van, esa línea no sale */
+ const nota=typeof j.r==='number'&&j.r>=1&&j.r<=5?Math.round(j.r*10)/10:0,cuantas=Number.isInteger(j.c)&&j.c>0&&j.c<100000?j.c:0;
+ /* su barrio (distrito de Barcelona): los minutos del mapa, contados desde ahí */
+ const VEC={cve:['eix','stm','smt'],eix:['cve','stm','cor','sar','gra','hor','smt'],stm:['cve','eix','cor'],cor:['stm','eix','sar'],sar:['cor','eix','gra','hor'],
+  gra:['eix','sar','hor'],hor:['gra','sar','eix','smt','and','nou'],nou:['hor','and'],and:['nou','hor','smt'],smt:['cve','eix','hor','and']};
+ if(typeof j.b==='string'&&VEC[j.b]){const di={[j.b]:0},q=[j.b];while(q.length){const k=q.shift();for(const v of VEC[k])if(!(v in di)){di[v]=di[k]+1;q.push(v)}}
+  window.__muestraZonas=Object.fromEntries(Object.keys(VEC).map(k=>[k,di[k]<=1?'a':di[k]===2?'b':'c']))}
+ window.__muestraLiso=true;   // la furgoneta y la foto del final, sin el rótulo del negocio de ejemplo
+ /* PERFIL (26-11-2026): lo que ofrece de verdad un negocio concreto, sacado de su web y su ficha públicas, en lugar de la lista de
+    fontanería del negocio de ejemplo. Solo se activa con «"p":"<clave>"» dentro del enlace de su muestra; sin esa clave, esta web
+    sale igual que siempre. Cambia los textos de las 6 tarjetas (en los tres idiomas), sus precios de ejemplo, tres ilustraciones,
+    la garantía, la financiación y el botón «Reservar» (la cita de la demo es de fontanería: aquí «Pedir ahora» abre el WhatsApp). */
+ const PERFILES={raver24h:{
+  precios:{fuga:75,atasco:120,termo:70,cisterna:65,grifo:90,otra:80},
+  svg:{cisterna:'electrica',grifo:'boletin',otra:'clima'},
+  nota:{es:'Técnicos certificados. Financiación desde 80 €, sin comisiones con tarjetas de La Caixa.',ca:'Tècnics certificats. Finançament des de 80 €, sense comissions amb targetes de La Caixa.',en:'Certified technicians. Financing from €80, no fees, with La Caixa cards.'},
+  i18n:{
+   es:{'in.t':'Urgencias 24 horas.','av.fuga':'Fontanería de urgencia','av.fuga.d':'Fugas, obstrucciones y problemas con calentadores.','av.atasco':'Desatascos urgentes','av.atasco.d':'Con camión cuba, a cualquier hora.',
+    'av.termo':'Calderas y calentadores','av.termo.d':'Reparación, instalación y mantenimiento de calderas.','av.cisterna':'Reparaciones eléctricas','av.cisterna.d':'Cortes de luz, cortocircuitos y fallos en la instalación.',
+    'av.grifo':'Boletines eléctricos','av.grifo.d':'Emisión del boletín, en baja y alta tensión.','av.otra':'Climatización','av.otra.d':'Averías de aire acondicionado y calefacción.',
+    'wa.fuga':'Fontanería urgente','wa.atasco':'Desatasco urgente','wa.termo':'Avería de caldera','wa.cisterna':'Avería eléctrica','wa.grifo':'Boletín eléctrico','wa.otra':'Avería de aire acondicionado',
+    'sv.res':'Pedir ahora','sv.resA':'Pedir ahora: {a}','sv.l':'Precios orientativos con IVA. El precio final se cierra y lo firmas antes de empezar. También hacemos reformas de cocinas y baños.',
+    'cu.l':'Precio cerrado antes de empezar. Financiación desde 80 €, sin comisiones con tarjetas de La Caixa.','ga.d1':'Técnicos certificados y electricistas homologados','ga.big':'110 %','ga.s':'Si no lo resolvemos, el servicio es gratis.'},
+   ca:{'in.t':'Urgències 24 hores.','av.fuga':'Fontaneria d’urgència','av.fuga.d':'Fuites, obstruccions i problemes amb escalfadors.','av.atasco':'Desembussos urgents','av.atasco.d':'Amb camió cisterna, a qualsevol hora.',
+    'av.termo':'Calderes i escalfadors','av.termo.d':'Reparació, instal·lació i manteniment de calderes.','av.cisterna':'Reparacions elèctriques','av.cisterna.d':'Talls de llum, curtcircuits i avaries a la instal·lació.',
+    'av.grifo':'Butlletins elèctrics','av.grifo.d':'Emissió del butlletí, en baixa i alta tensió.','av.otra':'Climatització','av.otra.d':'Avaries d’aire condicionat i calefacció.',
+    'wa.fuga':'Fontaneria urgent','wa.atasco':'Desembús urgent','wa.termo':'Avaria de caldera','wa.cisterna':'Avaria elèctrica','wa.grifo':'Butlletí elèctric','wa.otra':'Avaria d’aire condicionat',
+    'sv.res':'Demanar ara','sv.resA':'Demanar ara: {a}','sv.l':'Preus orientatius amb IVA. El preu final es tanca i el signes abans de començar. També fem reformes de cuines i banys.',
+    'cu.l':'Preu tancat abans de començar. Finançament des de 80 €, sense comissions amb targetes de La Caixa.','ga.d1':'Tècnics certificats i electricistes homologats','ga.big':'110 %','ga.s':'Si no ho resolem, el servei és gratuït.'},
+   en:{'in.t':'Urgent repairs, 24 hours.','guardia':'{n} technicians on call right now.','av.fuga':'Emergency plumbing','av.fuga.d':'Leaks, blockages and water-heater problems.','av.atasco':'Urgent drain clearing','av.atasco.d':'With a tanker truck, at any hour.',
+    'av.termo':'Boilers and water heaters','av.termo.d':'Boiler repair, installation and maintenance.','av.cisterna':'Electrical repairs','av.cisterna.d':'Power cuts, short circuits and installation faults.',
+    'av.grifo':'Electrical certificates','av.grifo.d':'Certificate issued, low and high voltage.','av.otra':'Air conditioning','av.otra.d':'Air-conditioning and heating faults.',
+    'wa.fuga':'Urgent plumbing','wa.atasco':'Urgent drain clearing','wa.termo':'Boiler fault','wa.cisterna':'Electrical fault','wa.grifo':'Electrical certificate','wa.otra':'Air-conditioning fault',
+    'wa.b':'Problem in {b}, right now. Sending you a photo.','wa.none':'I have a problem, right now. Sending you a photo.',
+    'sv.res':'Request now','sv.resA':'Request now: {a}','sv.l':'Guide prices with VAT. The final price is fixed and signed before we start. We also do kitchen and bathroom renovations.',
+    'cu.l':'Fixed price before we start. Financing from €80, no fees, with La Caixa cards.','ga.d1':'Certified technicians and approved electricians','ga.big':'110 %','ga.s':'If we don’t fix it, the service is free.'}}}};
+ const PF=typeof j.p==='string'&&Object.prototype.hasOwnProperty.call(PERFILES,j.p)?PERFILES[j.p]:null;
+ if(PF){
+  PF.i18n.es['ga.k']='Garantía de '+n;PF.i18n.ca['ga.k']='Garantia de '+n;PF.i18n.en['ga.k']=n+' guarantee';
+  const av={};for(const k in PF.precios)av[k]={desde:PF.precios[k]};
+  window.__muestraWeb={av,orden:['fuga','atasco','termo','cisterna','grifo','otra']};
+  window.__muestraSinCita=true;
+  const nn={};for(const k in PF.precios)nn[k]=PF.nota;window.__muestraNota=nn;
+  /* tres ilustraciones (negro y amarillo, como las fotos): cuadro eléctrico, boletín y aire acondicionado */
+  const lienzo=c=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480"><defs><radialGradient id="g" cx=".5" cy=".42" r=".65"><stop offset="0" stop-color="#2b2410"/><stop offset="1" stop-color="#0a0a0a"/></radialGradient><linearGradient id="y" x1="0" x2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f2b705"/></linearGradient></defs><rect width="600" height="480" fill="url(#g)"/>'+c+'</svg>');
+  const rayo=(x,y,s)=>'<polygon transform="translate('+x+' '+y+') scale('+s+')" points="0,-36 -22,6 -4,6 -12,36 24,-10 4,-10 12,-36" fill="url(#y)"/>';
+  const dibujos={
+   electrica:()=>{let b='<rect x="150" y="50" width="300" height="380" rx="16" fill="#1d1d1d" stroke="#8d8a80" stroke-width="5"/><rect x="170" y="72" width="260" height="336" rx="8" fill="#141414" stroke="#3a3a3a" stroke-width="2"/>'+rayo(300,118,1.15);
+    [172,276].forEach((y0,r)=>{b+='<rect x="176" y="'+(y0+30)+'" width="248" height="14" fill="#2b2b2b"/>';for(let i=0;i<6;i++){const x=180+i*40,mal=r===0&&i===3;
+     b+='<rect x="'+x+'" y="'+y0+'" width="34" height="76" rx="4" fill="'+(mal?'url(#y)':'#ece9df')+'"/><rect x="'+(x+8)+'" y="'+(y0+(mal?40:12))+'" width="18" height="24" rx="3" fill="#1a1a1a"/>'}});
+    for(let k=0;k<6;k++)b+='<rect x="'+(180+k*40)+'" y="372" width="34" height="8" rx="2" fill="#4a4a4a"/>';return b},
+   boletin:()=>{let b='<rect x="165" y="45" width="270" height="385" rx="18" fill="#1f1f1f" stroke="#8d8a80" stroke-width="5"/><rect x="185" y="85" width="230" height="325" rx="6" fill="#f1eee4"/><rect x="240" y="30" width="120" height="44" rx="10" fill="url(#y)"/><rect x="262" y="42" width="76" height="10" rx="5" fill="#0a0a0a"/><rect x="205" y="108" width="120" height="14" rx="3" fill="#1a1a1a"/>'+rayo(372,116,.5);
+    for(let k=0;k<6;k++)b+='<rect x="205" y="'+(142+k*22)+'" width="'+(k%3===2?120:190)+'" height="8" rx="3" fill="#c9c5b8"/>';
+    b+='<circle cx="330" cy="352" r="40" fill="none" stroke="url(#y)" stroke-width="7"/><path d="M311 352l13 14 28-30" fill="none" stroke="#1a1a1a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M205 378c20-14 30 10 50-4s28 6 40-2" fill="none" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/>';return b},
+   clima:()=>{let b='<rect x="80" y="100" width="440" height="160" rx="28" fill="#f3f1ea"/><rect x="80" y="100" width="440" height="52" rx="28" fill="#fff" opacity=".7"/><rect x="112" y="212" width="376" height="18" rx="9" fill="#1a1a1a"/><rect x="116" y="228" width="368" height="8" rx="4" fill="#d6d3c8"/><circle cx="470" cy="136" r="7" fill="url(#y)"/><rect x="120" y="128" width="64" height="20" rx="4" fill="#1a1a1a"/><rect x="128" y="134" width="30" height="8" rx="2" fill="url(#y)"/>';
+    [[170,.7],[300,.95],[430,.7]].forEach(([x,o])=>{b+='<path d="M'+x+' 280C'+(x-22)+' 312 '+(x+22)+' 336 '+x+' 368" fill="none" stroke="url(#y)" stroke-width="8" stroke-linecap="round" opacity="'+o+'"/>'});
+    b+='<g stroke="#f1eee4" stroke-width="5" stroke-linecap="round" transform="translate(300 424)"><path d="M0-26V26M-22-13L22 13M-22 13L22-13"/></g>';return b}};
+  window.__muestraSvg={};for(const k in PF.svg)window.__muestraSvg[k]=lienzo(dibujos[PF.svg[k]]());
+ }
+ const taller=x=>dd?' '+x+': '+dd+'.':'';
+ /* lo del negocio de ejemplo, por lo suyo: primero lo más largo */
+ const R=[['Jordi Ramírez',n],['Ramírez 24 h',n],['Ramírez',n]].concat(t9?[['+34930000000','+34'+t9],['34930000000','34'+t9],['930 00 00 00',tel]]:[]).concat([['Minutos en llegar desde el taller de Sants','Minutos en llegar desde el taller'],['des del taller de Sants','des del taller'],['from our Sants workshop','from our workshop'],
+  [' Taller en Sants.',taller('Taller')],[' Taller a Sants.',taller('Taller')],[' Workshop in Sants.',taller('Workshop')]])
+  .concat(cuantas?[['en 540 reseñas','en '+cuantas.toLocaleString('es-ES')+' reseñas'],['en 540 ressenyes','en '+cuantas.toLocaleString('ca-ES')+' ressenyes'],['from 540 reviews','from '+cuantas.toLocaleString('en-GB')+' reviews']]:[]);
+ const cambia=s=>{if(typeof s!=='string'||!s)return s;let x=s;for(const[a,b]of R)if(x.indexOf(a)>=0)x=x.split(a).join(b);return x};
+ const i18=document.getElementById('i18n');if(i18)try{   // antes de que la web lo lea
+  const D=JSON.parse(cambia(i18.textContent)),P={es:'Muestra hecha por OOOX para '+n+': los precios, los clientes y las reseñas son de ejemplo.',
+   ca:'Mostra feta per OOOX per a '+n+': els preus, els clients i les ressenyes són d’exemple.',en:'Sample made by OOOX for '+n+': prices, customers and reviews are examples.'};
+  for(const l in D)if(D[l]&&typeof D[l]==='object'){if(P[l])D[l]['fi.demo']=P[l];if(PF&&PF.i18n[l])Object.assign(D[l],PF.i18n[l])}i18.textContent=JSON.stringify(D);window.__muestraDemo=P.es}catch(e){}
+ const H=document.documentElement;if(t9){H.dataset.tel='+34'+t9;H.dataset.telTxt=tel;H.dataset.wanum='34'+t9}
+ const ATR=['aria-label','alt','title','content','placeholder'];
+ const pasa=raiz=>{const tw=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT);for(let x;(x=tw.nextNode());){const v=cambia(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v}
+  (raiz.querySelectorAll?[raiz].concat([...raiz.querySelectorAll('*')]):[]).forEach(e=>{if(!e.getAttribute)return;ATR.forEach(a=>{const v=e.getAttribute(a);if(v&&cambia(v)!==v)e.setAttribute(a,cambia(v))});
+   if(e.matches&&e.matches('.wa-hd i')&&e.textContent==='R')e.textContent=n.charAt(0).toUpperCase()})};
+ const pon=()=>{aviso();pasa(document.head);pasa(document.body);document.title=PF?n+': reparaciones urgentes en Barcelona, 24 horas':cambia(document.title);
+  const wm=document.querySelector('header .wm');if(wm){wm.innerHTML=esc(m[0])+(m[1]?'<span>'+esc(m[1])+'</span>':'')}
+  /* la foto del fundador inventado no es de este negocio */
+  document.querySelectorAll('.gfoto').forEach(e=>{e.hidden=true;e.style.display='none'});
+  /* las reseñas de ejemplo no van con el nombre de un negocio de verdad; y el pie dice de quién es la muestra */
+  document.querySelectorAll('#verRes').forEach(e=>{e.hidden=true;e.style.display='none'});
+  document.querySelectorAll('[data-t="ga.d3"]').forEach(e=>{const li=e.closest('li');if(!li)return;const b=li.querySelector('b');
+   if(nota&&cuantas){if(b)b.textContent=nota.toFixed(1).replace('.',',')}else{li.hidden=true;li.style.display='none'}});
+  /* la foto del final, sin el rótulo */
+  document.querySelectorAll('.fin .ffoto source').forEach(e=>e.srcset=e.srcset.replace('fin-v.webp','fin-v-liso.webp'));
+  document.querySelectorAll('.fin .ffoto img').forEach(e=>e.src=e.getAttribute('src').replace('fin-h.webp','fin-h-liso.webp'));
+  /* un nombre largo cabe arriba: más pequeño y, si hace falta, en dos líneas */
+  if(wm&&n.length>14){wm.style.whiteSpace='normal';wm.style.lineHeight='.95';wm.style.fontSize=n.length>26?'clamp(1rem,2.2vw,1.6rem)':'clamp(1.15rem,2.4vw,1.9rem)';wm.style.maxWidth='min(62vw,18em)';wm.style.flexWrap='wrap';wm.style.columnGap='.28em';wm.style.rowGap='0'}
+  document.querySelectorAll('[data-t="fi.demo"]').forEach(e=>{if(window.__muestraDemo)e.textContent=window.__muestraDemo});
+  new MutationObserver(L=>{for(const r of L){if(r.type==='characterData'){const v=cambia(r.target.nodeValue);if(v!==r.target.nodeValue)r.target.nodeValue=v}
+   else r.addedNodes.forEach(x=>{if(x.nodeType===3){const v=cambia(x.nodeValue);if(v!==x.nodeValue)x.nodeValue=v}else if(x.nodeType===1)pasa(x)})}})
+   .observe(document.body,{subtree:true,childList:true,characterData:true})};
+ if(document.body)pon();else document.addEventListener('DOMContentLoaded',pon);
+})();
+</script>
+<script src="js/oficio-vigia.js" data-pagina="web" data-negocio="ramirez"></script>
+<script src="js/oficio-visitas.js" data-paso="web"></script>
 <script src="assets/gsap.min.js"></script>
+<script src="js/mazo.js"></script>
 <script>
 (function(){'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -608,17 +815,22 @@ function applyLang(){
  HTML.lang=LANG;$$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)));
  langFns.forEach(f=>f())}
 function setLang(l){LANG=LANGS.includes(l)?l:'es';store.set('lang',LANG);applyLang()}
+/* la cita y la zona del cliente van en el idioma de la web: el enlace lo lleva siempre (?lang=) y ellas lo guardan, en la
+   misma llave que la web (js/oficio-idioma.js). Así, lo que se elige en un sitio vale en los tres */
+langFns.push(()=>$$('a[href^="cita.html"],a[href^="cliente.html"]').forEach(a=>{const[u0,h]=a.getAttribute('href').split('#'),u=u0.replace(/[?&]lang=(es|ca|en)/,'').replace(/\?$/,'');
+ a.setAttribute('href',u+(u.includes('?')?'&':'?')+'lang='+LANG+(h!=null?'#'+h:''))}));
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lang]');if(b){e.preventDefault();setLang(b.dataset.lang)}});
 {const q=(location.search.match(/[?&]lang=(es|ca|en)/)||[])[1],sv=store.get('lang'),nv=(navigator.language||'es').slice(0,2);LANG=q||(SHOT?'es':'')||sv||(nv==='ca'?'ca':'es')}
 
 /* ===== la hora de Barcelona lo decide todo: llegada, tarifa y precio ===== */
-const TZ='Europe/Madrid',SUR=.4;
+/* las cifras del negocio (las mismas que su archivo de datos: una prueba lo comprueba). SUR: el recargo de noche o festivo */
+const TZ='Europe/Madrid',SUR=.4,DESP=30,MO=45;
 const HOL=['2026-01-01','2026-01-06','2026-04-03','2026-04-06','2026-05-01','2026-05-25','2026-06-24','2026-08-15','2026-09-11','2026-09-24','2026-10-12','2026-11-01','2026-12-06','2026-12-08','2026-12-25','2026-12-26','2027-01-01','2027-01-06','2027-03-26','2027-03-29','2027-05-01','2027-05-17','2027-06-24','2027-09-11','2027-09-24','2027-10-12','2027-11-01','2027-12-06','2027-12-08','2027-12-25'];
 function madrid(d){const p=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d||new Date()),g=k=>(p.find(x=>x.type===k)||{}).value;
  return{day:{Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[g('weekday')],min:+g('hour')*60+ +g('minute'),date:g('year')+'-'+g('month')+'-'+g('day'),dmy:g('day')+'/'+g('month')+'/'+g('year')}}
 const hhmm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
-/* el recargo de noche (de 22 a 6 h) o festivo (domingos y fiestas; el sábado, no): lo único que se cobra de más */
-const conRecargo=n=>n.day===0||HOL.includes(n.date)||n.min<360||n.min>=1320;
+/* el recargo de un momento, como en las reglas de la app: de noche, de 22 a 6 h; festivo, domingos y fiestas; el sábado, no */
+const recargo=n=>n.day===0||HOL.includes(n.date)?'festivo':n.min<360||n.min>=1320?'noche':'';
 function rnd(seed){let h=2166136261;for(let i=0;i<seed.length;i++){h^=seed.charCodeAt(i);h=Math.imul(h,16777619)}let a=(h>>>0)+0x6D2B79F5|0,q=Math.imul(a^a>>>15,1|a);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296}
 const tecnicos=n=>2+Math.floor(rnd('guardia'+n.date+'h'+Math.floor(n.min/60))*3);
 const nf=x=>new Intl.NumberFormat(LANG==='en'?'en-GB':'es-ES',{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2,useGrouping:'always'}).format(x);
@@ -639,14 +851,15 @@ const AV=[
   nota:{es:'¿No tienes grifo? Te llevamos uno bueno, desde 35 €.',ca:'No tens aixeta? Te’n portem una de bona, des de 35 €.',en:'No tap yet? We can bring a good one, from €35.'}},
  {id:'otra',rows:[{l:{es:'Desplazamiento en Barcelona',ca:'Desplaçament a Barcelona',en:'Call-out within Barcelona'},a:30,b:30},{l:{es:'Mano de obra, por hora',ca:'Mà d’obra, per hora',en:'Labour, per hour'},a:45,b:45,u:1}],
   nota:{es:'Primera hora incluida. Después, por cuartos de hora.',ca:'Primera hora inclosa. Després, per quarts d’hora.',en:'First hour included. After that, by the quarter hour.'},desde:1}];
-const UR=()=>conRecargo(madrid());
-function fila(r,u){const k=u&&r.u?1+SUR:1;return{a:Math.round(r.a*k*100)/100,b:Math.round(r.b*k*100)/100}}
+const mas=x=>x+Math.floor(x*SUR*100+1e-6)/100,PCT=()=>Math.round(SUR*100)+(LANG==='en'?'%':' %');
+function fila(r,u){return u&&r.u?{a:mas(r.a),b:mas(r.b)}:{a:r.a,b:r.b}}
 function total(p,u){let a=0,b=0;p.rows.forEach(r=>{const f=fila(r,u);a+=f.a;b+=f.b});return{a,b}}
 
 /* ===== los distritos (mapa del Ajuntament de Barcelona, CC BY 4.0, simplificado) ===== */
 const MAPA={"w":1000,"h":1147,"d":[{"id":"cve","d":"M746,589 753,596 765,583 804,622 816,610 839,632 835,635 832,632 831,637 825,638 817,646 815,657 825,661 823,663 816,658 814,662 823,668 812,662 809,664 800,682 800,688 803,693 795,697 788,706 782,727 781,740 785,749 790,750 792,745 794,747 771,795 757,839 753,837 757,836 764,809 767,798 765,797 769,794 780,771 772,767 760,784 764,791 761,789 755,782 755,779 757,781 765,769 768,746 762,745 760,761 756,760 756,757 753,756 755,743 753,742 753,739 767,741 768,737 759,737 760,733 762,733 760,733 760,727 769,728 770,722 765,721 767,717 765,719 769,711 764,709 760,711 759,726 751,723 755,725 751,723 755,725 755,722 752,720 755,721 755,719 752,717 755,718 756,715 752,714 756,715 756,712 752,711 756,711 757,708 753,708 766,703 764,700 766,700 768,691 763,689 768,688 763,672 761,673 760,669 753,664 747,666 755,694 744,713 736,709 735,705 745,688 740,673 715,714 744,733 738,743 701,720 702,713 700,711 657,708 630,679 636,629 640,625 668,628 689,602 703,602 712,593 726,586 734,577Z","l":[731,661]},{"id":"eix","d":"M766,506 765,559 740,583 734,577 726,586 712,593 703,602 689,602 668,628 640,625 636,629 630,679 657,708 555,707 512,664 515,620 524,576 527,572 608,545 648,505 655,512 681,485 662,466 701,427 759,485 752,492Z","l":[638,582]},{"id":"stm","d":"M546,698 555,707 670,708 700,711 702,713 701,720 713,728 710,729 708,747 710,747 710,751 708,750 707,767 731,777 723,795 721,794 722,790 704,781 689,806 691,809 708,817 701,832 675,820 669,832 687,848 652,919 632,908 575,953 571,925 567,925 566,930 566,925 561,924 553,998 531,999 523,1013 540,1021 533,1042 550,1049 581,981 595,956 610,949 619,954 619,957 628,960 627,954 637,956 633,961 648,963 648,965 643,965 642,971 644,971 645,969 645,972 641,971 636,986 642,988 643,986 642,992 642,989 635,989 608,1070 605,1070 606,1066 580,1065 580,1070 578,1067 569,1102 566,1101 555,1120 498,1117 446,1119 403,1111 368,1100 341,1079 321,1044 304,1025 289,1012 274,1003 431,933 484,907 471,888 454,854 460,851 461,833 458,828 461,826 459,823 469,813 473,804 463,794 444,748 409,719 404,709 395,702 400,703 447,668 494,645 514,627 512,664ZM699,899 669,1076 686,1145 685,1147 666,1077 676,1019 670,1017 671,1014 670,1017 675,1018 676,1011 673,1006 675,984 680,983 682,972 678,971 683,941 679,937 677,939 682,906 680,905 682,902 683,903 740,786 744,782 745,784 746,796 744,798 704,880Z","l":[520,898]},{"id":"cor","d":"M291,510 309,518 321,530 326,544 325,549 328,555 346,539 360,549 372,554 376,565 371,577 385,584 390,593 442,574 492,585 522,574 524,576 514,627 494,645 447,668 400,703 395,702 393,685 373,702 324,701 323,692 318,684 305,676 303,678 282,660 278,646 287,642 291,635 288,628 278,616 284,613 275,606 270,579 259,564 271,542 274,529 281,525 288,510Z","l":[375,617]},{"id":"sar","d":"M118,251 128,250 130,256 128,264 131,268 139,269 146,275 157,276 158,284 162,286 165,285 164,281 166,277 173,275 172,285 180,284 180,291 204,304 210,296 217,301 227,294 240,271 249,266 265,278 264,284 267,289 278,292 283,301 290,305 301,300 307,302 324,300 326,303 334,304 347,302 358,308 360,315 382,323 392,322 388,346 394,358 392,361 436,386 430,379 432,376 428,371 435,367 439,371 443,369 445,379 455,377 467,384 478,397 477,403 503,428 529,434 548,464 547,466 550,468 550,466 556,473 558,485 555,494 562,507 563,514 588,552 527,572 525,576 522,574 492,585 442,574 390,593 385,584 371,577 376,565 372,554 360,549 346,539 328,555 321,531 312,520 302,514 288,510 293,493 292,486 282,479 280,465 275,455 266,451 256,449 252,456 247,459 212,454 189,444 181,447 171,464 160,473 158,484 149,494 145,496 137,494 128,496 122,493 116,494 113,492 101,465 109,464 112,461 108,451 113,435 120,428 132,424 142,407 151,405 156,399 150,382 150,375 144,377 139,369 141,359 131,351 158,343 161,333 142,328 126,330 116,328 118,309 138,300 117,284 109,268 106,255 111,243 120,242 115,249ZM38,249 40,250 44,261 56,265 60,263 64,282 70,291 78,290 88,294 82,311 83,319 99,327 97,341 100,346 103,375 85,381 70,381 68,383 72,396 64,415 55,414 52,420 48,422 34,421 38,425 38,435 37,437 26,440 15,426 13,412 26,397 28,378 23,363 24,356 0,334 5,328 20,325 30,318 30,306 35,297 35,284 29,255 30,246Z","l":[338,431]},{"id":"gra","d":"M478,339 485,341 488,345 490,353 486,359 499,365 502,358 509,355 521,365 528,360 543,354 553,354 552,364 566,365 561,385 567,390 571,391 586,405 599,393 607,407 614,412 619,411 621,412 620,415 634,437 681,485 655,512 648,505 608,545 588,552 563,514 562,507 555,494 558,485 556,473 550,466 550,468 547,466 548,464 529,434 504,429 477,403 478,397 467,384 455,377 445,379 443,369 438,370 442,366 448,371 455,367 442,347 458,347 469,350 466,345 472,334 471,329 476,332Z","l":[569,440]},{"id":"hor","d":"M610,141 603,153 596,158 599,164 597,169 588,172 600,178 608,197 611,199 613,197 626,205 626,209 622,213 622,220 634,231 631,235 633,237 631,241 637,243 630,269 631,276 637,285 648,293 633,305 670,312 703,324 731,365 729,398 662,466 634,437 620,415 621,412 619,411 614,412 608,409 599,393 586,405 571,391 567,390 561,385 566,365 552,364 553,354 543,354 528,360 521,365 509,355 502,358 499,365 486,359 490,353 488,345 485,341 478,339 476,332 471,329 472,334 466,345 469,350 458,347 442,347 455,367 448,371 443,366 439,370 435,367 428,370 432,376 430,379 436,386 392,361 394,358 388,346 388,335 401,303 423,278 428,267 432,264 435,252 434,239 439,224 438,214 442,210 439,200 442,192 446,186 458,180 459,173 464,169 469,157 475,158 486,154 510,162 528,154 547,163 553,160 567,161 574,156 576,148 589,139 598,142 608,135Z","l":[559,297]},{"id":"nou","d":"M767,4 770,66 777,83 771,86 777,102 777,134 742,277 742,286 751,303 751,308 711,304 711,325 704,325 670,312 634,306 648,293 637,285 631,276 630,269 637,243 631,241 633,237 631,235 634,231 622,220 622,213 626,209 626,205 613,197 611,199 608,197 600,178 588,172 597,169 599,164 596,158 601,156 609,143 608,135 636,140 640,131 644,128 640,119 641,103 636,95 645,75 656,63 654,58 660,58 660,61 677,54 678,57 693,43 694,37 698,34 702,35 731,25 721,13 719,1 723,5 748,0 757,4Z","l":[698,167]},{"id":"and","d":"M770,47 774,63 782,76 836,131 876,186 886,206 902,264 886,267 876,273 879,286 878,289 880,290 882,298 880,309 857,294 844,289 834,290 827,297 820,316 815,346 802,391 804,401 797,408 790,400 778,414 746,382 729,398 731,364 704,325 711,325 711,304 751,308 751,303 742,286 742,277 777,134 777,102 771,86 777,83 770,69Z","l":[802,252]},{"id":"smt","d":"M882,312 875,324 883,328 890,328 892,326 908,351 905,354 919,366 920,365 942,389 944,387 957,411 962,416 960,419 995,439 991,453 990,454 990,451 989,458 985,463 987,464 990,462 998,445 1000,449 996,457 994,457 994,460 993,458 991,460 991,464 989,463 989,468 983,462 981,465 987,473 981,469 974,471 965,480 963,476 960,479 967,487 973,478 966,491 966,489 956,479 946,485 938,496 948,507 939,498 932,503 923,520 929,526 928,527 929,529 922,523 918,525 904,543 901,548 908,555 904,553 905,558 898,551 891,554 880,567 872,582 876,588 868,581 866,583 873,591 866,586 852,596 849,604 857,612 860,608 858,610 861,614 850,632 838,642 843,640 843,641 837,644 834,642 845,635 856,620 854,618 845,629 842,625 852,615 843,607 831,618 840,630 839,632 816,610 804,622 765,583 753,596 740,583 765,559 766,506 752,492 759,485 701,427 746,382 778,414 790,400 797,408 803,402 802,392 815,346 821,311 825,299 831,292 840,289 849,291 880,309 879,311Z","l":[846,460]}],"taller":[502,676],"mar":[905,770]};
 const BANDA={a:25,b:35,c:40};
 const DIS={cve:['Ciutat Vella','a','Ciutat Vella'],eix:['Eixample','a','Eixample'],stm:['Sants-Montjuïc','a','Sants-Montjuïc'],cor:['Les Corts','a','Les Corts'],sar:['Sarrià-Sant Gervasi','c','Sarrià-St. Gervasi'],gra:['Gràcia','b','Gràcia'],hor:['Horta-Guinardó','c','Horta-Guinardó'],nou:['Nou Barris','c','Nou Barris'],and:['Sant Andreu','c','Sant Andreu'],smt:['Sant Martí','b','Sant Martí']};
+try{const Z=window.__muestraZonas;if(Z)for(const k in DIS)if(Z[k])DIS[k][1]=Z[k]}catch(e){}   // la muestra de un negocio: los minutos, desde su barrio
 const CP={'08001':'cve','08002':'cve','08003':'cve','08039':'cve','08007':'eix','08008':'eix','08009':'eix','08010':'eix','08011':'eix','08013':'eix','08015':'eix','08029':'eix','08036':'eix','08037':'eix','08004':'stm','08014':'stm','08038':'stm','08040':'stm','08028':'cor','08034':'cor','08006':'sar','08017':'sar','08021':'sar','08022':'sar','08012':'gra','08023':'gra','08024':'gra','08025':'gra','08032':'hor','08035':'hor','08041':'hor','08016':'nou','08031':'nou','08033':'nou','08042':'nou','08027':'and','08030':'and','08005':'smt','08018':'smt','08019':'smt','08020':'smt','08026':'smt'};
 const minTxt=b=>b==='b'?'30–35 min':BANDA[b]+' min';
 
@@ -673,102 +886,121 @@ document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('[
 const toast=s=>{const e=$('#toast');e.textContent=s;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2800)};
 
 /* ===== pintar lo que depende de la hora, la avería y el barrio ===== */
-function pintaVivo(){const n=madrid(),u=conRecargo(n),eta=hhmm(n.min+etaMin());
- document.body.classList.toggle('is-urg',u);
+/* el recargo que tocaría llamando ahora: cuenta la hora a la que se llegaría a su barrio, no la de mirar la web. A las 21:50 ya es de noche */
+const recLlegada=()=>recargo(madrid(new Date(Date.now()+etaMin()*60000)));
+function pintaTarifa(){const u=recLlegada();document.body.classList.toggle('con-rec',!!u);$('#ahoraT').textContent=t(u==='festivo'?'cu.fes':u?'cu.noc':'cu.n');pintaSv()}
+function pintaVivo(){const n=madrid(),eta=hhmm(n.min+etaMin());
  $('#hola').innerHTML=t('hola',{t:eta});$('#guardia').textContent=t('guardia',{n:tecnicos(n)});
- $('#ahoraT').textContent=t(u?'cu.u':'cu.n');$('#pFecha').textContent=n.dmy+'  '+hhmm(n.min);
- $('#ej1').textContent=eur2(30);$('#ej2').textContent=eur2(67.5);$('#ej3').textContent=eur2(97.5);$('#ejDom').textContent=t('ej.dom',{p:eur2(136.5)});
- pintaAv(false);pintaBarrio();if(openP==='desglose')pintaDesglose();refreshLinks()}
-/* --- averías --- */
-const avIdx=()=>AV.findIndex(a=>a.id===S.av);
-$('#chips').innerHTML=AV.map(a=>`<button data-av="${a.id}" aria-pressed="false"></button>`).join('');
-function pintaAv(){const p=AV[avIdx()],u=UR(),tt=total(p,u),suf=p.suf?' '+L(p.suf):'';
- $$('#chips button').forEach(b=>{b.textContent=t('av.'+b.dataset.av);b.setAttribute('aria-pressed',String(b.dataset.av===S.av))});
- $('#avN').textContent=t('av.'+p.id);$('#avL').textContent=t('av.'+p.id+'.l');
- $('#avP').textContent=t('desde',{p:eur(tt.a)})+suf;$('#avU').textContent=t('urg');
- $('#avMp').innerHTML=S.d?t('av.m.d',{m:'<b id="avM">'+esc(minTxt(DIS[S.d][1]))+'</b>',b:esc(DIS[S.d][0])}):t('av.m',{m:'<b id="avM">25–40 min</b>'});
- const im=$('#avImg');if(im.dataset.id!==p.id){im.dataset.id=p.id;im.src='assets/img/av-'+p.id+'.webp';im.srcset='assets/img/av-'+p.id+'-s.webp 600w,assets/img/av-'+p.id+'.webp 1024w';im.alt=t('av.'+p.id)}}
-let AVT=null;
-function irAv(i,dir){const n=AV.length;i=((i%n)+n)%n;if(AV[i].id===S.av)return;if(AVT){const x=AVT;AVT=null;x.progress(1)}
- S.av=AV[i].id;S.av0=true;store.set('av',S.av);
- if(RM){pintaAv();refreshLinks();return}
- const im=$('#avImg'),nm=$('#avN'),d=dir||1;
- AVT=gsap.timeline({onComplete:()=>{AVT=null}})
-  .to(im,{x:-70*d,opacity:0,duration:.18,ease:'power2.in'})
-  .to(nm,{yPercent:-30,opacity:0,duration:.16,ease:'power2.in'},0)
-  .add(()=>{pintaAv();refreshLinks()})
-  .fromTo(im,{x:90*d,opacity:0},{x:0,opacity:1,duration:.55,ease:'expo.out'})
-  .fromTo(nm,{yPercent:40,opacity:0},{yPercent:0,opacity:1,duration:.5,ease:'expo.out'},'<')}
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=AV.findIndex(a=>a.id===b.dataset.av);irAv(i,i>=avIdx()?1:-1);0});
-$('#avPrev').onclick=()=>irAv(avIdx()-1,-1);$('#avNext').onclick=()=>irAv(avIdx()+1,1);
-/* el objeto se pasa con el dedo, de lado (de arriba abajo sigue siendo cambiar de pantalla) */
-{let s=null;const o=$('#avObj');o.addEventListener('touchstart',e=>{const q=e.touches[0];s={x:q.clientX,y:q.clientY}},{passive:true});
- o.addEventListener('touchend',e=>{if(!s)return;const q=e.changedTouches[0],dx=q.clientX-s.x,dy=q.clientY-s.y;s=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.2)irAv(avIdx()+(dx<0?1:-1),dx<0?1:-1)},{passive:true})}
-/* --- el desglose --- */
-function pintaDesglose(){const p=AV[avIdx()],u=UR(),tt=total(p,u),suf=p.suf?' '+L(p.suf):'';
- $('#dT').textContent=t('d.t',{a:t('av.'+p.id)});$('#dRate').textContent=t(u?'d.u':'d.n');
- $('#dRows').innerHTML=p.rows.map(r=>{const f=fila(r,u);return'<li><span>'+esc(L(r.l))+'</span><b>'+esc(f.a===f.b?eur(f.a):f.a?rango(f.a,f.b):(LANG==='en'?'up to ':LANG==='ca'?'fins a ':'hasta ')+eur(f.b))+'</b></li>'}).join('');
- $('#dTot').textContent=(p.desde?t('desde',{p:eur(tt.a)}):rango(tt.a,tt.b))+suf;{const o=total(p,!u);$('#dAlt').textContent=t(u?'d.alt.u':'d.alt.n',{p:(p.desde?t('desde',{p:eur(o.a)}):rango(o.a,o.b))+suf})}$('#dNote').textContent=p.nota?L(p.nota):'';$('#dNote').hidden=!p.nota}
-$('#esEsto').onclick=()=>{S.av0=true;store.set('av',S.av);refreshLinks();pintaDesglose();openPanel('desglose')};
+ $('#pFecha').textContent=n.dmy+'  '+hhmm(n.min);
+ {const mo=MO*1.5,tot=DESP+mo,dom=DESP+mas(mo);
+  $('#ej1').textContent=eur2(DESP);$('#ej2').textContent=eur2(mo);$('#ej3').textContent=eur2(tot);$('#ejDom').textContent=t('ej.dom',{p:eur2(dom),r:PCT()})}
+ $$('[data-fig]').forEach(e=>{const k=e.dataset.fig;if(k==='desp')e.textContent=eur(DESP);else if(k==='mo')e.innerHTML=esc(eur(MO))+'<small>/h</small>';else if(k==='sur')e.textContent='+'+PCT()});
+ $('#urgeL').textContent=t('in.urg');$('#svNoc').textContent=t('sv.noc',{r:PCT()});
+ pintaTarifa();pintaBarrio();if(openP==='desglose')pintaDesglose();refreshLinks()}
+/* --- los servicios: en cada tarjeta, su precio a tarifa normal (el recargo de noche y festivos lo dice la frase de arriba) y, si
+   llamando ahora se llegaría de noche o en festivo, también el de esa hora;
+   «Reservar» abre la cita con ese servicio. Lo que el negocio cambia en su app (18-11-2026: nombre, frase, precio, foto, orden y si sale) se ve aquí al momento:
+   en la demo, su app lo guarda en este navegador (oficio:ramirez, la misma llave que el resto de la app) y avisa por su canal.
+   Un precio propio se enseña tal cual, sin multiplicarlo por el recargo, y el desglose da solo el total --- */
+const avIdx=()=>Math.max(0,AV.findIndex(a=>a.id===S.av));
+const precioSv=(p,u)=>{const tt=total(p,u),suf=p.suf?' '+L(p.suf):'';return(p.desde?t('desde',{p:eur(tt.a)}):rango(tt.a,tt.b))+suf};
+const citaUrl=id=>'cita.html?servicio='+encodeURIComponent(id)+'&lang='+LANG;   /* siempre con el idioma: la cita sale en el de la web */
+const WEBK='oficio:ramirez',eurOk=x=>typeof x==='number'&&isFinite(x)&&x>0&&x<=99999;
+const webDe=x=>{if(!x||typeof x!=='object'||Date.now()-(x.t0||0)>8*3600*1000)return null;const W=x.web;return W&&typeof W==='object'&&W.av&&typeof W.av==='object'&&!Array.isArray(W.av)?W:null};
+function webLee(){try{return webDe(JSON.parse(localStorage.getItem(WEBK)||'null'))||window.__muestraWeb||null}catch(e){return window.__muestraWeb||null}}
+let WEB=webLee();
+function svLista(){const W=WEB||{av:{},orden:[]},ids=AV.map(a=>a.id),ord=(Array.isArray(W.orden)?W.orden:[]).filter((x,i,Z)=>ids.includes(x)&&Z.indexOf(x)===i);
+ return ord.concat(ids.filter(x=>!ord.includes(x))).map(id=>{const o=W.av[id]&&typeof W.av[id]==='object'?W.av[id]:{},de=eurOk(o.desde)?o.desde:null;
+  return{id,p:AV.find(a=>a.id===id),oculto:o.oculto===true,n:typeof o.n==='string'&&o.n.trim()?o.n.trim():'',d:typeof o.d==='string'&&o.d.trim()?o.d.trim():'',desde:de,hasta:de!=null&&eurOk(o.hasta)&&o.hasta>de?o.hasta:null,
+   foto:typeof o.foto==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/]+={0,2}$/.test(o.foto)?o.foto:''}})}
+const svDe=id=>svLista().find(x=>x.id===id)||{id,p:AV.find(a=>a.id===id),n:'',d:'',desde:null,hasta:null,foto:''};
+const nomSv=x=>x.n||t('av.'+x.id);
+const precioNorm=x=>x.desde!=null?(x.hasta!=null?rango(x.desde,x.hasta):t('desde',{p:eur(x.desde)})):precioSv(x.p);
+const mayus=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const svImg=x=>window.__muestraSvg&&window.__muestraSvg[x.id]?'<img src="'+window.__muestraSvg[x.id]+'" alt="" width="600" height="480" decoding="async">':x.foto?'<img src="'+x.foto+'" alt="" width="600" height="480" decoding="async">':'<img src="assets/img/sv-'+x.id+'-s.webp" srcset="assets/img/sv-'+x.id+'-s.webp 600w,assets/img/sv-'+x.id+'.webp 1024w" sizes="(min-width:1200px) 15vw,(min-width:600px) 30vw,76vw" alt="" width="600" height="480" loading="lazy" decoding="async">';
+const svHtml=(x,u)=>'<li class="svc" data-av="'+x.id+'" data-paso>'+svImg(x)+'<div class="svx"><h3>'+esc(nomSv(x))+'</h3><p class="svd">'+esc(x.d||t('av.'+x.id+'.d'))+'</p>'+
+ '<div class="svps"><p class="svp"><b data-precio="'+x.id+'">'+esc(mayus(precioNorm(x)))+'</b></p>'+(u&&x.desde==null?'<p class="svu"><span>'+esc(t('sv.'+u))+'</span><b data-ahora="'+x.id+'">'+esc(precioSv(x.p,true))+'</b></p>':'')+'</div></div>'+
+ '<div class="sva"><a class="btn" href="'+citaUrl(x.id)+'" data-reserva="'+x.id+'"'+(window.__muestraSinCita?' data-wa onclick="window.__eligeAv&&window.__eligeAv(\''+x.id+'\')"':'')+' aria-label="'+esc(t('sv.resA',{a:nomSv(x)}))+'"><span>'+esc(t('sv.res'))+'</span></a><button class="txt" type="button" data-incluye="'+x.id+'">'+esc(t('sv.inc'))+'</button></div></li>';
+let svFirma='';
+function pintaSv(){const L0=svLista().filter(x=>!x.oculto),u=recLlegada(),f=LANG+'|'+u+'|'+JSON.stringify(L0);if(f===svFirma)return;svFirma=f;   /* pintaVivo la llama cada 20 s: solo se pinta si algo ha cambiado */
+ const ul=$('#svs');ul.innerHTML=L0.map(x=>svHtml(x,u)).join('');
+ $('#svDots').innerHTML=L0.map((x,i)=>'<i'+(i?'':' class="on"')+'></i>').join('');svPunto()}
+/* en el móvil, el punto de la tarjeta que se ve */
+function svPunto(){const ul=$('#svs'),c=ul.querySelector('.svc');if(!c)return;const paso=c.offsetWidth+parseFloat(getComputedStyle(ul).columnGap||'12'),i=Math.round(ul.scrollLeft/(paso||1));
+ $$('#svDots i').forEach((d,k)=>d.classList.toggle('on',k===Math.min(i,$$('#svDots i').length-1)))}
+$('#svs').addEventListener('scroll',()=>requestAnimationFrame(svPunto),{passive:true});
+/* lo que cambia la app del negocio, al momento: por su canal (otra pestaña o el marco de la demo) o por el almacén */
+{const otra=x=>{WEB=x!==undefined?(webDe(x)||window.__muestraWeb||null):webLee();pintaSv();if(openP==='desglose')pintaDesglose()};
+ try{const ch=new BroadcastChannel(WEBK);ch.onmessage=e=>{const d=e&&e.data;otra(d&&d.S?d.S:undefined)}}catch(e){}
+ addEventListener('storage',e=>{if(e.key===WEBK)otra()})}
+pintaSv();   /* antes de preparar la entrada de la pantalla: así la entrada anima las tarjetas buenas */
+const eligeAv=id=>{if(!AV.some(a=>a.id===id))return;S.av=id;S.av0=true;store.set('av',id);refreshLinks()};
+window.__eligeAv=eligeAv;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-incluye],[data-reserva]');if(!b)return;
+ if(b.dataset.incluye){eligeAv(b.dataset.incluye);pintaDesglose();openPanel('desglose');return}
+ eligeAv(b.dataset.reserva)});
+/* --- el desglose: lo que entra, a tarifa normal; y de noche o en festivo, en una frase con su cifra --- */
+function pintaDesglose(){const p=AV[avIdx()],tt=total(p,false),suf=p.suf?' '+L(p.suf):'',tn=total(p,true),x=svDe(p.id),propio=x.desde!=null;
+ $('#dT').textContent=t('d.t',{a:nomSv(x)});$('#dRate').textContent=t('d.n');
+ /* con un precio que ha puesto el negocio, solo ese total: las líneas son las del catálogo y no tienen por qué sumarlo */
+ $('#dRows').innerHTML=propio?'':p.rows.map(r=>{const f=fila(r,false);return'<li><span>'+esc(L(r.l))+'</span><b>'+esc(f.a===f.b?eur(f.a):f.a?rango(f.a,f.b):(LANG==='en'?'up to ':LANG==='ca'?'fins a ':'hasta ')+eur(f.b))+'</b></li>'}).join('');
+ $('#dTot').textContent=propio?precioNorm(x):(p.desde?t('desde',{p:eur(tt.a)}):rango(tt.a,tt.b))+suf;
+ $('#dAlt').textContent=propio?t('sv.noc',{r:PCT()}):t('d.noc',{p:p.desde?t('desde',{p:eur(tn.a)}):rango(tn.a,tn.b),r:PCT()});
+ {const nn=window.__muestraNota?((window.__muestraNota[p.id]&&window.__muestraNota[p.id][LANG])||(window.__muestraNota[p.id]&&window.__muestraNota[p.id].es)||''):(p.nota?L(p.nota):'');$('#dNote').textContent=nn;$('#dNote').hidden=!nn}
+ $('#dRes').setAttribute('href',citaUrl(p.id));$('#dResT').textContent=t('sv.resA',{a:nomSv(x)})}
 /* --- lo que cuesta --- */
-$('#verEj').onclick=()=>{const p=$('#pEj'),on=p.hidden;p.hidden=!on;$('#verEj').setAttribute('aria-expanded',String(on));$('#verEj').textContent=t(on?'cu.ej2':'cu.ej');
- if(on&&!RM)gsap.fromTo('#pEj p',{opacity:0,x:-10},{opacity:1,x:0,duration:.35,ease:'power3.out',stagger:.06})};
-langFns.push(()=>{$('#verEj').textContent=t($('#pEj').hidden?'cu.ej':'cu.ej2')});
+$('#verEj').onclick=()=>openPanel('ejemplo');
 /* --- tu barrio --- */
 (function(){const g=MAPA.d.map(o=>{const b=DIS[o.id][1];const[x,y]=o.l;return`<g class="d" data-id="${o.id}" data-b="${b}" role="button" tabindex="0"><path d="${o.d}"/><text x="${x}" y="${y}"><tspan class="n" x="${x}" dy="-.5em">${DIS[o.id][2]}</tspan><tspan class="m" x="${x}" dy="1.12em">${BANDA[b]===35?'30–35':BANDA[b]}</tspan></text></g>`}).join('');
  $('#mapaW').innerHTML=`<svg class="mapa" id="mapa" viewBox="0 0 ${MAPA.w} ${MAPA.h}" role="group" aria-label="Mapa de los distritos de Barcelona" data-ta="aria-label:a.mapa">${g}<g class="taller" aria-hidden="true" transform="translate(${MAPA.taller[0]} ${MAPA.taller[1]})"><path d="M0-30l26 15v30L0 30l-26-15v-30z"/><path d="M-9 8l13-13m-3-7a7 7 0 0 0 9 9" fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round"/></g><text class="mar" x="${MAPA.mar[0]}" y="${MAPA.mar[1]}" aria-hidden="true"></text></svg>`})();
 function pintaBarrio(){const n=madrid();
+ $$('#baLista button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===S.d)));
  $$('#mapa .d').forEach(g=>{const on=g.dataset.id===S.d,[nm,b]=DIS[g.dataset.id];g.classList.toggle('on',on);g.setAttribute('aria-pressed',String(on));g.setAttribute('aria-label',nm+', '+minTxt(b))});
  $('#mapa .mar').textContent=t('ba.mar');
  if(S.d){const[nm,b]=DIS[S.d];$('#baR').innerHTML=t('ba.r',{b:esc(nm),m:minTxt(b)});$('#baE').textContent=t('ba.eta',{t:hhmm(n.min+BANDA[b])})}
  else{$('#baR').textContent=t('ba.toca');$('#baE').textContent=t('ba.toca2')}}
-function elige(id,src){S.d=id;store.set('d',id||'');pintaBarrio();pintaAv();refreshLinks();$('#hola').innerHTML=t('hola',{t:hhmm(madrid().min+etaMin())});
+function elige(id,src){S.d=id;store.set('d',id||'');pintaBarrio();pintaTarifa();refreshLinks();$('#hola').innerHTML=t('hola',{t:hhmm(madrid().min+etaMin())});
  if(id&&src!=='cp'){$('#cp').value='';$('#cpMsg').textContent=''}}
 $('#mapaW').addEventListener('click',e=>{const g=e.target.closest('.d');if(g)elige(g.dataset.id)});
+/* la lista: por lo que se tarda en llegar y, a igualdad, por el nombre */
+$('#baLista').innerHTML=Object.keys(DIS).sort((a,b)=>BANDA[DIS[a][1]]-BANDA[DIS[b][1]]||DIS[a][0].localeCompare(DIS[b][0],'es')).map(id=>'<button type="button" data-id="'+id+'" aria-pressed="false">'+esc(DIS[id][0])+' <span>· '+minTxt(DIS[id][1])+'</span></button>').join('');
+$('#baLista').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(b)elige(b.dataset.id)});
 $('#mapaW').addEventListener('keydown',e=>{const g=e.target.closest('.d');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();elige(g.dataset.id)}});
 $('#cp').addEventListener('input',()=>{const i=$('#cp'),v=i.value.replace(/\D/g,'').slice(0,5);if(i.value!==v)i.value=v;
  if(v.length<5){$('#cpMsg').textContent='';return}const id=CP[v];if(id){elige(id,'cp');$('#cpMsg').textContent='';i.blur()}else $('#cpMsg').textContent=t('ba.no')});
 
-/* ===== entrada: el vídeo avanza con un gesto y se para en el portal ===== */
-const v=$('#v'),intro=$('#intro'),index=$('#index'),scrimB=$('#scrimB');let dur=5,target=0,cur=0,ready=false,auto=0,autoT=0,preTw=null;
+/* ===== entrada: al abrir la web, la furgoneta llega, el técnico baja y se planta delante (3,4 s); acaba en la portada ===== */
+const v=$('#v'),index=$('#index');let ready=false,acabada=false,corre=false,vigia=0,gliding=false,holdUntil=0;
 const wide=matchMedia('(min-aspect-ratio:1/1)');let ori='';const enteros={};
-/* Si el servidor no da el vídeo por trozos (las vistas previas de Cloudflare Pages no lo hacen), Chrome no deja saltar dentro de él
-   y el iPhone ni lo reproduce. Se pregunta antes: si contesta con el archivo entero, ese mismo archivo es el que se usa. */
-const salta=()=>{const s=v.seekable;return s.length>0&&s.end(s.length-1)>.5};
-function pon(o){const u=`assets/entrada-${o}.mp4`,va=s=>{if(o!==ori)return;v.src=s;v.load();if(auto){const p=v.play();if(p&&p.catch)p.catch(()=>{})}};
+/* Si el servidor no da el vídeo por trozos (las vistas previas de Cloudflare Pages no lo hacen), el iPhone no lo reproduce.
+   Se pregunta antes: si contesta con el archivo entero, ese mismo archivo es el que se usa. */
+function pon(o){const u=`assets/entrada-${o}${window.__muestraLiso?'-liso':''}.mp4`,va=s=>{if(o!==ori||acabada)return;v.src=s;v.load();const p=v.play();if(p&&p.catch)p.catch(e=>{if(!(e&&e.name==='AbortError'))llega()})};
  if(enteros[o])return va(enteros[o]);
  fetch(u,{headers:{Range:'bytes=0-1'}}).then(r=>r.status===206||!r.ok?va(u):r.blob().then(b=>va(enteros[o]=URL.createObjectURL(b)))).catch(()=>va(u))}
-function setOri(){const o=wide.matches?'h':'v';if(o===ori)return;if(auto||preTw)llega();ori=o;if(SHOT){v.poster=`assets/img/fin-${o}.webp`;return}v.poster=`assets/entrada-${o}-poster.jpg`;if(v.getAttribute('src')){v.removeAttribute('src');v.load()}pon(o)}
-const vt=()=>Math.min(1,Math.max(0,cur))*(dur-.05);
-v.addEventListener('loadedmetadata',()=>{dur=v.duration||dur;if(salta())v.currentTime=vt()});
-wide.addEventListener('change',setOri);setOri();
-const tmax=()=>$('#track').offsetHeight-innerHeight;
-const prog=()=>Math.min(1,Math.max(0,scrollY/tmax()));
-function tick(){
- if(auto&&v.readyState>=2){const k=Math.min(1,v.currentTime/Math.max(.1,dur-.05));target=cur=k;scrollTo(0,k*tmax());
-  if(k>=1||v.ended)llega()}
- if(auto&&v.currentTime<.05&&performance.now()-autoT>3000){auto=0;v.pause();sinVideo()}
- cur+=(target-cur)*.12;if(Math.abs(target-cur)<.001)cur=target;
- if(!auto&&v.readyState>=1&&!isNaN(v.duration)&&salta()){const q=vt();if(Math.abs(v.currentTime-q)>.02)v.currentTime=q}
- const o=Math.max(0,1-cur*6.2);intro.style.opacity=o;intro.style.visibility=o<.02?'hidden':'visible';scrimB.style.opacity=ready?0:Math.max(0,1-cur*4);
- if(cur>.985&&!ready)arrive();pila();requestAnimationFrame(tick)}
-let gliding=false,holdUntil=0,inTrack=true;
-function onScroll(){target=prog();if(Math.abs(target-cur)>.4)cur=target;
- const tr=scrollY<tmax()-4;if(inTrack&&!tr&&!gliding)holdUntil=performance.now()+1100;inTrack=tr;
- if(!gliding)HTML.classList.toggle('snap',scrollY>=tmax()-4);if(ready&&target<.9)leave();spy();pila()}
+/* la portada quieta: la foto del último fotograma (sin vídeo cargado, se ve el póster) */
+function portada(){v.pause();v.poster=`assets/img/fin-${ori}${window.__muestraLiso?'-liso':''}.webp`;if(v.getAttribute('src')){v.removeAttribute('src');v.load()}}
+/* la entrada acaba sola al terminar el vídeo; antes, con cualquier gesto (se la salta), si el vídeo no arranca o falla */
+function llega(gesto){if(acabada)return;acabada=true;clearTimeout(vigia);if(!v.ended)portada();if(gesto)holdUntil=performance.now()+900;arrive()}
+function setOri(){const o=wide.matches?'h':'v';if(o===ori)return;ori=o;if(acabada){portada();return}
+ v.poster=`assets/entrada-${o}-poster.jpg`;if(v.getAttribute('src')){v.removeAttribute('src');v.load()}pon(o)}
+v.addEventListener('ended',()=>llega());v.addEventListener('error',()=>{if(v.getAttribute('src'))llega()});
+/* si ya corre, se le da lo que le queda y un margen; si se atasca, la portada sale igual */
+v.addEventListener('playing',()=>{corre=true;clearTimeout(vigia);vigia=setTimeout(()=>llega(),Math.max(1,(v.duration||4)-v.currentTime)*1000+2500)});
+wide.addEventListener('change',setOri);
+$('#stage').addEventListener('click',()=>{if(!acabada)llega(true)});
+const tmax=()=>Math.max(0,$('#track').offsetHeight-innerHeight);
+function onScroll(){if(!gliding)HTML.classList.add('snap');spy();pila()}
 if(!SHOT)addEventListener('scroll',onScroll,{passive:true});
-function arrive(){if(ready)return;ready=true;document.body.classList.add('ready');index.removeAttribute('aria-hidden');index.inert=false;
- if(!RM){gsap.fromTo('#hola',{y:46,opacity:0},{y:0,opacity:1,duration:1,ease:'expo.out',delay:.12});
+function arrive(){if(ready)return;ready=true;document.body.classList.add('ready');
+ if(!RM){gsap.fromTo('#h1',{y:30,opacity:0},{y:0,opacity:1,duration:.9,ease:'expo.out',delay:.04});
+  gsap.fromTo('#hola',{y:46,opacity:0},{y:0,opacity:1,duration:1,ease:'expo.out',delay:.12});
   gsap.fromTo('#index .guardia,#index .acts,#index .hint',{y:24,opacity:0},{y:0,opacity:1,stagger:.07,duration:.7,ease:'power3.out',delay:.45})}}
-function leave(){ready=false;document.body.classList.remove('ready');index.setAttribute('aria-hidden','true');index.inert=true}
-function corta(){if(preTw){preTw.kill();preTw=null}if(auto){auto=0;v.pause()}}
-function entrar(){if(gliding||auto)return;if(ready||RM){glide(tmax(),RM?0:.6);return}
- gliding=true;HTML.classList.remove('snap');holdUntil=0;
- if(salta())v.currentTime=vt();else if(v.currentTime>.1)v.load();
- auto=1;autoT=performance.now();const p=v.play();if(p&&p.catch)p.catch(e=>{if(auto&&!(e&&e.name==='AbortError')){auto=0;sinVideo()}})}
-function sinVideo(){const tw={y:scrollY},k=1-prog();preTw=gsap.to(tw,{y:tmax(),duration:Math.max(.3,k*(dur-.05)),ease:'none',onUpdate:()=>scrollTo(0,tw.y),onComplete:llega})}
-function llega(){preTw=null;auto=0;v.pause();target=cur=1;scrollTo(0,tmax());gliding=false;holdUntil=performance.now()+1200;onScroll();arrive()}
-function salir(){if(gliding||auto||scrollY<4)return;glide(0,1.5)}
+function corta(){if(!acabada)llega()}
+/* con movimiento reducido (y en las capturas), la portada directamente; si no, el vídeo, y si a los 2 s de abrir la página no se ha
+   puesto a correr, la portada. «Pedido» no es «corriendo»: con mala cobertura el vídeo se pide y tarda en llegar, y el navegador no lo da
+   por parado mientras tanto (antes, 21-11-2026, se esperaba a verlo parado y el titular tardaba lo que tardase el vídeo: 5,4 s o más) */
+if(SHOT||RM){ori=wide.matches?'h':'v';llega()}
+else{setOri();vigia=setTimeout(()=>{if(!acabada&&!corre)llega()},Math.max(400,2000-performance.now()))}
 
 /* ===== pila: la pantalla que llega pasa por encima; la de atrás casi no se mueve, encoge y se oscurece ===== */
 const SECS=['averias','cuesta','barrio','garantia','mientras','fin'];
@@ -787,35 +1019,46 @@ function pila(){if(SHOT)return;if(!PILA){PILA=[$('.stage'),...SECS.map(id=>docum
 gsap.ticker.add(pila);
 
 /* ===== un gesto, una pantalla ===== */
-function stops(){const vh=innerHeight,max=HTML.scrollHeight-vh,P=[tmax()];
- SECS.forEach(id=>{const e=document.getElementById(id),y=topOf(e);P.push(y);if(e.offsetHeight>vh+40)P.push(Math.min(max,y+e.offsetHeight-vh))});
+function stops(){const vh=innerHeight,max=HTML.scrollHeight-vh,P=[tmax()],arriba=$('.top').getBoundingClientRect().height,bar=$('.bar').offsetHeight||0;
+ SECS.forEach(id=>{const e=document.getElementById(id),y=topOf(e);P.push(y);if(e.offsetHeight<=vh+40)return;
+  /* pantalla larga: desde arriba, cada vez que una fila ([data-paso]) no entra entera entre la cabecera y la barra, se para
+     con esa fila justo debajo de la cabecera; y al final, el final de la pantalla */
+  let v=y;const filas=[...new Set([...e.querySelectorAll('[data-paso]')].map(x=>topOf(x)))].sort((a,b)=>a-b);
+  filas.forEach(ft=>{const fb=Math.max(...[...e.querySelectorAll('[data-paso]')].filter(x=>topOf(x)===ft).map(x=>ft+x.offsetHeight));
+   if(fb>v+vh-bar-4&&ft-arriba-12>v+8){v=Math.min(max,ft-arriba-12);P.push(v)}});
+  P.push(Math.min(max,y+e.offsetHeight-vh))});
  P.push(max);return[...new Set(P.map(x=>Math.round(Math.min(x,max))))].sort((a,b)=>a-b)}
 let openP=null;const blocked=()=>!!openP||!!document.querySelector('dialog[open]');
-function page(dir){const y=scrollY,P=stops(),to=dir>0?P.find(x=>x>y+4):[...P].reverse().find(x=>x<y-4);
- if(to==null)return false;if(dir<0&&y<=tmax()+4)return false;glide(to,1.05,'power3.inOut');return true}
-let wLock=false,wQ=0,wAcc=0;
-function onWheelDy(dy,ev){if(ev)ev.preventDefault();clearTimeout(wQ);wQ=setTimeout(()=>{wLock=false;wAcc=0},260);
- if(wLock||gliding||auto)return;if(performance.now()<holdUntil){wAcc=0;return}
- const entrada=scrollY<tmax()-4||(scrollY<=tmax()+4&&dy<0);wAcc+=dy;if(Math.abs(wAcc)<(entrada?12:30))return;
- const d=Math.sign(wAcc);wAcc=0;wLock=true;if(!entrada)page(d);else if(d>0)entrar();else salir()}
-addEventListener('wheel',e=>{if(SHOT||blocked()||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;onWheelDy(e.deltaY,e)},{passive:false});
-addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();return}const ae=document.activeElement||document.body;if(SHOT||blocked()||/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;const k=e.key;
+let tgt=null;   // adónde va la página ahora mismo (mientras se desliza)
+function page(dir){const P=stops(),y=gliding&&tgt!=null?tgt:scrollY,to=dir>0?P.find(x=>x>y+4):[...P].reverse().find(x=>x<y-4);
+ if(to==null)return false;tgt=to;glide(to,.75,gliding?'power2.out':'power3.inOut');return true}
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();return}const ae=document.activeElement||document.body;if(!acabada&&e.key==='Tab')llega(true);if(SHOT||blocked()||/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;const k=e.key;
  if(e.repeat&&/Arrow|Page| /.test(k)){e.preventDefault();return}
- if((k==='ArrowLeft'||k==='ArrowRight')&&curSec==='averias'&&(ae===document.body||ae===HTML||ae.closest('#averias'))){e.preventDefault();irAv(avIdx()+(k==='ArrowRight'?1:-1),k==='ArrowRight'?1:-1);return}
  if(k===' '&&ae!==document.body&&ae!==HTML)return;
  const d=(k==='ArrowDown'||k==='PageDown'||(k===' '&&!e.shiftKey))?1:(k==='ArrowUp'||k==='PageUp'||(k===' '&&e.shiftKey))?-1:0;if(!d)return;e.preventDefault();
- if(scrollY<tmax()-4||(d<0&&scrollY<=tmax()+4)){if(!gliding&&!auto){if(d>0)entrar();else salir()}return}
- if(!gliding)page(d)});
+ if(!acabada){llega(true);return}
+ page(d)});
+/* ===== un gesto, una pantalla, sin perder gestos (26-11-2026). Cada gesto (deslizar con el dedo, un golpe de rueda o de trackpad,
+   una tecla) lleva a la parada siguiente (stops()) y la página se queda fija ahí. Si llega otro gesto mientras se desliza, no se
+   ignora: va una pantalla más allá desde donde iba (dos gestos, dos pantallas). Antes, durante 1 s no se hacía caso a nada y el
+   scroll rápido se atascaba. Sin «snap» del navegador: la posición la pone solo la web, exacta, así no hay re-encajes ni temblores.
+   La entrada, igual: el primer gesto solo la salta. ===== */
+/* la rueda y el panel táctil: el mismo detector que las webs de OOOX Local (js/mazo.js). Antes, girando la rueda sin pausa, la página pasaba una pantalla y se quedaba parada (24-12-2026) */
+const rd=Mazo.Rueda();
+addEventListener('wheel',e=>{if(SHOT||blocked()||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;e.preventDefault();
+ const d=rd(e.deltaMode===1?e.deltaY*18:e.deltaY,e.timeStamp,false);if(!d||performance.now()<holdUntil)return;if(!acabada){llega(true);return}page(d)},{passive:false});
 let ts=null;
-addEventListener('touchstart',e=>{if(blocked())return;const q=e.touches[0];ts={x:q.clientX,y:q.clientY}},{passive:true});
+addEventListener('touchstart',e=>{if(blocked()||e.touches.length>1){ts=null;return}const q=e.touches[0];ts={x:q.clientX,y:q.clientY,eje:null}},{passive:true});
 addEventListener('touchmove',e=>{if(SHOT||!ts||blocked())return;const q=e.touches[0],dx=q.clientX-ts.x,dy=q.clientY-ts.y;
- if(dy>0&&scrollY<=0)return;if(e.target.closest&&e.target.closest('.chips')&&Math.abs(dx)>Math.abs(dy))return;
- if(Math.abs(dy)>Math.abs(dx)&&e.cancelable)e.preventDefault()},{passive:false});
-addEventListener('touchend',e=>{if(SHOT||!ts)return;const q=e.changedTouches[0],dx=q.clientX-ts.x,dy=q.clientY-ts.y;ts=null;
- if(blocked()||gliding||auto||Math.abs(dy)<40||Math.abs(dy)<Math.abs(dx)*1.2)return;
- if(scrollY<tmax()-4||(dy>0&&scrollY<=tmax()+4)){if(dy<0)entrar();else salir();return}
- page(dy<0?1:-1)},{passive:true});
-function glide(y,d,ease){corta();gliding=true;HTML.classList.remove('snap');const tw={v:scrollY};gsap.to(tw,{v:y,duration:RM?0:(d||1.1),ease:ease||'power2.inOut',onUpdate:()=>scrollTo(0,tw.v),onComplete:()=>{gliding=false;onScroll()}})}
+ if(!ts.eje&&Math.hypot(dx,dy)>8)ts.eje=Math.abs(dy)>Math.abs(dx)?'y':'x';   /* el eje se decide una vez: las tarjetas van de lado */
+ if(ts.eje!=='y')return;if(dy>0&&scrollY<=0&&!gliding)return;   /* arriba del todo, tirar hacia abajo recarga, como siempre */
+ if(e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('touchend',e=>{if(SHOT||!ts)return;const q=e.changedTouches[0],dy=q.clientY-ts.y,eje=ts.eje;ts=null;
+ if(blocked()||eje!=='y'||Math.abs(dy)<30)return;if(performance.now()<holdUntil)return;
+ if(!acabada){llega(true);return}page(dy<0?1:-1)},{passive:true});
+addEventListener('touchcancel',()=>{ts=null},{passive:true});
+let glT=null;
+function glide(y,d,ease){corta();if(glT)glT.kill();gliding=true;HTML.classList.remove('snap');tgt=y;const tw={v:scrollY};glT=gsap.to(tw,{v:y,duration:RM?0:(d||1.1),ease:ease||'power2.inOut',onUpdate:()=>scrollTo(0,Math.round(tw.v)),onComplete:()=>{glT=null;scrollTo(0,y);gliding=false;tgt=null;onScroll()}})}
 const yOf=id=>topOf(document.getElementById(id));
 function goSec(id){closeAll();glide(yOf(id),scrollY<tmax()-4?1.8:1)}
 $('#home').onclick=e=>{e.preventDefault();closeAll();glide(0,1.4)};
@@ -855,7 +1098,7 @@ langFns.push(()=>HEADS.forEach(s=>{const ls=partir($(s));if(LN[s])gsap.set(ls,{y
 if(!RM&&'IntersectionObserver'in window){
  const lineas=(tl,sel,at)=>{LN[sel]=false;return tl.fromTo(partir($(sel)),{yPercent:108},{yPercent:0,duration:1,ease:'expo.out',stagger:.09},at||0)};
  const E={
-  averias:{ln:'#avT',pre:['#avObj','#chips button'],run(){lineas(gsap.timeline(),'#avT').fromTo('#avObj',{x:80,opacity:0},{x:0,opacity:1,duration:.9,ease:'expo.out'},.1).fromTo('#chips button',{opacity:0,y:10},{opacity:1,y:0,duration:.4,ease:'power3.out',stagger:.04},.15)}},
+  averias:{ln:'#avT',pre:['.svl','#svs .svc'],run(){lineas(gsap.timeline(),'#avT').fromTo('.svl',{opacity:0,y:10},{opacity:1,y:0,duration:.5,ease:'power3.out'},.1).fromTo('#svs .svc',{opacity:0,y:24},{opacity:1,y:0,duration:.7,ease:'expo.out',stagger:.07},.15)}},
   cuesta:{ln:'#cuT',pre:['#parte'],run(){lineas(gsap.timeline(),'#cuT').fromTo('#parte',{y:70,rotation:-5,opacity:0},{y:0,rotation:-1.2,opacity:1,duration:1,ease:'expo.out'},.1)}},
   barrio:{ln:'#baT',pre:['#mapa .d'],run(){lineas(gsap.timeline(),'#baT').fromTo('#mapa .d',{opacity:0},{opacity:1,duration:.5,ease:'power2.out',stagger:.05},.1)}},
   garantia:{ln:'#gaT',pre:['#gcard'],run(){lineas(gsap.timeline(),'#gaT').fromTo('#gcard',{y:70,rotation:6,opacity:0},{y:0,rotation:1.4,opacity:1,duration:1,ease:'expo.out'},.1)}},
@@ -869,14 +1112,31 @@ else HEADS.forEach(s=>partir($(s)));
 
 /* llegar con enlace (#cuesta, #barrio, #garantia...) */
 (function(){const h=location.hash.slice(1);if(!h||SHOT)return;history.replaceState(null,'',location.pathname+location.search);if(!SECS.includes(h)&&h!=='dentro')return;
- v.addEventListener('loadedmetadata',()=>{if(salta())v.currentTime=v.duration-.05},{once:true});scrollTo(0,tmax());target=cur=1;arrive();
+ llega();
  if(h!=='dentro')setTimeout(()=>{scrollTo(0,yOf(h));onScroll()},120)})();
 
-applyLang();langFns.push(pintaVivo);pintaVivo();
+/* Cada pantalla tiene que entrar entera entre la cabecera y la barra de abajo: el título a la vista y ningún botón ni
+   precio debajo de la barra. Si en un móvil bajo el contenido es más alto que el hueco, se encoge lo justo (zoom, como
+   mucho hasta el 84 %); si ni así, la pantalla se alarga y se recorre con el dedo como siempre. En el ordenador, nada. */
+const SVH=(()=>{const p=document.createElement('div');p.style.cssText='position:fixed;top:0;left:0;width:1px;height:100svh;visibility:hidden;pointer-events:none';return()=>{document.body.appendChild(p);const h=p.getBoundingClientRect().height;p.remove();return h||innerHeight}})();
+function cabe(){const movil=innerWidth<900,h=Math.min(SVH(),innerHeight);
+ $$('section.sx>.in').forEach(i=>{i.style.zoom='';if(!movil||(i.parentElement.hasAttribute('data-largo')&&innerWidth>=600))return;const cs=getComputedStyle(i.parentElement),hueco=h-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),alto=i.getBoundingClientRect().height;
+  if(alto>hueco+1)i.style.zoom=String(Math.max(.84,Math.floor(hueco/alto*1000)/1000))})}
+{let tc=0;const otra=()=>{clearTimeout(tc);tc=setTimeout(cabe,120)};addEventListener('resize',otra);addEventListener('orientationchange',otra);langFns.push(cabe);
+ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(cabe);addEventListener('load',cabe)}
+applyLang();langFns.push(pintaVivo);pintaVivo();cabe();
 setInterval(pintaVivo,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pintaVivo()});
-if(SHOT){document.body.classList.add('ready');index.removeAttribute('aria-hidden');index.inert=false;document.body.dataset.hdr=SHOT_AT||'track';
+if(SHOT){document.body.dataset.hdr=SHOT_AT||'track';
  if(SHOT_AT&&SECS.includes(SHOT_AT)){$('#track').style.display='none';for(const id of SECS){if(id===SHOT_AT)break;document.getElementById(id).style.display='none'}}scrollTo(0,0)}
-else{requestAnimationFrame(tick);onScroll()}
+else onScroll()
+/* que nada se pida ni se decodifique al pasar de pantalla (26-11-2026): con la entrada ya en marcha y el navegador libre, las fotos
+   perezosas se piden y decodifican por detrás y las páginas a las que se va desde aquí (cita y app) se dejan preparadas.
+   Con ahorro de datos o conexión 2G, nada de esto. */
+{const co=navigator.connection||{},poco=co.saveData||/(^|-)2g$/.test(co.effectiveType||''),libre=window.requestIdleCallback?(f=>requestIdleCallback(f,{timeout:4000})):(f=>setTimeout(f,1200));
+ if(!poco&&!SHOT)addEventListener('load',()=>setTimeout(()=>libre(()=>{
+  document.querySelectorAll('img[loading="lazy"]').forEach(i=>{if(i.hidden||i.offsetParent===null&&!i.closest('.svs'))return;i.loading='eager';if(i.decode)i.decode().catch(()=>{})});
+  setTimeout(()=>libre(()=>['cita.html','app.html','oficio.css','js/oficio-nucleo.js','js/oficio-datos.js','js/oficio-idioma.js','js/oficio-estado.js','js/oficio-papeles.js'].forEach(u=>{
+   const l=document.createElement('link');l.rel='prefetch';l.href=u;document.head.appendChild(l)})),1500)}),1200),{once:true})}
 })();
 </script>
 </body>

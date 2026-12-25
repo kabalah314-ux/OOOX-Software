@@ -563,11 +563,19 @@ es(repite('ramirez', NR) && repite('voltio', NV), 'lo que hay guardado de cada n
     const e = await hacer(TN(tec), { tipo: 'empezar', id, pres: { lineas, rec, firma: 'M10 10L60 40L110 12L160 44', pide: true } }, { t: ya - hace, ya }); const T0 = (crudo('voltio-noche').avisos.get(id) || { datos: {} }).datos.tot || {};
     await hacer(TN(tec), { tipo: 'terminar', id, modo: 'tarjeta' }); return { ok: e.ok, err: e.err, rec: T0.rec, total: T0.total } };
   const normal = K.precio(cfg, lineas, {}).total, noche = K.precio(cfg, lineas, { rec: 'noche' }).total;
-  const a = await trabajo('2026-11-17T21:40:00+01:00', '2026-11-17T22:10:00+01:00', 'noche'), b = await trabajo('2026-11-18T22:30:00+01:00', '2026-11-18T23:00:00+01:00', 'noche', '2026-11-19T07:30:00+01:00');
+  const a = await trabajo('2026-11-17T21:50:00+01:00', '2026-11-17T22:20:00+01:00', 'noche'), b = await trabajo('2026-11-18T22:30:00+01:00', '2026-11-18T23:00:00+01:00', 'noche', '2026-11-19T07:30:00+01:00');
   const c = await trabajo('2026-11-19T10:00:00+01:00', '2026-11-19T10:30:00+01:00', 'noche'), d = await trabajo('2026-11-19T22:30:00+01:00', '2026-11-19T23:00:00+01:00', '');
-  es(noche > normal && a.ok && a.rec === 'noche' && a.total === noche, `se avisa a las 21:40 y se empieza a las 22:10: el servidor pone el recargo de noche (${JSON.stringify(a)})`);
+  es(noche > normal && a.ok && a.rec === 'noche' && a.total === noche, `se avisa a las 21:50 y se empieza a las 22:20: el servidor pone el recargo de noche (${JSON.stringify(a)})`);
   es(b.ok && b.rec === 'noche' && b.total === noche, `empezado de noche sin cobertura y mandado por la mañana: cuenta la hora en que se empezó (${JSON.stringify(b)})`);
   es(c.ok && c.rec === '' && c.total === normal && d.ok && d.rec === '' && d.total === normal, `de día no hay recargo aunque lo diga el móvil, y si el cliente no lo vio en el precio, tampoco (${JSON.stringify([c, d])})`);
+  // el reloj del móvil, cinco minutos adelantado o atrasado: enseña un precio, el servidor tiene otra hora y nunca guarda más de lo firmado
+  for (const desfase of [-5, 5]) for (const [pide, empieza] of [['2026-11-24T21:35:00+01:00', '2026-11-24T21:57:00+01:00'], ['2026-11-25T21:50:00+01:00', '2026-11-25T22:03:00+01:00'], ['2026-11-26T03:30:00+01:00', '2026-11-26T04:' + (desfase > 0 ? '03' : '10') + ':00+01:00']]) {
+    reloj.t = Date.parse(pide); k++; const p = await hacer(ON, { tipo: 'pedir', av: NV.averias[0].id, origen: 'llamada', cli: Object.assign(cliDe(NV), { tel: '6123458' + String(k).padStart(2, '0') }) }), id = p.r && p.r.id; let tec = null;
+    for (const x of tecV) if ((await hacer(ON, { tipo: 'asignar', id, tec: x })).ok) { tec = x; break }
+    await hacer(TN(tec), { tipo: 'voy', id }); reloj.t = Date.parse(empieza); const suya = reloj.t + desfase * 60000, A0 = crudo('voltio-noche').avisos.get(id).datos;
+    const rec = K.recargoDe(cfg, A0, lineas, suya), visto = K.precio(cfg, lineas, { rec }), e = await hacer(TN(tec), { tipo: 'empezar', id, pres: { lineas, rec, total: visto.total, firma: 'M10 10L60 40L110 12L160 44', pide: true } }, { t: suya, ya: suya }), T0 = crudo('voltio-noche').avisos.get(id).datos.tot;
+    es(e.ok && T0.total <= visto.total && (!T0.rec || rec), `el móvil va ${desfase} minutos respecto al servidor y se empieza a las ${empieza.slice(11, 16)}: vio ${visto.total} («${rec}») y se guarda ${T0 && T0.total} («${T0 && T0.rec}»)`);
+    await hacer(TN(tec), { tipo: 'terminar', id, modo: 'tarjeta' }) }
   es(repite('voltio-noche', NV), 'y repetir el diario da lo mismo'); }
 
 console.log(`${mal ? 'MAL' : 'BIEN'}: ${ok} comprobaciones pasan${mal ? ', ' + mal + ' fallan' : ''}.`);

@@ -84,8 +84,9 @@ async def main():
             await pg.context.close()
 
         # ---------- 3. la hora de Barcelona decide la tarifa: la web y la app dicen lo mismo ----------
-        casos = [('2026-11-16T10:00:00+01:00', '', 'lunes a las 10'), ('2026-11-16T05:59:00+01:00', 'noche', 'lunes a las 5:59'), ('2026-11-16T06:00:00+01:00', '', 'lunes a las 6:00'),
-                 ('2026-11-16T21:58:30+01:00', '', 'lunes a las 21:58'), ('2026-11-16T22:00:00+01:00', 'noche', 'lunes a las 22:00'), ('2026-11-14T12:00:00+01:00', '', 'sábado a mediodía'),
+        # cuenta la hora a la que se llegaría (sin barrio elegido, 40 minutos después), no la de mirar la web: a las 21:50 ya avisa (25-12-2026)
+        casos = [('2026-11-16T10:00:00+01:00', '', 'lunes a las 10'), ('2026-11-16T05:15:00+01:00', 'noche', 'lunes a las 5:15'), ('2026-11-16T05:20:30+01:00', '', 'lunes a las 5:20 (se llega a las 6)'),
+                 ('2026-11-16T21:15:00+01:00', '', 'lunes a las 21:15'), ('2026-11-16T21:20:30+01:00', 'noche', 'lunes a las 21:20 (se llega a las 22)'), ('2026-11-16T21:50:00+01:00', 'noche', 'lunes a las 21:50'), ('2026-11-14T23:30:00+01:00', 'festivo', 'sábado a las 23:30 (se llega en domingo)'), ('2026-11-14T12:00:00+01:00', '', 'sábado a mediodía'),
                  ('2026-11-15T11:00:00+01:00', 'festivo', 'domingo'), ('2026-12-08T11:00:00+01:00', 'festivo', 'Inmaculada'), ('2026-12-26T12:00:00+01:00', 'festivo', 'Sant Esteve, en sábado'), ('2027-12-06T11:00:00+01:00', 'festivo', '6 de diciembre de 2027'),
                  ('2027-12-07T11:00:00+01:00', '', 'martes 7 de diciembre de 2027'), ('2027-07-14T22:30:00+02:00', 'noche', 'un día de verano a las 22:30'), ('2026-09-24T12:00:00+02:00', 'festivo', 'la Mercè')]
         for iso, rec, nombre in casos:
@@ -93,13 +94,16 @@ async def main():
             pg = oye(await ctx.new_page(), 'hora')
             await pon_hora(ctx, iso)
             await pg.goto(B + 'index.html'); await pg.wait_for_timeout(500)
-            web = await pg.evaluate("({u:document.body.classList.contains('con-rec'),t:document.querySelector('#ahoraT').textContent,noc:document.querySelector('#svNoc').textContent,p:Object.fromEntries([...document.querySelectorAll('.svc [data-precio]')].map(e=>[e.dataset.precio,e.textContent]))})")
+            web = await pg.evaluate("({u:document.body.classList.contains('con-rec'),t:document.querySelector('#ahoraT').textContent,noc:document.querySelector('#svNoc').textContent,ah:Object.fromEntries([...document.querySelectorAll('.svc .svu')].map(e=>[e.querySelector('b').dataset.ahora,e.textContent])),p:Object.fromEntries([...document.querySelectorAll('.svc [data-precio]')].map(e=>[e.dataset.precio,e.textContent]))})")
             await pg.goto(B + 'app.html'); await pg.wait_for_timeout(300)
-            app = await pg.evaluate("OficioNucleo.franjaRec(OficioNucleo.cfgDe(OFICIO_NEGOCIO),Date.now())")
-            es(web['u'] == bool(rec) and app == rec and web['t'] == {'': 'Ahora, tarifa normal.', 'noche': 'Ahora, recargo de noche.', 'festivo': 'Ahora, recargo de festivo.'}[rec], f'tarifa {nombre}: {rec or "normal"} en la web y en la app (web «{web["t"]}», app «{app}»)')
+            app = await pg.evaluate("OficioNucleo.franjaRec(OficioNucleo.cfgDe(OFICIO_NEGOCIO),Date.now()+40*60000)")
+            es(web['u'] == bool(rec) and app == rec and web['t'] == {'': 'Si llamas ahora, tarifa normal.', 'noche': 'Si llamas ahora, recargo de noche.', 'festivo': 'Si llamas ahora, recargo de festivo.'}[rec], f'tarifa {nombre}: {rec or "normal"} en la web y en la app (web «{web["t"]}», app «{app}»)')
             # el precio de cada tarjeta es el mismo a cualquier hora; lo de noche y festivos lo dice siempre la frase, con la cifra del negocio (25-12-2026)
             P = await pg.evaluate("(()=>{const cfg=OficioNucleo.cfgDe(OFICIO_NEGOCIO);return Object.fromEntries(OficioNucleo.webDe({},cfg).map(x=>{const p=OficioNucleo.webPrecios(cfg,x);return[x.id,p.b?[p.a/100,p.b/100]:[p.a/100]]}))})()")
             es(all([float(x.replace(',', '.')) for x in re.findall(r'[0-9]+(?:,[0-9]+)?', web['p'][k].split('+')[0])] == P[k] for k in P) and web['noc'] == 'De 22 a 6 h, domingos y festivos, la mano de obra y los trabajos a precio fijo llevan un 40 % más.', f'tarifa {nombre}: cada tarjeta, su precio de las reglas, y la frase del recargo ({web["p"]} / {P} / {web["noc"]!r})')
+            R = await pg.evaluate("(()=>{const K=OficioNucleo,cfg=K.cfgDe(OFICIO_NEGOCIO);return Object.fromEntries(OFICIO_NEGOCIO.averias.map(a=>{const r=K.rango(cfg,a.id,'noche');return[a.id,r.b!=null&&r.b!==r.a?[r.a/100,r.b/100]:[r.a/100]]}))})()")
+            es((web['ah'] == {}) if not rec else (set(web['ah']) == set(R) and all(v.startswith({'noche': 'Ahora, de noche', 'festivo': 'Ahora, festivo'}[rec]) and [float(x.replace(',', '.')) for x in re.findall(r'[0-9]+(?:,[0-9]+)?', v.split('+')[0])] == R[k] for k, v in web['ah'].items())),
+               f'tarifa {nombre}: el precio de esa hora sale en cada tarjeta solo si se llegaría entonces ({web["ah"]})')
             await ctx.close()
 
         # ---------- 4. el desglose de cada avería cuadra ----------

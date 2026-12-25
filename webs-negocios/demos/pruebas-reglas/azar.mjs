@@ -65,7 +65,7 @@ const enFrT = (N, S, dia, f) => S.avisos.filter(a => a.cita && a.cita.dia === di
 // el recargo de noche o festivo (25-12-2026), hecho por otro camino: minuto a minuto (de cinco en cinco) y con la duración sacada de los datos
 const enI = { festivo: (N, n) => n.day === 0 || (N.festivos || []).includes(n.date), noche: (N, n) => n.min >= 22 * 60 || n.min < 6 * 60 };
 const todoI = (N, t, min, que) => { for (let x = 0; x < min; x += 5) if (!enI[que](N, K.madrid(t + x * M))) return false; return enI[que](N, K.madrid(t + min * M)) };
-const recI = (N, t, min) => !(N.tarifa.recargo > 0) ? '' : todoI(N, t, min, 'festivo') ? 'festivo' : todoI(N, t, min, 'noche') ? 'noche' : '';
+const recI = (N, t, min, eta) => !(N.tarifa.recargo > 0) ? '' : ['festivo', 'noche'].find(q => todoI(N, t, min, q) && (!eta || todoI(N, eta, 0, q))) || '';   // «eta»: la llegada que se le dijo al cliente
 const durI = (N, cfg, av, L) => { let m = 0, hay = false; (Array.isArray(L) ? L : []).forEach(l => { const i = l && typeof l === 'object' && typeof l.k === 'string' && Object.prototype.hasOwnProperty.call(N.catalogo, l.k) ? N.catalogo[l.k] : null; if (!i) return; const q = +l.q || i.min || 1; if (i.dur) { m += i.dur[1] * q; hay = true } else if (i.un === 'h') { m += 60 * q; hay = true } }); return { lin: hay ? Math.round(m) + 10 : 0, todo: Math.max(K.durDe(cfg, av)[1], hay ? Math.round(m) + 10 : 0) } };
 const laborI = (N, f) => { const w = diaSemI(f); return w >= 1 && w <= 5 && !(N.festivos || []).includes(f) };
 
@@ -177,9 +177,12 @@ function paso(W, a, q, t) {
     if (tipo === 'garantia' && !['nuevo', 'asignado', 'camino', 'ausente'].includes(e0)) rota('garantia-antes-de-empezar', A.id + ' en ' + e0);
     if (tipo === 'rebajar' && A.fac) rota('lo-facturado-no-se-rebaja', A.id);
     // el recargo de noche o festivo: solo si el cliente lo vio en el precio, si no hay cita y si el trabajo cabe entero; la hora es la de empezar
-    if (tipo === 'empezar') { const p = a.pres, toca = p.rec && !A.cita ? recI(W.N, t, durI(W.N, cfg, A.av, p.lineas).todo) : ''; if (A.pres.rec !== toca) rota('recargo-si-el-trabajo-cae-entero', A.id + ' a las ' + new Date(t).toISOString() + ': «' + A.pres.rec + '», y tocaba ' + toca) }
+    const eta0 = e0 === 'camino' ? JSON.parse(A0j).eta : 0;
+    if (tipo === 'empezar' && typeof a.pres.total === 'number' && A.pres.total > a.pres.total) rota('nunca-mas-de-lo-firmado', A.id + ': ' + A.pres.total + ' > ' + a.pres.total);
+    if (tipo === 'ampliar' && typeof a.total === 'number' && A.tot.total > a.total) rota('nunca-mas-de-lo-firmado', A.id + ': ' + A.tot.total + ' > ' + a.total);
+    if (tipo === 'empezar') { const p = a.pres, toca = p.rec && !A.cita ? recI(W.N, t, durI(W.N, cfg, A.av, p.lineas).todo, eta0) : ''; if (A.pres.rec !== toca) rota('recargo-si-el-trabajo-cae-entero', A.id + ' a las ' + new Date(t).toISOString() + ': «' + A.pres.rec + '», y tocaba ' + toca) }
     if (tipo === 'ampliar') { const m = A.amp[A.amp.length - 1], toca = a.rec && A.pres.rec && todoI(W.N, t, durI(W.N, cfg, A.av, a.lineas).lin, A.pres.rec) ? A.pres.rec : ''; if (m.rec !== toca) rota('recargo-en-lo-añadido', A.id + ': «' + m.rec + '», y tocaba ' + toca) }
-    if (tipo === 'noacepta' && A.noPres && (A.noPres.rec || '') !== (a.pres.rec && !A.cita ? recI(W.N, t, durI(W.N, cfg, A.av, a.pres.lineas).todo) : '')) rota('recargo-del-presupuesto-que-no-quiso', A.id);
+    if (tipo === 'noacepta' && A.noPres && (A.noPres.rec || '') !== (a.pres.rec && !A.cita ? recI(W.N, t, durI(W.N, cfg, A.av, a.pres.lineas).todo, eta0) : '')) rota('recargo-del-presupuesto-que-no-quiso', A.id);
   }
   // --- los tiempos de llegada a una urgencia (15-11-2026) y que la prisa no se cobra (25-12-2026), mirados en un barrio y un aviso cualquiera
   { const dises = Object.keys(cfg.zonas.dis), dis = dises[W.leyes % dises.length], av = W.N.averias[W.leyes % W.N.averias.length].id, hoy = K.madrid(t).date;
@@ -481,6 +484,7 @@ function generador(G) {
   let nCli = 0;
   const cliente = () => { const i = Math.floor(r() * 9); nCli++; return { nombre: NOMBRES[i % NOMBRES.length], apellidos: APELLIDOS[i % APELLIDOS.length], tel: '6' + String(11000000 + i * 7919).padStart(8, '0'), dir: 'C/ de la Prueba ' + (1 + i * 3) + ', ' + (1 + i % 5) + '.º', cp: cps[(i * 5) % cps.length] } };
   const recG = () => r() < .8 ? pick(['noche', 'festivo']) : pick(['', undefined, 1, 'otro']);   // lo que dice el móvil que llevaba el precio firmado: las reglas deciden
+  const totG = () => r() < .75 ? undefined : pick([500000, Math.floor(r() * 30000), '87', null]);   // el total que dice el móvil que ha firmado el cliente
   const lineas = (A, n) => { const av = cfg.av[A.av] || cfg.av[avs[0]], L = n ? [] : (av.ini || []).map(l => Object.assign({}, l));
     (av.chips || []).forEach(k => { if (r() < (n ? .5 : .3)) L.push(r() < .25 ? { k, q: 1 + Math.floor(r() * 3) } : { k }) });
     if (n && r() < .5) { const h = cat.find(k => cfg.cat[k].un === 'h'); if (h) L.push({ k: h, q: cfg.cat[h].paso * (1 + Math.floor(r() * 4)) }) }
@@ -570,7 +574,7 @@ function generador(G) {
     const pueden = tecs.filter(x => !K.puedeIr(S, cfg, A, x, t));
     const asignar = () => [{ tipo: 'asignar', id: A.id, tec: r() < .05 ? pick(RAROS) : pueden.length && r() < .7 ? pick(pueden) : pick(tecs) }, C];
     const cancelar = () => [{ tipo: 'cancelar', id: A.id, motivo: pick(['', 'Ya lo ha arreglado', 'x'.repeat(200)]) }, r() < .12 ? elCli() : C];
-    const empezar = () => [{ tipo: 'empezar', id: A.id, pres: { lineas: lineas(A, 0), rec: recG(), firma: firma(), local: r() < .15, pide: r() < .85 ? true : pick([undefined, false, 'sí', 1]) } }, suyo];
+    const empezar = () => [{ tipo: 'empezar', id: A.id, pres: { lineas: lineas(A, 0), rec: recG(), total: totG(), firma: firma(), local: r() < .15, pide: r() < .85 ? true : pick([undefined, false, 'sí', 1]) } }, suyo];
     const noacepta = () => [{ tipo: 'noacepta', id: A.id, modo: modo(), local: r() < .15, pres: r() < .6 ? { lineas: lineas(A, 0), rec: recG() } : r() < .15 ? pick(RAROS) : undefined }, suyo];
     const posicion = () => r() < .2 ? [{ tipo: 'sinPosicion', id: A.id }, r() < .85 ? suyo : pick([C, T(pick(tecs)), { rol: 'cliente' }])]
       : [{ tipo: 'posicion', id: A.id, lat: r() < .1 ? pick([91, -200, '41.3', null, NaN, undefined]) : 41.3 + r() * .2, lon: r() < .05 ? pick([181, 'x', null]) : 2.05 + r() * .2, prec: pick([5, 30, 800, -1, 'x', undefined]) }, r() < .85 ? suyo : pick([C, T(pick(tecs)), { rol: 'cliente' }])];
@@ -589,7 +593,7 @@ function generador(G) {
         return u < .6 ? asignar() : u < .75 ? mover() : u < .83 ? cancelar() : u < .9 ? anotar() : enviado();
       case 'asignado': return u < .43 ? [{ tipo: 'voy', id: A.id }, suyo] : u < .53 ? empezar() : u < .61 ? asignar() : u < .66 ? [{ tipo: 'soltar', id: A.id }, r() < .85 ? C : pick([suyo, { rol: 'cliente' }])] : u < .75 ? mover() : u < .8 ? cancelar() : u < .85 ? noacepta() : u < .9 ? anotar() : enviado();
       case 'camino': return u < .35 ? posicion() : u < .7 ? empezar() : u < .8 ? [{ tipo: 'ausente', id: A.id }, suyo] : u < .87 ? noacepta() : u < .93 ? anotar() : enviado();
-      case 'curso': return u < .35 ? [{ tipo: 'terminar', id: A.id, modo: modo(), firma: r() < .5 ? FIRMA : undefined, avisar: r() < .4 ? pick([true, true, true, 'sí', 1]) : undefined }, suyo] : u < .52 ? [{ tipo: 'pausa', id: A.id }, suyo] : u < .7 ? [{ tipo: 'ampliar', id: A.id, lineas: lineas(A, 1), rec: recG(), firma: firma(), pide: r() < .85 ? true : pick([undefined, 'sí']) }, suyo] : u < .79 ? rebajar(r() < .6 ? suyo : r() < .7 ? C : pick([T(pick(tecs)), { rol: 'cliente' }])) : u < .9 ? anotar() : enviado();
+      case 'curso': return u < .35 ? [{ tipo: 'terminar', id: A.id, modo: modo(), firma: r() < .5 ? FIRMA : undefined, avisar: r() < .4 ? pick([true, true, true, 'sí', 1]) : undefined }, suyo] : u < .52 ? [{ tipo: 'pausa', id: A.id }, suyo] : u < .7 ? [{ tipo: 'ampliar', id: A.id, lineas: lineas(A, 1), rec: recG(), total: totG(), firma: firma(), pide: r() < .85 ? true : pick([undefined, 'sí']) }, suyo] : u < .79 ? rebajar(r() < .6 ? suyo : r() < .7 ? C : pick([T(pick(tecs)), { rol: 'cliente' }])) : u < .9 ? anotar() : enviado();
       case 'ausente': return u < .5 ? asignar() : u < .75 ? mover() : u < .9 ? cancelar() : enviado();
       case 'hecho': if (r() < .2) { const yo = elCli();   // el cliente en su zona (19-11-2026): «ya lo he pagado» y «¿sigue todo bien?»
         return r() < .6 ? [{ tipo: 'pagado', id: A.id, modo: r() < .85 ? pick(['bizum', 'transferencia']) : pick(['efectivo', 'tarjeta', 'pendiente'].concat(RAROS)) }, r() < .9 ? yo : pick([C, T(pick(tecs))])] : [{ tipo: 'bien', id: A.id }, r() < .9 ? yo : C] }
