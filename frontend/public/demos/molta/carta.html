@@ -330,7 +330,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 <script src="js/aviso.js?v=9e27868b" data-si="mando"></script>
 <script src="js/sala-nucleo.js?v=694b3b57"></script>
 <script src="js/sala.js?v=03d2d421"></script>
-<script src="js/mazo.js?v=edb4028b"></script>
+<script src="js/mazo.js?v=85dcdda8"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const EMB=new URLSearchParams(location.search).has('embed');if(EMB)document.documentElement.classList.add('emb');
@@ -559,16 +559,16 @@ if(EMB){
  let T=null;
  document.addEventListener('touchstart',e=>{const t=performance.now(),p=e.changedTouches[0],junto=T&&(T.mio||t-T.t<300);if(T&&T.mio)manda('nada',null,e);T=null;EJE='';
   if(overlay()||lupa()||(e.touches.length>1&&junto))return;   // un gesto que empieza con la carta entera abierta es de la hoja
-  T={id:p.identifier,x:p.clientX,y:p.clientY,sy:p.screenY,te:tabs(e),el:e.target,t,mio:null}},{passive:true});
- document.addEventListener('touchmove',e=>{if(!T||T.mio===false)return;const p=este(e);if(!p)return;
+  T={id:p.identifier,x:p.clientX,y:p.clientY,sy:p.screenY,te:tabs(e),el:e.target,t,mio:null,mx:0,fr:false}},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!T||T.mio===false)return;const p=este(e);if(!p)return;T.mx=Math.max(T.mx,Math.abs(p.clientX-T.x),Math.abs(p.screenY-T.sy));
   if(T.mio===null){const ax=Math.abs(p.clientX-T.x),dy=p.clientY-T.y,ay=Math.abs(dy);if(ax<1&&ay<1)return;
    if(EJE==='x'||(ax>ay*1.2&&(ax>=10||tira(T.el)))){T.mio=false;return}          // de lado: es del plato o de las pestañas
-   if(ax>ay*1.2){if(e.cancelable)e.preventDefault();return}
+   if(ax>ay*1.2){if(e.cancelable){e.preventDefault();T.fr=true}return}
    if(QUIETA&&canScroll(T.el,-dy)){T.mio=false;return}                           // la lista todavía se puede mover
-   if(e.cancelable)e.preventDefault();if(ay<5)return;T.mio=true;EJE='y';manda('ini',p,e);return}
+   if(e.cancelable){e.preventDefault();T.fr=true}if(ay<5)return;T.mio=true;EJE='y';manda('ini',p,e);return}
   if(e.cancelable)e.preventDefault();manda('mov',p,e)},{passive:false});
- const alza=f=>e=>{if(!T||!este(e))return;if(T.mio)manda(f,este(e),e);T=null};
- document.addEventListener('touchend',alza('fin'),{passive:true});document.addEventListener('touchcancel',alza('nada'),{passive:true});
+ const alza=f=>e=>{if(!T||!este(e))return;const q=f==='fin'&&Toque.es(T,performance.now(),e)?T.el:null;if(T.mio)manda(q?'nada':f,este(e),e);T=null;if(q)Toque.pulsa(q,e)};
+ document.addEventListener('touchend',alza('fin'),{passive:false});document.addEventListener('touchcancel',alza('nada'),{passive:true});
  document.addEventListener('focusin',()=>aWeb({ooox:'foco'}))}
 let wheelLock=0;addEventListener('wheel',e=>{if(overlay())return;const n=Date.now();
  if(EMB){if(Math.abs(e.deltaX)<=Math.abs(e.deltaY)||Math.abs(e.deltaX)<12||n<wheelLock)return;wheelLock=n+900;e.deltaX>0?nextD():prevD();return}

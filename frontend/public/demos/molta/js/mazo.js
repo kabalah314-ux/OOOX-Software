@@ -8,6 +8,7 @@
    3. La rueda y el panel táctil nunca se quedan bloqueados: un gesto pasa una sección; si se sigue girando, sigue pasando.
       La inercia del panel táctil no cuenta como un gesto nuevo.
    4. Si una sección no cabe en la pantalla, primero se recorre por dentro y, al llegar al borde, el siguiente gesto pasa.
+   5. Tocar un botón siempre lo pulsa, aunque el dedo se mueva un poco. Un iPhone no hace clic si la página ha frenado el gesto: lo hace Toque.
 
    Uso:  const M = Mazo({raiz, paneles:[…elementos en orden], portada:{dur:3, final:elemento}, bloqueado:()=>false, alMover(e), alLlegar(k,fase), alVer(k), alApretar(k,n)});
          M.paso(1|-1) · M.ir(panel, {fase, sinAnimar, luego}) · M.rueda(dy, dentro, t) · M.dedo('ini'|'mov'|'fin'|'nada', y, hora) · M.estado()
@@ -54,6 +55,15 @@ function Rueda(){
  mueve.vale=()=>{dado=true;acc=0;tP=tU};
  mueve.inercia=()=>dado&&!cte;                                              // el gesto ya pasó de sección y lo que queda es inercia
  return mueve}
+
+/* ===== un toque con el dedo que se mueve un poco (25-12-2026) =====
+   Nadie toca sin moverse nada. Al frenar esos píxeles para que la página no se vaya, el iPhone daba el toque por perdido: con 4 píxeles no contestaba ningún botón.
+   Si se ha frenado algo, el dedo casi no se ha movido y ha sido corto, el clic se hace aquí, y el del navegador se para para que no haya dos. */
+const Toque={PX:10,MS:700,
+ es:(g,t,e)=>g.fr&&g.mx<Toque.PX&&t-g.t<Toque.MS&&e.cancelable&&!e.touches.length,
+ pulsa(el,e){if(e)e.preventDefault();const b=el.closest&&el.closest('a,button,input,textarea,select,label,summary,[role="button"]')||el,c=b.tagName==='LABEL'?b.control:b;
+  if(c&&/^(INPUT|TEXTAREA|SELECT)$/.test(c.tagName)&&!/^(checkbox|radio|button|submit)$/.test(c.type))c.focus();
+  if(b.click)b.click();else b.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))}};
 
 /* ===== el mazo ===== */
 function Mazo(o){
@@ -140,7 +150,7 @@ function Mazo(o){
   const dy=e.deltaMode===1?e.deltaY*18:e.deltaMode===2?e.deltaY*vh():e.deltaY,den=modo==='quieto'&&!rd.inercia()&&dentroDe(e.target,sg(dy));if(!den&&e.cancelable)e.preventDefault();rueda(dy,den,e.timeStamp)},{passive:false});
 
  /* ----- el dedo ----- */
- let D=null;
+ let D=null;   // D.mx: lo más que se ha movido; D.fr: la página ha frenado algún aviso, y el iPhone ya no hará el clic
  /* la hora del propio dedo: si el navegador va atascado, los avisos llegan tarde y juntos, pero la velocidad sale bien */
  const hora=x=>{const n=performance.now();return ab(x-n)<3000?x:n};
  function agarra(y,t,y1,t1){D.base=meta;D.paseo=modo==='tramo'?sg(meta-pos):0;D.pos0=pos;D.y0=y;D.H=t1<t?[[y1,t1],[y,t]]:[[y,t]];D.mio=true;vel=0;alFin=null;marcha('dedo')}
@@ -158,15 +168,15 @@ function Mazo(o){
  const este=e=>{for(const q of e.changedTouches)if(q.identifier===D.id)return q;return null};
  document.addEventListener('touchstart',e=>{const t=hora(e.timeStamp),p=e.changedTouches[0],junto=D&&!D.fuera&&(D.mio||t-D.t<300);
   if(D)deja();if(bloq()||lupa()||(e.touches.length>1&&junto))return;                                      // dos dedos a la vez: ampliar; un dedo apoyado en el borde no estorba al otro
-  D={id:p.identifier,x:p.clientX,y:p.clientY,el:e.target,t,mio:null}},{passive:true});
- document.addEventListener('touchmove',e=>{if(!D||D.fuera||D.mio===false)return;const p=este(e),t=hora(e.timeStamp);if(!p)return;
+  D={id:p.identifier,x:p.clientX,y:p.clientY,el:e.target,t,mio:null,mx:0,fr:false}},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!D||D.fuera||D.mio===false)return;const p=este(e),t=hora(e.timeStamp);if(!p)return;D.mx=Math.max(D.mx,ab(p.clientX-D.x),ab(p.clientY-D.y));
   if(D.mio===null){const ax=ab(p.clientX-D.x),dy=p.clientY-D.y,ay=ab(dy);if(ax<1&&ay<1)return;
-   if(ax>ay*1.2){if(ax>=10||dentroDe(D.el,0,true)){D.mio=false;return}if(e.cancelable)e.preventDefault();return}  // de lado: es de la tira de fotos, no de la página
+   if(ax>ay*1.2){if(ax>=10||dentroDe(D.el,0,true)){D.mio=false;return}if(e.cancelable){e.preventDefault();D.fr=true}return}  // de lado: es de la tira de fotos, no de la página
    if(modo==='quieto'&&dentroDe(D.el,-sg(dy))){D.mio=false;return}                                          // la sección todavía se puede recorrer por dentro
-   if(e.cancelable)e.preventDefault();if(ay<5)return;agarra(p.clientY,t,D.y,D.t)}
+   if(e.cancelable){e.preventDefault();D.fr=true}if(ay<5)return;agarra(p.clientY,t,D.y,D.t)}
   if(e.cancelable)e.preventDefault();sigue(p.clientY,t)},{passive:false});
- const alza=corta=>e=>{if(!D||D.fuera||!este(e))return;if(D.mio)suelta(hora(e.timeStamp),corta);D=null};
- document.addEventListener('touchend',alza(false),{passive:true});document.addEventListener('touchcancel',alza(true),{passive:true});
+ const alza=corta=>e=>{if(!D||D.fuera||!este(e))return;const q=!corta&&Toque.es(D,hora(e.timeStamp),e)?D.el:null;if(D.mio)suelta(hora(e.timeStamp),corta||!!q);D=null;if(q)Toque.pulsa(q,e)};
+ document.addEventListener('touchend',alza(false),{passive:false});document.addEventListener('touchcancel',alza(true),{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)deja()});addEventListener('pagehide',deja);
 
  /* ----- el teclado ----- */
@@ -194,5 +204,5 @@ function Mazo(o){
  R.classList.add('mazo');mide();pinta();
  return{paso,ir,rueda,dedo,tecla,mide:remide,desplaza:k=>PN[k]._ty*vh(),conInercia:()=>rd.inercia()&&performance.now()-tW<160,
   estado:()=>{const s=TODAS[L[lim(Math.round(pos),0,ult())]],m=TODAS[L[lim(meta,0,ult())]];return{pos,modo,panel:s.k,fase:s.f,destino:m.k,faseDestino:m.f,ty:PN.map(e=>e._ty),larga:PN.map(e=>!!e._larga)}}}}
-Mazo.Rueda=Rueda;G.Mazo=Mazo;
+Mazo.Rueda=Rueda;G.Mazo=Mazo;G.Toque=Toque;   // Toque lo usa también la carta, que va en su propio marco
 })(typeof window!=='undefined'?window:globalThis);
