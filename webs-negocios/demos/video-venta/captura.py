@@ -9,6 +9,15 @@ B=os.environ.get('SITIO_URL','http://127.0.0.1:8790/'); OUT=os.path.join(sys.arg
 CAJAS={}
 async def caja(pg, nombre, sel):
     b=await pg.locator(sel).first.bounding_box(); CAJAS[nombre]=b; return b
+async def firma(pg, sel):
+    # la firma de la muestra, trazada con el dedo en el recuadro
+    b=await pg.locator(sel).bounding_box()
+    trazos=await pg.evaluate("""b=>FIRMA.split(/(?=M)/).map(d=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);
+      const l=p.getTotalLength(),k=b.height/100*.8,n=Math.ceil(l/4);return Array.from({length:n+1},(_,i)=>{const q=p.getPointAtLength(l*i/n);return[b.x+b.width*.2+q.x*k,b.y+b.height*.08+q.y*k]})})""",b)
+    for t in trazos:
+        await pg.mouse.move(*t[0]); await pg.mouse.down()
+        for q in t[1:]: await pg.mouse.move(*q)
+        await pg.mouse.up()
 async def foto(pg, nombre):
     await pg.wait_for_timeout(500)
     await pg.screenshot(path=OUT+nombre+'.jpg', type='jpeg', quality=92)
@@ -27,7 +36,7 @@ async def main():
         await cli.evaluate('scrollTo(0,0)'); await foto(cli,'cita-0'); await caja(cli,'cita-grifo','.avc:has(input[value=grifo])')
         await cli.locator('.avc:has(input[value=grifo])').click(); await hasta(cli,'fr'); await cli.wait_for_selector('[data-fr]')
         await cli.evaluate('scrollTo(0,0)'); await foto(cli,'cita-1a')
-        fr=cli.locator('[data-fr]:not([disabled])').nth(1); await fr.click(); await cli.wait_for_timeout(300)
+        fr=cli.locator('[data-fr]:not([disabled])').first; await fr.click(); await cli.wait_for_timeout(300)
         await cli.evaluate('scrollTo(0,0)')
         await caja(cli,'cita-franja','[data-fr][aria-checked=true]'); await foto(cli,'cita-1')
         await hasta(cli,'tu')
@@ -70,7 +79,7 @@ async def main():
         await tec.locator(f'[data-a=terminar][data-id="{U}"]').click(); await tec.wait_for_selector('dialog[open] #tM'); await tec.wait_for_timeout(400)
         await tec.locator('dialog[open] [data-modo=tarjeta]').click(); await tec.wait_for_timeout(300)
         await caja(tec,'tec-tarjeta','dialog[open] [data-modo=tarjeta]'); await foto(tec,'tec-5a')
-        await hoja_hasta(tec,'#tOk'); await tec.wait_for_timeout(300); await caja(tec,'tec-tok','dialog[open] #tOk'); await foto(tec,'tec-5')
+        await hoja_hasta(tec,'#tOk'); await tec.wait_for_timeout(300); await firma(tec,'#tF'); await caja(tec,'tec-tok','dialog[open] #tOk'); await foto(tec,'tec-5')
         await tec.evaluate(f"""(()=>{{document.querySelectorAll('dialog[open]').forEach(d=>d.close());return Oficio.hacer({{tipo:'terminar',id:'{U}',modo:'tarjeta',firma:FIRMA}},{{rol:'tecnico',id:'{T}'}}).ok}})()""")
         await tec.evaluate(f"location.hash='#/papel/{U}/parte'"); await tec.wait_for_timeout(900); await tec.evaluate('scrollTo(0,0)'); await foto(tec,'tec-6')
         # los cobros
