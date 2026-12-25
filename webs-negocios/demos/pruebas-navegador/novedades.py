@@ -66,6 +66,7 @@ async def main():
         es(A and A['e'] == 'curso' and A['pres']['des']['c'] == 'cita' and A['pres']['des']['pide'] > 0, 'con cita: empieza y queda la petición del cliente con su hora')
         await t.goto(B + f'app.html?papel=tecnico&tec={ctec}#/papel/{cid}/presupuesto'); await t.wait_for_selector('.papel')
         pt = await texto(t, '.papel')
+        es('Plazos' in pt and 'Este presupuesto vale hasta el' in pt and 'Acepto el presupuesto' in pt and 'No acepto el presupuesto' in pt and 'Por la empresa' in pt, 'el presupuesto lleva sus plazos, quién responde por la empresa y el sitio para aceptarlo o rechazarlo (25-12-2026)')
         es('Formulario de desistimiento' in pt and 'Pediste que lo hiciéramos ya' in pt and '14 días naturales' in pt, 'el presupuesto firmado lleva el desistimiento, la petición y el formulario')
 
         # ---------- 2. urgencia: nada que marcar, salvo si se añade un aparato nuevo ----------
@@ -256,6 +257,7 @@ async def main():
         es(t0 == 'Tarifa normal.' and t1.startswith('De noche: un 40 % más en la mano de obra'), f'el mismo presupuesto, a las 21:50 y a las 22:10: el recargo lo decide la hora de empezar ({t0!r} → {t1!r})')
         es(sum('con el 40 % de noche' in x for x in l1) == 1 and any(x.startswith('Mano de obra') and 'con el 40 % de noche' in x for x in l1), f'solo la mano de obra lleva el recargo; ni el desplazamiento ni el material ({l1})')
         await hoja_hasta(tn, '#pF'); await tn.wait_for_timeout(250); f1 = await texto(tn, '#pT2')
+        es('Empezamos en cuanto firmes y tardaremos de 1 h 10 min a 2 h. Este precio vale hasta el 17-12-2026.' in f1, f'antes de firmar, el cliente lee cuándo se empieza, lo que se tarda y hasta cuándo vale el precio ({f1!r})')
         es('La mano de obra y los trabajos a precio fijo llevan un 40 % más por ser de noche (de 22 a 6 h).' in f1, f'antes de firmar, el cliente lee cuánto es el recargo y por qué ({f1!r})')
         await firma(tn, '#pF'); await tn.click('#pOk'); await tn.wait_for_timeout(350)
         A = await cn.evaluate(AV + f"('{nid}')"); es(A and A['e'] == 'curso' and A['tot']['rec'] == 'noche' and A['tot']['total'] > 0, f"queda firmado con el recargo de noche ({A and A['tot'].get('rec')})")

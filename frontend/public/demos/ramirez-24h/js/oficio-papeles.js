@@ -19,15 +19,19 @@ const lt=l=>l.k!=='otro'?_(l.t):l.t==='Otro material'?_('Otro material'):l.t;
 const pctRec=T=>Math.round((T.por||0)*100);
 const rec=(l,T)=>!l.u||!T||!T.rec?'':(l.qr!=null?(l.un==='h'?dur(Math.round(l.qr*60)):l.qr)+' ':'')+(T.rec==='festivo'?_('con el {pct} % de festivo',{pct:pctRec(T)}):_('con el {pct} % de noche',{pct:pctRec(T)}));
 const notaRec=T=>!T||!T.rec?'':T.rec==='festivo'?_('La mano de obra y los trabajos a precio fijo llevan un {pct} % más por ser domingo o fiesta. El material no lo lleva.',{pct:pctRec(T)}):_('La mano de obra y los trabajos a precio fijo llevan un {pct} % más por ser de noche (de 22 a 6 h). El material no lo lleva.',{pct:pctRec(T)});
+/* lo que se prevé que dure un trabajo: «1 h» o «de 45 min a 2 h» */
+const tiempo=d=>d[0]===d[1]?dur(d[0]):_('de {a} a {b}',{a:dur(d[0]),b:dur(d[1])});
 /* lo que dura una garantía, dicho como se dice: «1 año», «6 meses», «2 años» (16-11-2026: antes decía siempre un año) */
 const plazo=m=>!(m>0)?'':m%12===0?(m===12?_('1 año'):_('{n} años',{n:m/12})):(m===1?_('1 mes'):_('{n} meses',{n:m}));
 /* los meses entre dos fechas («2026-11-16» y «2027-05-16»): los de la garantía de un trabajo, aunque el negocio cambie su plazo después */
 const meses=(a,b)=>typeof a==='string'&&typeof b==='string'?(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7)):0;
 
-/* los papeles que tiene un aviso: el presupuesto si se firmó, el parte si se terminó, la garantía si la tiene y el recibo si se
+/* el presupuesto de un aviso: el que se firmó o, si no lo aceptó, el que no quiso (los de antes del 25-12-2026 no lo guardaban entero) */
+const presDe=A=>A.pres||(A.noPres&&Array.isArray(A.noPres.lineas)?A.noPres:null);
+/* los papeles que tiene un aviso: el presupuesto, el parte si se terminó, la garantía si la tiene y el recibo si se
    ha cobrado algo (19-11-2026) */
 const cobrado=A=>A.e==='hecho'&&!!A.pago&&!!A.pago.cobrado&&A.tot.total>0;
-function tipos(A){if(!A||!A.tot)return[];return[A.pres&&['presupuesto',_('Presupuesto')],A.e==='hecho'&&['parte',_('Parte de trabajo')],A.gar&&['garantia',_('Garantía')],cobrado(A)&&['recibo',_('Recibo')]].filter(Boolean)}
+function tipos(A){if(!A||!A.tot)return[];return[presDe(A)&&['presupuesto',_('Presupuesto')],A.e==='hecho'&&['parte',_('Parte de trabajo')],A.gar&&['garantia',_('Garantía')],cobrado(A)&&['recibo',_('Recibo')]].filter(Boolean)}
 /* el que se enseña: el pedido si lo tiene; si no, el parte de un trabajo terminado o el primero */
 function elige(A,tipo){const T=tipos(A);if(!T.length)return'';return T.find(x=>x[0]===tipo)?tipo:A.e==='hecho'&&T.find(x=>x[0]==='parte')?'parte':T[0][0]}
 /* el nombre de un papel: qué es, de qué aviso y de qué día, p. ej. «Parte de trabajo R-0012 16-11-2026». Es el título de la página
@@ -45,11 +49,15 @@ const formulario=(N,que)=>'<div class="fdes"><h3>'+_('Formulario de desistimient
 function doc(A,tipo,o){const K=o.K,N=o.N,cfg=o.cfg,firmaSvg=o.firmaSvg,foto=typeof o.foto==='function'?o.foto:(x=>x),f=K.fechaCorta;
  tipo=elige(A,tipo);if(!tipo)return'';
  const c=A.cli,av=cfg.av[A.av]||{n:''},t=cfg.tec[A.tec]||{n:'',ap:''};
- const cab=cabDe(N);
- const cli='<div class="dos"><div><h2>'+_('Cliente')+'</h2><p><b>'+esc(K.nomCli(c))+'</b><br>'+esc(c.dir)+'<br>'+esc(c.cp)+' '+esc(N.ciudad)+' · '+K.telBonito(c.tel)+'</p></div><div><h2>'+_('Trabajo')+'</h2><p>'+esc(_(av.n))+'<br>'+_('Técnico: {quien}',{quien:esc((t.n+' '+t.ap).trim())})+'<br>'+(A.cita?_('Con cita'):_('Aviso urgente'))+(A.tot.rec==null?'':' · '+(A.tot.rec==='festivo'?_('recargo de festivo'):A.tot.rec?_('recargo de noche'):_('tarifa normal')))+'</p></div></div>';
+ const cab=cabDe(N),tar=r=>r==null?'':' · '+(r==='festivo'?_('recargo de festivo'):r?_('recargo de noche'):_('tarifa normal'));
+ const PR=tipo==='presupuesto'?presDe(A):null,cli='<div class="dos"><div><h2>'+_('Cliente')+'</h2><p><b>'+esc(K.nomCli(c))+'</b><br>'+esc(c.dir)+'<br>'+esc(c.cp)+' '+esc(N.ciudad)+' · '+K.telBonito(c.tel)+'</p></div><div><h2>'+_('Trabajo')+'</h2><p>'+esc(_(av.n))+'<br>'+_('Técnico: {quien}',{quien:esc((t.n+' '+t.ap).trim())})+'<br>'+(A.cita?_('Con cita'):_('Aviso urgente'))+tar((PR||A.tot).rec)+'</p></div></div>';
  const lin=(L,T)=>L.map(l=>'<div class="lin"><span>'+esc(lt(l))+'</span><b>'+(l.con||l.gar?_('Incluido'):K.eur(l.imp))+'</b>'+(lq(l)||rec(l,T)||l.con||l.gar?'<small>'+[lq(l),rec(l,T),l.con?_('va en tu contrato de mantenimiento'):'',l.gar?_('va en la garantía'):''].filter(Boolean).join(' · ')+'</small>':'')+'</div>').join('');
  const tot=T=>'<div class="tot"><span>'+_('Total')+'</span><span class="num">'+K.eur(T.total)+'</span></div><p class="iva">'+_('IVA del {tipo} % incluido: base {base} + IVA {iva}',{tipo:T.tipo,base:K.eur(T.base),iva:K.eur(T.iva)})+(T.motivo==='material'?'. '+_('El material pasa del 40 % del trabajo.'):T.motivo==='local'?'. '+_('Local o vivienda de menos de dos años.'):'')+'</p>'+(T.rec?'<p class="iva">'+notaRec(T)+'</p>':'');
  const fir=(x,txt)=>x?'<div class="fir">'+firmaSvg(x.firma)+'<small>'+_('{quien} el {fecha} a las {hora}',{quien:txt,fecha:f(K.madrid(x.t).date),hora:K.hora(x.t)})+'</small></div>':'';
+ const hueco='<div class="fir"><span class="hue"></span><small>'+_('Fecha y firma')+': …………</small></div>';
+ /* los plazos y quién responde por la empresa (Ley 22/2010, art. 251-3.3 d, e y f): lo que se guardó al enseñar el presupuesto */
+ const plazos=X=>!X.vale||!Array.isArray(X.dura)?'':'<h2>'+_('Plazos')+'</h2><p>'+_('Inicio previsto: el {fecha}, en cuanto lo aceptes.',{fecha:f(K.madrid(X.t).date)})+' '+_('Duración prevista: {tiempo}.',{tiempo:tiempo(X.dura)})+' '+_('Este presupuesto vale hasta el {fecha}.',{fecha:f(X.vale)})+'</p>'+
+  '<h2>'+_('Por la empresa')+'</h2><p>'+_('{quien}, en nombre de {razon}, el {fecha} a las {hora}.',{quien:esc((t.n+' '+t.ap).trim()),razon:esc(N.razon),fecha:f(K.madrid(X.t).date),hora:K.hora(X.t)})+'</p>';
  /* el desistimiento (ley de consumidores). Texto provisional hasta que lo revise el abogado */
  const ley=c=>c==='cita'?_('Tienes 14 días naturales desde la firma para desistir de este trabajo sin dar ningún motivo, con el formulario de abajo o como prefieras.')
   :c==='urgente+'?_('La reparación urgente que pediste no tiene derecho de desistimiento (artículo 103 h de la ley de consumidores).')+' '+_('Lo añadido que no es la reparación sí lo tiene: 14 días naturales desde la firma, con el formulario de abajo o como prefieras.')
@@ -65,9 +73,12 @@ function doc(A,tipo,o){const K=o.K,N=o.N,cfg=o.cfg,firmaSvg=o.firmaSvg,foto=type
   return'<h2>'+_('Desistimiento')+'</h2><p>'+ley(c)+'</p>'+(P.pide?'<p>'+_('Pediste que lo hiciéramos ya, el {fecha} a las {hora}, sabiendo que, cuando esté hecho, ya no podrás desistir. Si desistes antes de que acabemos, pagas la parte hecha.',{fecha:f(K.madrid(P.pide).date),hora:K.hora(P.pide)})+'</p>':'')+
    (K.pideYa(c)?formulario(N,que):'')};
  let d='';
- if(tipo==='presupuesto')d='<h1>'+_('Presupuesto')+'</h1><p class="dn">'+_('N.º {num} · {fecha}, {hora}',{num:'P-'+A.id,fecha:f(K.madrid(A.pres.t).date),hora:K.hora(A.pres.t)})+'</p>'+cli+'<h2>'+_('Lo que se va a hacer')+'</h2>'+lin(A.pres.lineas,A.pres)+tot(A.pres)+'<h2>'+_('Aceptado por el cliente')+'</h2>'+fir(A.pres,_('Firmado en el móvil del técnico'))+
+ if(tipo==='presupuesto')d='<h1>'+_('Presupuesto')+'</h1><p class="dn">'+_('N.º {num} · {fecha}, {hora}',{num:'P-'+A.id,fecha:f(K.madrid(PR.t).date),hora:K.hora(PR.t)})+'</p>'+cli+'<h2>'+_('Lo que se va a hacer')+'</h2>'+lin(PR.lineas,PR)+tot(PR)+plazos(PR)+
+  /* aceptar y rechazar, con el mismo sitio para firmar (art. 251-3.3 g). En el que no se ha firmado, el hueco */
+  '<div class="dos sn"><div><h3>'+_('Acepto el presupuesto')+'</h3>'+(A.pres?fir(A.pres,_('Firmado en el móvil del técnico')):hueco)+'</div><div><h3>'+_('No acepto el presupuesto')+'</h3>'+
+   (A.pres?hueco:PR.firma?fir(PR,_('Firmado en el móvil del técnico')):'<div class="fir"><span class="hue"></span><small>'+_('No aceptado el {fecha} a las {hora}, sin firma',{fecha:f(K.madrid(PR.t).date),hora:K.hora(PR.t)})+'</small></div>')+'</div></div>'+
   (A.amp?'<h2>'+_('Ampliaciones firmadas después')+'</h2>'+A.amp.map(m=>'<div class="lin"><span>'+m.lineas.map(l=>esc(lt(l))+(lq(l)?', '+lq(l):'')+(rec(l,m)?', '+rec(l,m):'')).join(' · ')+'</span><b>+ '+K.eur(m.dif)+'</b><small>'+_('Firmada a las {hora}',{hora:K.hora(m.t)})+(m.des&&m.des.pide?'. '+_('Pidió que se hiciera ya, sabiendo que, hecho, ya no podrá desistir'):'')+(Math.abs(m.dif-m.lineas.reduce((s,l)=>s+l.imp,0))>m.lineas.length?'. '+_('Incluye el cambio de IVA de todo el trabajo'):'')+'</small></div>').join(''):'')+
-  desist(A)+'<p class="pie">'+_('Precio cerrado antes de empezar. Si durante el trabajo hace falta algo más, se dice el precio y se firma antes de hacerlo.')+'</p><p class="sello">'+_('Precio cerrado')+'</p>';
+  desist(A)+'<p class="pie">'+_('Precio cerrado antes de empezar. Si durante el trabajo hace falta algo más, se dice el precio y se firma antes de hacerlo.')+'</p><p class="sello">'+(A.pres?_('Precio cerrado'):_('No aceptado'))+'</p>';
  else if(tipo==='parte')d='<h1>'+_('Parte de trabajo')+'</h1><p class="dn">'+_('N.º {num} · {fecha}',{num:A.id,fecha:f(K.madrid(A.fin).date)})+'</p>'+cli+'<h2>'+_('Tiempos')+'</h2><p>'+_('Aviso: {aviso} · Llegada: {llegada} · Fin: {fin}',{aviso:K.hora(A.t),llegada:K.hora(A.ini||A.fin),fin:K.hora(A.fin)})+(A.sinTrabajo?'':' · '+_('Trabajo: {tiempo}',{tiempo:dur(A.min||0)}))+'</p>'+
   '<h2>'+(A.sinTrabajo?_('El cliente no aceptó el presupuesto'):_('Trabajo y material'))+'</h2>'+lin(A.tot.lineas,A.tot)+tot(A.tot)+(A.rebajas&&A.rebajas.length?'<p class="iva">'+A.rebajas.map(r=>_('Precio rebajado el {fecha}, de {antes} a {ahora}: {motivo}',{fecha:f(K.madrid(r.t).date),antes:K.eur(r.antes),ahora:K.eur(r.ahora),motivo:esc(r.motivo)})).join('<br>')+'</p>':'')+
   '<h2>'+_('Pago')+'</h2><p>'+(A.tot&&!A.tot.total?(A.enGar?_('No hay nada que pagar: va en la garantía.'):_('No hay nada que pagar: va en tu contrato de mantenimiento.')):A.pago&&A.pago.cobrado?_('Cobrado el {fecha}: {modo}.',{fecha:f(K.madrid(A.pago.t).date),modo:_(PAGO[A.pago.modo]||'').toLowerCase()}):_('Pendiente de pago.'))+'</p>'+
@@ -103,5 +114,5 @@ function contrato(C,o){if(!C||!Array.isArray(C.per)||!C.per.length)return'';cons
   '<h2>'+_('Aceptado por el cliente')+'</h2>'+(C.acepta==='firma'&&C.firma?'<div class="fir">'+firmaSvg(C.firma)+'<small>'+_('Firmado el {fecha} a las {hora}',{fecha:f(alta),hora:K.hora(C.t)})+'</small></div>':'<p>'+_('Aceptado por mensaje el {fecha} a las {hora}.',{fecha:f(alta),hora:K.hora(C.t)})+'</p>')+
   '<p class="pie">'+_('Este papel no es una factura. La factura de la cuota la emite {razon} con su programa de facturas.',{razon:esc(N.razon)})+'</p>'}
 
-g.OficioPapeles={tipos,elige,nombre,doc,contrato,esc,PAGO,dur,lq,rec,notaRec,plazo,meses};
+g.OficioPapeles={tipos,elige,nombre,doc,contrato,esc,PAGO,dur,lq,rec,notaRec,tiempo,plazo,meses};
 })(globalThis);

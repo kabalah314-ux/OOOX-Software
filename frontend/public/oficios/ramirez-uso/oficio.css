@@ -144,6 +144,10 @@ dialog.hoja.llena{max-height:100svh;height:100svh;border-radius:0}
 .doc .iva{font-size:.9375rem;color:var(--tinta-2);text-align:right;margin-top:4px}
 .doc .fir{display:grid;gap:4px;margin-top:8px}
 .doc .fir svg{width:200px;height:74px;border-bottom:1px solid var(--tinta)}
+.doc .sn{gap:12px;margin-top:20px}   /* aceptar y no aceptar el presupuesto: dos cajas iguales */
+.doc .sn>div{min-width:0;padding:10px 12px 12px;border:1px solid var(--raya);border-radius:8px}
+.doc .sn h3{font:600 1rem/1.2 var(--fb);margin:0}
+.doc .sn .fir svg,.doc .sn .hue{display:block;width:100%;max-width:200px;height:74px;border-bottom:1px solid var(--tinta)}
 .doc .fir small,.doc .pie{font-size:.875rem;color:var(--tinta-2)}
 .doc .pie{margin-top:22px;padding-top:12px;border-top:1px solid var(--raya)}
 .doc .gran{font:800 4.4rem/.9 var(--fd)}

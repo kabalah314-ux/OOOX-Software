@@ -358,8 +358,15 @@ async def main():
         await to.uncheck('#pLoc'); await to.wait_for_timeout(100)
         await to.click('#pNo'); await to.wait_for_selector('#nM')
         es(await to.locator('#nOk').is_disabled(), 'no acepta: hay que decir cómo paga el desplazamiento')
+        # si quiere, firma que no lo acepta (25-12-2026): es opcional, y su presupuesto queda con la firma en «No acepto»
+        es('No acepto el presupuesto: firma (opcional)' in await to.locator('dialog[open]').inner_text(), 'no acepta: se le puede pedir que lo firme, y es opcional')
+        await firma(to, '#nF'); await to.click('#nB'); await firma(to, '#nF')
         await to.click('#nM [data-modo=efectivo]'); await to.click('#nOk'); await to.wait_for_timeout(300)
         A = await aviso(to, 'R-0143')
+        await to.goto(B + 'app.html?papel=tecnico&tec=omar#/papel/R-0143/presupuesto'); await to.wait_for_selector('.doc'); dn = await to.locator('.doc').inner_text()
+        caj = await to.evaluate("[...document.querySelectorAll('.doc .sn>div')].map(e=>{const r=e.getBoundingClientRect(),f=e.querySelector('svg,.hue').getBoundingClientRect();return{t:e.querySelector('h3').textContent,w:Math.round(r.width),h:Math.round(f.height),fw:Math.round(f.width),firma:!!e.querySelector('svg path')}})")
+        es(len((A['noPres'].get('firma') or '')) > 20 and [x['t'] for x in caj] == ['Acepto el presupuesto', 'No acepto el presupuesto'] and [x['firma'] for x in caj] == [False, True] and caj[0]['w'] == caj[1]['w'] and caj[0]['h'] == caj[1]['h'] and caj[0]['fw'] == caj[1]['fw'], f'no acepta: su presupuesto queda guardado, con la firma en «No acepto» y las dos cajas iguales ({caj})')
+        es('Este presupuesto vale hasta el' in dn and 'Duración prevista' in dn and 'Por la empresa' in dn and await to.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), 'el presupuesto dice hasta cuándo vale, lo que se tarda y quién responde por la empresa, y cabe en el móvil')
         # lo que se cobra es el desplazamiento del catálogo, tal cual, a cualquier hora: la visita no lleva recargo ni de noche ni en festivo
         esp = await to.evaluate("Math.round(OFICIO_NEGOCIO.catalogo[OFICIO_NEGOCIO.sinTrabajo].p10*100)")
         es(A['e'] == 'hecho' and A.get('sinTrabajo') and A['tot']['total'] == esp and A['tot']['rec'] == '' and not A.get('gar'), f"no acepta: solo el desplazamiento anunciado ({esp / 100:.2f} €), sin recargo y sin garantía (cobrado {A['tot']['total'] / 100:.2f} €)")

@@ -29,6 +29,7 @@ Ramírez): eso es OOOX Local, aparte. La copia solo trae la cita, la app y la zo
   También el recargo de noche o festivo, si lo cobra: uno solo, en tanto por ciento, sobre la mano de obra y los trabajos a
   precio fijo de lo que se hace entero de 22 a 6 h, en domingo o en fiesta. Cobrar por la urgencia no se puede (Ley 22/2010
   de Catalunya, art. 251-7): si hoy lo cobra, se le explica y no se pone. El desplazamiento y el material no llevan recargo.
+- **Cuántos días vale un presupuesto** (`validezDias`): si no lo dice, 30, que es el mínimo legal en aparatos como un termo.
 - **Los festivos de su municipio:** el calendario laboral oficial y los dos festivos locales. No se copian de otro
   negocio sin mirarlos.
 - **El equipo:** de cada técnico, nombre, apellidos, horario de la semana, si hace guardias y quién es el dueño.

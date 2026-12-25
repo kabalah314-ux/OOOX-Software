@@ -530,8 +530,26 @@ function hPrecio(A, ampliar) {
     $('#pT', d).innerHTML =
       tot + (T.motivo === 'material' ? '<p class="sube">El material pasa del 40 % del trabajo: Hacienda pide el IVA del 21 % en todo el trabajo.</p>' : '');
     /* lo que lee el cliente antes de firmar: el total y, si hay recargo, por qué, en su idioma */
+    const pz = K.plazosDe(cfg, A.av, lin, Date.now()),
+      plz = ampliar
+        ? ''
+        : '<p class="dn" id="pPz"' +
+          (A.idioma ? ' lang="' + A.idioma + '"' : '') +
+          '>' +
+          esc(
+            conIdioma(A.idioma, () =>
+              _c(
+                'Empezamos en cuanto firmes y tardaremos {tiempo}. Este precio vale hasta el {fecha}.',
+                { tiempo: OficioPapeles.tiempo(pz.dura), fecha: K.fechaCorta(pz.vale) },
+                A.idioma
+              )
+            )
+          ) +
+          '</p>';
     $('#pT2', d).innerHTML =
-      tot + (rec ? '<p class="dn"' + (A.idioma ? ' lang="' + A.idioma + '"' : '') + '>' + esc(conIdioma(A.idioma, () => OficioPapeles.notaRec(solo))) + '</p>' : '');
+      tot +
+      plz +
+      (rec ? '<p class="dn"' + (A.idioma ? ' lang="' + A.idioma + '"' : '') + '>' + esc(conIdioma(A.idioma, () => OficioPapeles.notaRec(solo))) + '</p>' : '');
     $('#pD', d).innerHTML = bDes();
     if (cambia && pad && !pad.vacia()) {
       pad.borrar();
@@ -607,6 +625,21 @@ function hPrecio(A, ampliar) {
 function hNoAcepta(A, local, lin, rec) {
   let modo = '';
   const pres = Array.isArray(lin) && lin.length ? { pres: { lineas: lin, rec: rec || '' } } : {};
+  /* si quiere, firma que no lo acepta: su presupuesto queda con la firma en «No acepto» (25-12-2026). Es opcional */
+  const cajaF = pres.pres
+    ? '<div class="firma"><div class="fh"><span class="lb"' +
+      (A.idioma ? ' lang="' + A.idioma + '"' : '') +
+      '>' +
+      esc(_c('No acepto el presupuesto: firma (opcional)', null, A.idioma)) +
+      '</span><button class="txt" id="nB" type="button">Borrar</button></div><canvas id="nF" aria-label="Zona para firmar con el dedo"></canvas></div>'
+    : '';
+  const ponF = d => {
+      if (!cajaF) return () => ({});
+      const pad = Oficio.firma($('#nF', d));
+      pad.medir();
+      $('#nB', d).onclick = () => pad.borrar();
+      return () => (pad.vacia() ? {} : { firma: pad.ruta() });
+    };
   /* la visita, a su precio de siempre: sin recargo a ninguna hora */
   const T = K.precio(cfg, [{ k: N.sinTrabajo, q: 1 }], { local, gratis: K.gratisDe(A), garan: K.garanDe(A) });
   if (!T.total) {
@@ -614,10 +647,14 @@ function hNoAcepta(A, local, lin, rec) {
       hc('No acepta el precio') +
         '<div class="hb"><p>' +
         (A.enGar ? 'La visita va en la garantía: no se cobra nada.' : 'El desplazamiento va en su contrato de mantenimiento: no se cobra nada.') +
-        '</p></div><div class="hp"><button class="btn pri ancho" id="nOk">Cerrar el aviso</button></div>'
+        '</p>' +
+        cajaF +
+        '</div><div class="hp"><button class="btn pri ancho" id="nOk">Cerrar el aviso</button></div>',
+      { papel: 1, fijo: 1 }
     );
+    const fz = ponF(d);
     $('#nOk', d).onclick = () => {
-      if (hacer(Object.assign({ tipo: 'noacepta', id: A.id, local }, pres)).ok) {
+      if (hacer(Object.assign({ tipo: 'noacepta', id: A.id, local }, pres, fz())).ok) {
         d.close();
         toast(A.enGar ? 'Aviso cerrado: va en garantía, no se cobra nada.' : 'Aviso cerrado: va en su contrato, no se cobra nada.');
       }
@@ -632,9 +669,12 @@ function hNoAcepta(A, local, lin, rec) {
       T.tipo +
       ' % incluido</p><div class="campo"><span class="lb">¿Cómo paga?</span><div id="nM">' +
       modos(['efectivo', 'tarjeta', 'bizum', 'pendiente'], '') +
-      '</div></div></div><div class="hp"><button class="btn pri ancho" id="nOk" disabled>Cerrar el aviso</button></div>',
+      '</div></div>' +
+      cajaF +
+      '</div><div class="hp"><button class="btn pri ancho" id="nOk" disabled>Cerrar el aviso</button></div>',
     { papel: 1, fijo: 1 }
   );
+  const fz = ponF(d);
   d.addEventListener('click', e => {
     const b = e.target.closest('[data-modo],#nOk');
     if (!b) return;
@@ -642,7 +682,7 @@ function hNoAcepta(A, local, lin, rec) {
       modo = b.dataset.modo;
       $('#nM', d).innerHTML = modos(['efectivo', 'tarjeta', 'bizum', 'pendiente'], modo);
       $('#nOk', d).disabled = false;
-    } else if (hacer(Object.assign({ tipo: 'noacepta', id: A.id, modo, local }, pres)).ok) {
+    } else if (hacer(Object.assign({ tipo: 'noacepta', id: A.id, modo, local }, pres, fz())).ok) {
       d.close();
       toast('Aviso cerrado: solo el desplazamiento.');
     }

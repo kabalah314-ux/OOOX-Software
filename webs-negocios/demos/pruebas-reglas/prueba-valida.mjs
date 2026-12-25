@@ -22,6 +22,8 @@ const ROTOS = [
   ['la serie en minúsculas', N => { N.serie = 'r1' }],
   ['un teléfono de tres cifras', N => { N.tel = '123' }],
   ['un NIF sin letra', N => { N.nif = '12345678' }],
+  ['un presupuesto que no vale ningún día', N => { N.validezDias = 0 }],
+  ['la validez del presupuesto escrita como texto', N => { N.validezDias = '15' }],
   ['un horario de tarifa propio', N => { N.tarifa.dia = [480, 1200] }],
   ['un recargo del 101 %', N => { N.tarifa.recargo = 1.01 }],
   ['un recargo negativo', N => { N.tarifa.recargo = -.1 }],

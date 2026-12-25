@@ -1211,7 +1211,7 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
     es(c1.ok && rk.ok && c2.ok && !GK(k1).con, 'el alta de otro cliente no toca los avisos que no son suyos') }
   // lo de dentro no lo ve el cliente
   const vc = K.vistaCliente(SG, cfg, g5), pf = K.perfilCliente(SG, cfg, '600000506');
-  es(!('noPres' in vc) && !('noMsg' in vc) && !('prox' in K.vistaCliente(SG, cfg, g2)) && pf && !pf.avisos.some(a => 'msgs' in a || (a.noPres && !['t,total', 't,total,rec'].includes(Object.keys(a.noPres).join()))) && pf.avisos.some(a => a.noPres), 'el cliente no ve los apuntes del seguimiento; del presupuesto que no aceptó, solo la fecha, el total y si llevaba recargo (para hacerlo desde su zona, 19-11-2026)');
+  es(!('noPres' in vc) && !('noMsg' in vc) && !('prox' in K.vistaCliente(SG, cfg, g2)) && pf && !pf.avisos.some(a => 'msgs' in a || (a.noPres && ('lin' in a.noPres || !Array.isArray(a.noPres.lineas)))) && pf.avisos.some(a => a.noPres), 'el cliente no ve los apuntes del seguimiento; el presupuesto que no aceptó, como en su papel, sin las claves con que se guarda');
   // «cada», solo si vale
   const NC = JSON.parse(JSON.stringify(N)); NC.catalogo.revinst.cada = 2; NC.catalogo.desp.cada = 61; NC.catalogo.mo.cada = 12.5; NC.catalogo.grifo.cada = '12';
   const cc = K.cfgDe(NC);
@@ -1859,7 +1859,31 @@ es(ap({ tipo: 'cancelar', id: r.id }, C).err === 'estado', 'ni una vez terminado
   // el presupuesto que no aceptó de noche: su zona sabe que llevaba recargo
   const nB = abre('2026-11-30T22:00'); a('2026-11-30T22:30'); ap({ tipo: 'noacepta', id: nB, modo: 'efectivo', pres: { lineas: L1, rec: 'noche' } }, T('omar')); const zB = K.perfilCliente(S, cfg, A(nB).cli.tel).avisos[0];
   const nC = abre('2026-12-01T10:00'); a('2026-12-01T10:30'); ap({ tipo: 'noacepta', id: nC, modo: 'efectivo', pres: { lineas: L1, rec: 'noche' } }, T('omar')); const zC = K.perfilCliente(S, cfg, A(nC).cli.tel).avisos[0];
-  es(A(nB).tot.total === 3000 && A(nB).noPres.total === 10500 && JSON.stringify(zB.noPres) === JSON.stringify({ t: A(nB).noPres.t, total: 10500, rec: 'noche' }) && A(nC).noPres.total === 8700 && !('rec' in A(nC).noPres) && !('rec' in zC.noPres), 'el presupuesto que no aceptó guarda si llevaba recargo, y el cliente lo ve; de día, no lo lleva aunque lo diga el móvil');
+  es(A(nB).tot.total === 3000 && A(nB).noPres.total === 10500 && zB.noPres.total === 10500 && zB.noPres.rec === 'noche' && zB.noPres.t === A(nB).noPres.t && A(nC).noPres.total === 8700 && A(nC).noPres.rec === '' && zC.noPres.rec === '', 'el presupuesto que no aceptó guarda si llevaba recargo, y el cliente lo ve; de día, no lo lleva aunque lo diga el móvil');
+}
+
+// ---------- 61. lo que tiene que decir un presupuesto (25-12-2026; Ley 22/2010, art. 251-3.3): hasta cuándo vale, cuándo se empieza y
+//      cuánto se tarda, quién responde por la empresa y el mismo sitio para aceptarlo que para rechazarlo. El rechazado también se guarda ----------
+{ const P = globalThis.OficioPapeles, o = { K, N, cfg, firmaSvg: d => '<svg data-f="' + d + '"></svg>' }, L1 = [{ k: 'desp' }, { k: 'mo', q: 1 }, { k: 'juntas' }], veces = (s, x) => s.split(x).length - 1;
+  empieza(); let nt = 0; const abre = av => { const id = ap({ tipo: 'pedir', av: av || 'fuga', cli: Object.assign({}, montse, { tel: '6000007' + String(++nt).padStart(2, '0') }) }, CLI).id; ap({ tipo: 'asignar', id, tec: 'omar' }, C); ap({ tipo: 'voy', id }, T('omar')); return id };
+  const s1 = abre(); ap({ tipo: 'empezar', id: s1, pres: { lineas: L1, firma: F } }, T('omar')); let h = P.doc(A(s1), 'presupuesto', o);
+  es(A(s1).pres.vale === '2026-12-10' && A(s1).pres.dura.join() === '70,120' && h.includes('Inicio previsto: el 10-11-2026, en cuanto lo aceptes. Duración prevista: de 1 h 10 min a 2 h. Este presupuesto vale hasta el 10-12-2026.'), 'el presupuesto dice cuándo se empieza, lo que se prevé que dure y hasta cuándo vale (30 días)');
+  es(h.includes('<h2>Por la empresa</h2><p>Omar Benali, en nombre de ' + N.razon + ', el 10-11-2026 a las ' + K.hora(A(s1).pres.t) + '.</p>'), 'y quién responde por la empresa, con la fecha');
+  es(veces(h, '<h3>Acepto el presupuesto</h3><div class="fir"><svg') === 1 && veces(h, '<h3>No acepto el presupuesto</h3><div class="fir"><span class="hue">') === 1 && veces(h, '<svg') === 1 && h.includes('Precio cerrado</p>') && !h.includes('>No aceptado'), 'firmado en «Acepto»; «No acepto», con su sitio igual, vacío');
+  ap({ tipo: 'terminar', id: s1, modo: 'tarjeta' }, T('omar'));
+  es(K.previsto(cfg, 'fuga', [{ k: 'mo', q: 3 }]).join() === '190,190' && P.tiempo([190, 190]) === '3 h 10 min' && P.tiempo([45, 60]) === 'de 45 min a 1 h' && K.previsto(cfg, 'grifo', [{ k: 'grifo' }]).join() === '40,70', 'lo previsto sale de la avería y de las líneas, lo que sea más');
+  const val = x => K.cfgDe(Object.assign({}, N, { validezDias: x })).validez;
+  es(val(45) === 45 && val(1) === 1 && [0, 366, '20', 1.5, undefined].every(x => val(x) === 30) && K.plazosDe(K.cfgDe(Object.assign({}, N, { validezDias: 15 })), 'fuga', L1, t).vale === '2026-11-25', 'los días que vale los pone el negocio; si no, 30');
+  // no lo acepta: su presupuesto queda entero, con su firma en «No acepto» si la da
+  const s2 = abre(), r2 = ap({ tipo: 'noacepta', id: s2, modo: 'efectivo', firma: F, pres: { lineas: L1 } }, T('omar')), s3 = abre(), r3 = ap({ tipo: 'noacepta', id: s3, modo: 'efectivo', firma: 'M1 1', pres: { lineas: L1 } }, T('omar'));
+  h = P.doc(A(s2), 'presupuesto', o); const h3 = P.doc(A(s3), 'presupuesto', o);
+  es(r2.ok && A(s2).noPres.firma === F && A(s2).h.some(x => x.txt === 'No acepta el precio, y lo firma. Solo el desplazamiento: 30,00 €') && P.tipos(A(s2)).map(x => x[0]).join() === 'presupuesto,parte,recibo' && P.elige(A(s2), '') === 'parte', 'si no lo acepta, puede firmarlo: queda apuntado, y su presupuesto está entre sus papeles');
+  es(h.includes('87,00 €') && h.includes('Mano de obra') && h.includes('vale hasta el 10-12-2026') && veces(h, '<h3>Acepto el presupuesto</h3><div class="fir"><span class="hue">') === 1 && veces(h, '<h3>No acepto el presupuesto</h3><div class="fir"><svg data-f="' + F) === 1 && h.includes('>No aceptado</p>') && !h.includes('Precio cerrado</p>') && !h.includes('Desistimiento</h2>'), 'el papel del rechazado: lo que se iba a hacer, su precio, sus plazos y la firma en «No acepto»');
+  es(r3.ok && !('firma' in A(s3).noPres) && h3.includes('No aceptado el 10-11-2026 a las ' + K.hora(A(s3).noPres.t) + ', sin firma') && !h3.includes('<svg') && A(s3).h.some(x => x.txt === 'No acepta el precio. Solo el desplazamiento: 30,00 €'), 'sin firma (o con un garabato), se dice que no lo aceptó y cuándo');
+  const z2 = K.perfilCliente(S, cfg, A(s2).cli.tel).avisos[0]; es(!('lin' in z2.noPres) && P.doc(z2, 'presupuesto', o) === h, 'el cliente ve en su zona el mismo papel');
+  // los de antes: ni plazos inventados ni un papel que no estaba guardado
+  const v1 = JSON.parse(JSON.stringify(A(s1))); delete v1.pres.vale; delete v1.pres.dura; const v2 = JSON.parse(JSON.stringify(A(s2))); v2.noPres = { t: v2.noPres.t, total: 8700, lin: [] };
+  es(!/Plazos|Por la empresa/.test(P.doc(v1, 'presupuesto', o)) && P.doc(v1, 'presupuesto', o).includes('Acepto el presupuesto') && P.tipos(v2).map(x => x[0]).join() === 'parte,recibo', 'los presupuestos de antes salen sin plazos inventados, y los rechazados de antes, sin papel');
 }
 
 console.log(`${mal ? 'MAL' : 'BIEN'}: ${ok} comprobaciones pasan${mal ? ', ' + mal + ' fallan' : ''}.`);

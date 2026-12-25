@@ -10,7 +10,8 @@
 g.OFICIO_NEGOCIO={
  id:'ramirez',serie:'R',nombre:'Ramírez 24 h',marca:['Ramírez','24 h'],razon:'Ramírez Fontaneros, S. L.',nif:'B00000000',dir:'Taller en Sants, Barcelona',ciudad:'Barcelona',tel:'930 00 00 00',
  resenas:'g.page/r/ramirez24h-demo/review',
- pack:'pro',garantiaMeses:12,sinTrabajo:'desp',
+ /* validezDias: los días que vale un presupuesto desde que se enseña (sin poner, 30: el mínimo legal en aparatos como un termo) */
+ pack:'pro',garantiaMeses:12,validezDias:30,sinTrabajo:'desp',
  /* el cliente cambia o cancela su cita desde su zona hasta 24 horas antes; después, llamando. Si cancela tarde, lo que se le
     cobra (una línea del catálogo; sin poner, nada): aquí, el desplazamiento. La zona se lo dice antes (19-11-2026) */
  cancelaTarde:'desp',

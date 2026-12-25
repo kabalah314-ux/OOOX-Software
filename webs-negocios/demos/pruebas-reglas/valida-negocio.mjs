@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { TODOS as BASE } from '../../oficios-base/servicios.mjs';   // la base de servicios de OOOX: para «base» del catálogo
 
 const ID = /^[a-z][a-z0-9_-]{0,23}$/, FECHA = /^\d{4}-\d{2}-\d{2}$/;
-const CLAVES = ['id', 'serie', 'nombre', 'marca', 'razon', 'nif', 'dir', 'ciudad', 'tel', 'email', 'resenas', 'pack', 'garantiaMeses', 'sinTrabajo', 'cancelaTarde', 'tarifa', 'festivos', 'tecnicos', 'zonas', 'franjas', 'cupo', 'catalogo', 'averias', 'horario', 'citas', 'mapa', 'prueba', 'servidor', 'mantenimiento', 'furgoneta', 'textos', 'pago', 'publico'];
+const CLAVES = ['id', 'serie', 'nombre', 'marca', 'razon', 'nif', 'dir', 'ciudad', 'tel', 'email', 'resenas', 'pack', 'garantiaMeses', 'validezDias', 'sinTrabajo', 'cancelaTarde', 'tarifa', 'festivos', 'tecnicos', 'zonas', 'franjas', 'cupo', 'catalogo', 'averias', 'horario', 'citas', 'mapa', 'prueba', 'servidor', 'mantenimiento', 'furgoneta', 'textos', 'pago', 'publico'];
 const esTexto = (x, min = 1, max = 200) => typeof x === 'string' && x.trim().length >= min && x.length <= max;
 /* una cuenta IBAN bien escrita: letras del país, dos cifras de control y el resto, y el control (módulo 97) cuadra */
 const ibanOk = x => { if (typeof x !== 'string') return false; const s = x.replace(/\s/g, '').toUpperCase();
@@ -63,6 +63,9 @@ export function valida(N, K, hoy) {
     }
   } else A('pago: sin Bizum ni cuenta, el recordatorio del cobro pide al cliente que conteste para saber cómo pagar.');
   if (N.zona != null && N.zona !== 'Europe/Madrid') E('zona: la app solo trabaja hoy con la hora peninsular (Europe/Madrid). Canarias necesita un cambio en las reglas.');
+
+  if (N.validezDias !== undefined && !(esEntero(N.validezDias) && N.validezDias >= 1 && N.validezDias <= 365)) E('validezDias: los días que vale un presupuesto, un número entero de 1 a 365 (sin ponerlo, 30).');
+  else if (N.validezDias < 30) A('validezDias: menos de 30 días. En aparatos domésticos (un termo, un calentador) el mínimo legal son 30 (RD 58/1988, art. 3.2).');
 
   // ---- la tarifa: un solo recargo, el de noche o festivo (25-12-2026; Ley 22/2010, art. 251-7). La prisa no se puede cobrar, y
   // las horas de la noche (de 22 a 6) las pone la ley, no el negocio

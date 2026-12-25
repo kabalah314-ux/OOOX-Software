@@ -36,7 +36,7 @@
 'use strict';
 const TZ='Europe/Madrid',ESQ=4,MIN=60000;
 /* La versión del código común. Cada copia se la dice a OOOX al abrir «Mejoras»: así se sabe qué copia lleva qué. */
-const VERSION='2026.12.25a';   /* la fecha del cambio y, si ese día hay más de uno, una letra */
+const VERSION='2026.12.25b';   /* la fecha del cambio y, si ese día hay más de uno, una letra */
 const PAGOS=['efectivo','tarjeta','bizum','transferencia','pendiente'];
 /* un correo que se puede usar (19-11-2026): algo, una arroba, algo, un punto y al menos dos letras */
 const EMAIL=/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/;
@@ -97,6 +97,9 @@ function cfgDe(N){const vacio=()=>Object.create(null),limpio=o=>Object.assign(va
  const kits=vacio();N.tecnicos.forEach(x=>{if(x.furgoneta)kits[x.id]=kitL(x.furgoneta)});
  return{N,cat,av,tec,planes,kit:kitL(N.furgoneta),kits,pack:N.pack||'pro',recargo:N.tarifa.recargo>0?N.tarifa.recargo:0,festivos:N.festivos||[],franjas:N.franjas,cupo:N.cupo,zonas,
   etaMax:Math.max.apply(null,Object.values(zonas.banda)),horas:Object.keys(cat).find(k=>cat[k].un==='h')||'',meses:N.garantiaMeses||12,
+  /* cuántos días vale un presupuesto desde que se enseña (Ley 22/2010, art. 251-3). Si el negocio no dice otra cosa, 30: el
+     mínimo en los aparatos domésticos, como un termo (RD 58/1988, art. 3.2), y así vale para todo */
+  validez:Number.isInteger(N.validezDias)&&N.validezDias>=1&&N.validezDias<=365?N.validezDias:30,
   mapa:N.mapa&&typeof N.mapa==='object'?N.mapa:null,conHorario:!!(N.horario||N.tecnicos.some(x=>x.horario)),porFranja:(N.citas&&N.citas.porFranja)||1,reserva:(N.citas&&N.citas.reserva)||0,reservaSiFalta:!(N.citas&&N.citas.reservaSiFalta===false),porTiempo:!!(N.citas&&N.citas.porTiempo===true&&(N.horario||N.tecnicos.some(x=>x.horario))),hayGuardia:N.tecnicos.some(x=>x.guardia),
   /* cuánto antes de su franja puede decir «Voy» el técnico; si el negocio no dice otra cosa, media hora */
   voyAntes:N.citas&&Number.isInteger(N.citas.voyAntes)&&N.citas.voyAntes>=0&&N.citas.voyAntes<=240?N.citas.voyAntes:30}}
@@ -276,6 +279,10 @@ function durLineas(cfg,L,max){let m=0,hay=false;(Array.isArray(L)?L:[]).forEach(
 function durEst(cfg,A){const d=durDe(cfg,A&&A.av),m=Math.round((d[0]+d[1])/2),x=durLineas(cfg,A&&A.lin);return x?Math.max(m,x):m}
 /* lo más que se calcula que dura un trabajo: el máximo de su avería o, si es más, el de sus líneas */
 const durMax=(cfg,av,L)=>Math.max(durDe(cfg,av)[1],durLineas(cfg,L,true));
+/* lo que se le dice al cliente en el presupuesto: [mínimo, máximo] en minutos. Con más de lo normal en las líneas, sube el mínimo */
+const previsto=(cfg,av,L)=>[Math.max(durDe(cfg,av)[0],durLineas(cfg,L)),durMax(cfg,av,L)];
+/* los plazos de un presupuesto que se enseña en «t»: hasta qué día vale y lo que se prevé que dure el trabajo */
+const plazosDe=(cfg,av,L,t)=>({vale:masDias(madrid(t).date,cfg.validez),dura:previsto(cfg,av,L)});
 /* cuánto le falta a un técnico para quedar libre, en minutos: lo que le queda del trabajo de ahora (o del camino y el
    trabajo) y las urgencias que ya tiene en cola, cada una con su camino */
 function ocupacion(S,cfg,tec,t){let m=0;
@@ -617,7 +624,7 @@ function aplicar(S,cfg,a,q,t){t=t||Date.now();q=q||{};a=a||{};
   const L=sinQr(p.lineas),rec=p.rec?recargoDe(cfg,A,L,t):'',pr=precio(cfg,L,{rec,local:!!p.local,gratis:gratisDe(A),garan:garanDe(A)});if(!pr.lineas.length||(!pr.total&&!pr.lineas.some(l=>l.con||l.gar)))return R('lineas');if(typeof p.total==='number'&&pr.total>p.total)return R('precio');
   const des=desiste(cfg,A,p.lineas);if(pideYa(des)&&p.pide!==true)return R('pide');
   A.lin=linDe(pr);A.local=!!p.local;
-  A.pres=Object.assign({t,firma:p.firma,des:{c:des,pide:pideYa(des)?t:0}},pr);A.tot=pr;
+  A.pres=Object.assign({t,firma:p.firma,des:{c:des,pide:pideYa(des)?t:0}},plazosDe(cfg,A.av,L,t),pr);A.tot=pr;
   if(!A.sal)A.sal=t;A.e='curso';A.ini=t;A.pausas=[];delete A.pos;delete A.posNo;sinMsg(A,['camino','recibido','cita','vispera']);
   log(A,'Presupuesto firmado: '+eur(A.tot.total)+(rec?', con recargo de '+rec:'')+'. Empieza el trabajo');return ok()}
 
@@ -630,8 +637,9 @@ function aplicar(S,cfg,a,q,t){t=t||Date.now();q=q||{};a=a||{};
   A.tot=pr;A.lin=[{k:cfg.N.sinTrabajo,q:1}];A.local=!!a.local;A.sinTrabajo=true;A.e='hecho';A.fin=t;if(!A.sal)A.sal=t;delete A.pos;delete A.posNo;
   A.pago=pr.total?{modo:a.modo,t,cobrado:a.modo!=='pendiente'}:{modo:'',t,cobrado:true};sinMsg(A,['camino','recibido','cita','vispera']);msg(A,'hecho');if(!A.pago.cobrado)msg(A,'cobro',t+3*1440*MIN);
   {const pq=L?precio(cfg,L,{rec,local:!!a.local,gratis:gratisDe(A),garan:garanDe(A)}):null;
-   if(pq&&pq.lineas.length&&pq.total>0){A.noPres={t,total:pq.total,lin:linDe(pq)};if(rec)A.noPres.rec=rec;msg(A,'presupuesto',t+3*DIA,t+14*DIA)}}
-  log(A,'No acepta el precio. '+(pr.total?'Solo el desplazamiento: '+eur(pr.total):'El desplazamiento va en su contrato: no se cobra nada'));return ok()}
+   /* el presupuesto que no quiso, entero: hay que guardarlo seis meses y es suyo (art. 251-3.4). Con su firma en «no acepto», si la da */
+   if(pq&&pq.lineas.length&&pq.total>0){A.noPres=Object.assign({t},plazosDe(cfg,A.av,L,t),pq,{lin:linDe(pq)});if(typeof a.firma==='string'&&a.firma.length>=12)A.noPres.firma=a.firma;msg(A,'presupuesto',t+3*DIA,t+14*DIA)}}
+  log(A,'No acepta el precio'+(A.noPres&&A.noPres.firma?', y lo firma':'')+'. '+(pr.total?'Solo el desplazamiento: '+eur(pr.total):'El desplazamiento va en su contrato: no se cobra nada'));return ok()}
 
  case 'ampliar':{
   if(!mio)return R('permiso');if(A.e!=='curso'||!A.tot||!A.lin)return R('estado');
@@ -920,8 +928,8 @@ function perfilCliente(S,cfg,tel){const t9=tel9(tel);if(!t9||!S||!Array.isArray(
  const mios=S.avisos.filter(a=>a&&a.cli&&tel9(a.cli.tel)===t9).sort((a,b)=>b.t-a.t);
  const contratos=(S.contratos||[]).filter(C=>C&&C.cli&&tel9(C.cli.tel)===t9).sort((a,b)=>b.t-a.t).map(C=>{const o={};CONT.forEach(k=>{if(C[k]!==undefined)o[k]=JSON.parse(JSON.stringify(C[k]))});return o});
  if(!mios.length&&!contratos.length)return null;
- /* del presupuesto que no aceptó, solo la fecha, el total y si llevaba recargo: para pedir cita y hacerlo desde su zona (19-11-2026) */
- const avisos=mios.map(A=>{const o={};PERFIL.forEach(k=>{if(A[k]!==undefined)o[k]=JSON.parse(JSON.stringify(A[k]))});if(o.noPres)o.noPres=Object.assign({t:o.noPres.t,total:o.noPres.total},o.noPres.rec?{rec:o.noPres.rec}:{});o.vista=vistaCliente(S,cfg,A.id);return o});
+ /* el presupuesto que no aceptó, como en su papel (sin las claves con que se guarda): para pedir cita y hacerlo desde su zona (19-11-2026) */
+ const avisos=mios.map(A=>{const o={};PERFIL.forEach(k=>{if(A[k]!==undefined)o[k]=JSON.parse(JSON.stringify(A[k]))});if(o.noPres)delete o.noPres.lin;o.vista=vistaCliente(S,cfg,A.id);return o});
  /* sus datos, del último aviso que los tenga: uno que entró por WhatsApp puede llevar solo el teléfono */
  const c=(mios.find(a=>txt(a.cli.nombre).trim()&&txt(a.cli.dir).trim())||mios.find(a=>txt(a.cli.nombre).trim())||mios[0]||{cli:contratos[0].cli}).cli;
  /* sus fincas: un administrador lleva varias direcciones con el mismo teléfono. Los pisos de un mismo edificio, juntos */
@@ -1094,5 +1102,5 @@ function textoCarga(cfg,c){if(!c||!c.lin)return'';const T=cfg.tec[c.tec],L=[],id
  if(!L.length)return'';
  return'Material para el '+fechaLarga(c.dia)+(T?', '+T.n:'')+':\n'+L.join('\n')+'\n'+cfg.N.nombre}
 
-g.OficioNucleo={CAMBIO_H,faltaCita,cambiaCli,esFoto,esRef,canon,huellaDatos,publico,garanDe,VOY_ANTES,voyDesde,voyYa,voyTarde,VERSION,ESQ,PAGOS,ORIGEN,MSG,SEGUIR,porMandar,noEscribe,REV,CONT,durDe,durLineas,durEst,ocupacion,proximaCita,llegadas,chocaUrg,urgenciaAhora,agendaDe,turnosDe,libresDe,cabeTec,eligeTec,repartoDia,cuantasCaben,reservaDe,tocaRevision,iniDe,planDe,perDe,vigente,contratoDe,conDe,gratisDe,pendientesContratos,cuotasMes,datosFacturaContrato,material,textoMaterial,lleva,cargaDe,reponerDe,kitDe,furgoDe,textoCarga,FURGO_H,desiste,pideYa,porFacturar,datosFactura,trabajosMes,csv,CSV_CAB,rentabilidad,quienDe,fincaDe,franjaTxt,esFecha,trabaja,ausente,capacidad,capacidadTotal,puedeIr,sobran,nuevo,cfgDe,aplicar,precio,rango,horas,NOCHE,franjaRec,recargoEn,recargoDe,recargoMas,durMax,juntaLin,rebajaLin,madrid,hhmm,hora,masDias,masMeses,fechaLarga,fechaCorta,eur,tel9,telBonito,nomCli,parteNombre,normDir,garantiaDe,franjasDe,diasDe,laborable,etaMin,mensaje,minutos,enPausa,vistaCliente,perfilCliente,CLIENTE_DEMO,resumen,webDe,webPrecios,webPublica,webIds};
+g.OficioNucleo={CAMBIO_H,faltaCita,cambiaCli,esFoto,esRef,canon,huellaDatos,publico,garanDe,VOY_ANTES,voyDesde,voyYa,voyTarde,VERSION,ESQ,PAGOS,ORIGEN,MSG,SEGUIR,porMandar,noEscribe,REV,CONT,durDe,durLineas,durEst,ocupacion,proximaCita,llegadas,chocaUrg,urgenciaAhora,agendaDe,turnosDe,libresDe,cabeTec,eligeTec,repartoDia,cuantasCaben,reservaDe,tocaRevision,iniDe,planDe,perDe,vigente,contratoDe,conDe,gratisDe,pendientesContratos,cuotasMes,datosFacturaContrato,material,textoMaterial,lleva,cargaDe,reponerDe,kitDe,furgoDe,textoCarga,FURGO_H,desiste,pideYa,porFacturar,datosFactura,trabajosMes,csv,CSV_CAB,rentabilidad,quienDe,fincaDe,franjaTxt,esFecha,trabaja,ausente,capacidad,capacidadTotal,puedeIr,sobran,nuevo,cfgDe,aplicar,precio,rango,horas,NOCHE,franjaRec,recargoEn,recargoDe,recargoMas,durMax,previsto,plazosDe,juntaLin,rebajaLin,madrid,hhmm,hora,masDias,masMeses,fechaLarga,fechaCorta,eur,tel9,telBonito,nomCli,parteNombre,normDir,garantiaDe,franjasDe,diasDe,laborable,etaMin,mensaje,minutos,enPausa,vistaCliente,perfilCliente,CLIENTE_DEMO,resumen,webDe,webPrecios,webPublica,webIds};
 })(typeof globalThis!=='undefined'?globalThis:this);
