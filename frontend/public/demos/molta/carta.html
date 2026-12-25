@@ -326,7 +326,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 <script src="js/gsap.min.js?v=28033e44"></script>
 <script src="js/horario.js?v=e754bc56"></script>
 <script src="js/hoy-nucleo.js?v=4a48b429" data-si="mando"></script>
-<script src="js/mando-nucleo.js?v=efefaf5c" data-si="mando"></script>
+<script src="js/mando-nucleo.js?v=537d7747" data-si="mando"></script>
 <script src="js/aviso.js?v=9e27868b" data-si="mando"></script>
 <script src="js/sala-nucleo.js?v=694b3b57"></script>
 <script src="js/sala.js?v=03d2d421"></script>
@@ -352,6 +352,9 @@ const PARTES=GR.length?GR.map(x=>x[0]):SECS,solo=([n,ss])=>ss.length===1&&ss[0]=
 /* en la mesa: el QR de cada mesa abre carta.html?mesa=5 · con &sala=1 es el camarero tomando nota */
 const ROOT0=document.documentElement,QS=new URLSearchParams(location.search),mq=parseInt(QS.get('mesa'),10)||0,TI=LOCAL.tiene,MESA=TI.mesa&&mq>=1&&mq<=SALA.cfg.mesas?mq:0,STAFF=MESA>0&&QS.has('sala'),PED=TI.pedido||MESA>0;   // PED: se puede pedir
 ROOT0.classList.toggle('sinpedido',!PED);
+/* al dejar de escribir, la portada no se entera (el campo está dentro de este marco) y esperaba a que el iPhone acabara de esconder el teclado para volver a su sitio.
+   Se le avisa ya, y otra vez por si tarda: si no, un toque rápido en «Pedir» cae en el botón de al lado */
+if(EMB)addEventListener('focusout',()=>[0,250,600].forEach(n=>setTimeout(()=>{try{parent.dispatchEvent(new Event('focusout'))}catch(_){}},n)));
 const AV=window.AVISO||{on(){},pide(){},out:()=>[],pausa:()=>'',ahora:()=>null};   // lo que el local dice desde su mando (js/aviso.js)
 let OUT=new Set();
 LOCAL.pintar();if(!EMB){$('#idiomaH').innerHTML=Idioma.selector();const mk=()=>LOCAL.marca($('.chead .wm'));mk();addEventListener('load',mk);addEventListener('resize',mk)}document.title=tr('La carta de {n}',{n:N.nombre})+(N.apellido?', '+N.apellido:'');

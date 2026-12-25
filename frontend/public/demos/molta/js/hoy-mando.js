@@ -28,6 +28,11 @@ const id=()=>{const u=B?H.todos(B).map(p=>p.i):[];let i;do{i='h'+Math.random().t
 function a(v){mal='';if(vista==='ini'){va(v);return}vista=v;dato={};desde=performance.now()+350;pinta();scrollTo(0,0);titulo()}
 const de=k=>H.todos(B).find(p=>p.i===k),deMenu=p=>B.menu&&H.PARTES.find(k=>B.menu.partes[k].includes(p));
 
+/* ---------- el menú del día, solo si el local lo da ---------- */
+const da=()=>K.daMenu(E,N),quita=h=>da()?h:Object.assign({},h,{menu:null});
+/* lo leído que está esperando a que el dueño diga si da menú: {l, via} */
+let espero=null;
+
 /* ---------- lo que ya se sabe ---------- */
 const memoria=()=>MP||(MP=(async()=>{if(U){const d=await pregunta({k:llave,ver:'hoy'},1);if(d.hoy)MEM=d.hoy;else MP=null}else{try{MEM=Object.assign(H.memoria(),JSON.parse(ls.get(KM())))}catch(e){}}if(vista==='hoy')pinta()})()),unRato=()=>Promise.race([memoria(),espera(2500)]);
 const conoce=()=>{LI=L.listas(N,[...(B?H.todos(B).filter(p=>p.ca):[]),...MEM.platos])};
@@ -37,7 +42,7 @@ function sabido(p,s){H.IDI.forEach(l=>{if(s[l])p[l]=s[l]});p.c=s.c||'';const f=K
 /* a un plato suelto sin precio se le propone el de la carta o el del otro día. Hay que tocarlo, como los de la foto */
 function propon(l){l.forEach(p=>{if(p.precio!=null)return;const d=p.c&&N.carta.productos.find(x=>x.id===p.c);p.precio=d?d.price[0]:p.antes==null?null:p.antes;p.ok=0})}
 /* l: lo que devuelve el lector. via: 'texto' o 'foto' */
-function prepara(l,via){conoce();const ok=via==='texto',f=x=>plato(x,ok,l.idioma);B={via,f:'',era:hayHoy()?hayHoy().t:0,av:l.avisos||[],menu:null,platos:[]};
+function prepara(l,via){if(l.menu&&!da()){espero={l,via};if(/^hoy(foto|txt)$/.test(vista))a('hoymenu');return}conoce();const ok=via==='texto',f=x=>plato(x,ok,l.idioma);B={via,f:'',era:hayHoy()?hayHoy().t:0,av:l.avisos||[],menu:null,platos:[]};
  if(l.menu)B.menu={precio:l.menu.precio,ok:ok?1:0,raro:l.menu.raro?1:0,medio:l.menu.medio==null?null:l.menu.medio,okm:ok||l.menu.medio==null?1:0,hasta:horaMenu(),incluye:l.menu.incluye,partes:{primeros:[],segundos:[],postres:[]}};if(l.menu)H.PARTES.forEach(k=>l.menu[k].forEach(x=>B.menu.partes[k].push(f(x))));l.platos.forEach(x=>B.platos.push(f(x)));
  propon(B.platos);guarda();if(/^hoy(foto|txt)$/.test(vista))a('hoyver');traduce(H.todos(B))}   // si entre medias ha vuelto al principio, le espera en «seguir con lo que estabas poniendo»
 /* hasta qué hora sale el menú: las 16:30; si ya es tarde, hasta que se cierra */
@@ -104,7 +109,7 @@ const acabado=p=>p.c?p.c in E.agotado:!!p.fin,filaFin=p=>`<button type="button" 
 const V={
  hoy(){recupera();const h=hayHoy(),t=ahora(),f=H.paraCuando(con(),t),seguir=B||texto.trim()?boton(B?'hoy-sigue':'hoy-texto','Seguir con lo que estabas poniendo','n'):'';
   if(!f&&!h)return cabeza('hoy hay')+`<h1>No abrís en una semana</h1><p>Con el horario que tenéis puesto, no saldría en la web. Si abrís, ponlo antes en «Un día con otro horario».</p>`+boton('ini','Volver','lin');
-  if(!h||dato.nuevo)return cabeza('hoy hay')+`<h1>¿Qué hay ${f?esc(cual(f)):'hoy'}?</h1><div class="bl">${seguir}${boton('hoy-texto','Escribirlo',seguir?'':'g n')}${botonesFoto()}${MEM.antes.some(x=>x.f<f)?boton('hoy-dias','Repetir otro día'):''}</div>`+boton(h?'hoy-inicio':'ini','Volver','lin');
+  if(!h||dato.nuevo)return cabeza('hoy hay')+`<h1>¿Qué hay ${f?esc(cual(f)):'hoy'}?</h1><div class="bl">${seguir}${boton('hoy-texto','Escribirlo',seguir?'':'g n')}${botonesFoto()}${MEM.antes.some(x=>x.f<f&&(da()||x.platos.length))?boton('hoy-dias','Repetir otro día'):''}</div>`+boton(h?'hoy-inicio':'ini','Volver','lin');
   const hoyMismo=esHoy(h.f),cierra=K.cerrado(E,h.f,t),v=hoyMismo?K.publico(E,t).hoy:h,ve=hoyMismo&&v&&H.visible(con(),v,t),m=h.menu;
   return cabeza('hoy hay')+(recien?`<div class="hecho" role="status"><p><b>Publicado.</b> ${hoyMismo?'Ya está en vuestra web y en la carta del QR. Se quita solo al cerrar.':'Saldrá solo en vuestra web '+esc(cual(h.f))+', al empezar el día.'}</p></div>`:'')+`<h1>${hoyMismo?'Hoy hay':'Para '+esc(cual(h.f))}</h1>`+
   nota(cierra?'Ese día habéis dicho que cerráis: la web no lo enseña.':!hoyMismo?(recien?'':'Saldrá solo en la web al empezar ese día.'):!v?'Se ha acabado todo: la web ya no lo enseña.':!ve?'Ya habéis cerrado: la web ya no lo enseña.':'',cierra?'ojo':'')+seguir+
@@ -113,11 +118,17 @@ const V={
   `<div class="bl">${paraCompartir()?boton('hoy-imagen','Compartir la imagen','g am')+boton('hoy-copia','Copiar el texto'):''}${boton('hoy-cambia','Cambiarlo')}${ve?`<a class="b" href="carta.html?sincontar${CA?'&lang=ca':''}#hoy" target="_blank" rel="noopener">Ver cómo queda</a>`:''}${boton('hoy-quita','Quitarlo')}</div>`+boton('ini','Volver','lin')},
 
  hoytxt(){return cabeza('hoy hay')+`<h1>Escríbelo</h1>`+verFoto()+`<label>Un plato en cada línea, con su precio<textarea id="htxt" data-h="texto" rows="7" maxlength="3000" placeholder="Tarta de zanahoria 4,50&#10;Croquetas de jamón 6">${esc(texto)}</textarea></label><p class="nota">También puedes pegarlo, o dictarlo con el micrófono del teclado.</p>`+
-  (texto.trim()?'':boton('hoy-esquema','Es un menú: ponme los huecos'))+boton('hoy-lee','Seguir','g n')+(foto?botonesFoto():'')+boton('hoy-inicio','Volver','lin')},
+  (texto.trim()||!da()?'':boton('hoy-esquema','Es un menú: ponme los huecos'))+boton('hoy-lee','Seguir','g n')+(foto?botonesFoto():'')+boton('hoy-inicio','Volver','lin')},
 
  hoyfoto(){return cabeza('hoy hay')+`<h1>Leyendo la pizarra…</h1><p>Tarda unos veinte segundos. Después lo miras tú, antes de publicar nada.</p>`+(foto?`<div class="piz lee"><img src="${foto}" alt="Tu foto de la pizarra"></div>`:'')+boton('hoy-deja','No esperar: lo escribo')},
 
- hoydias(){const l=MEM.antes.filter(x=>x.f<H.paraCuando(con(),ahora()));return cabeza('hoy hay')+`<h1>¿Qué día repetimos?</h1><div class="bl">${l.map(h=>`<button type="button" class="dia" data-x="hoy-repite" data-f="${esc(h.f)}"><b>${esc(may(dl(h.f)))}</b><span>${esc(H.todos(h).map(p=>H.nom(p,p.o)).join(', '))}</span></button>`).join('')}</div>`+boton('hoy-inicio','Volver','lin')},
+ /* ha escrito un menú y lo tiene apagado: se le pregunta, sin perder lo escrito */
+ hoymenu(){return cabeza('hoy hay')+`<h1>¿Dais menú del día?</h1><p>Lo que has puesto parece un menú, y aquí está apagado. Si lo encendéis, saldrá en la web con sus primeros y segundos.</p>`+boton('hoy-damenu','Sí, damos menú','g n')+boton('hoy-texto','No: pongo solo los platos')+boton('hoy-inicio','Volver','lin')},
+
+ /* el interruptor, desde «Más cosas» */
+ menudia(){const on=da(),h=hayHoy();return cabeza('menú del día')+`<h1>Menú del día: ${on?'encendido':'apagado'}</h1><p>${on?'En «Hoy hay» podéis poner el menú, con su precio, sus primeros y sus segundos.':'«Hoy hay» queda para lo especial del día: una tarta, un bocadillo. Si dais menú, encendedlo.'}</p>`+(on&&h&&h.menu?nota('Ahora hay un menú puesto. Si lo apagáis, se quita de la web.','ojo'):'')+boton('menu-cambia',on?'Apagarlo':'Encenderlo','g n')+boton('ini','Volver','lin')},
+
+ hoydias(){const l=MEM.antes.filter(x=>x.f<H.paraCuando(con(),ahora())&&(da()||x.platos.length)).map(quita);return cabeza('hoy hay')+`<h1>¿Qué día repetimos?</h1><div class="bl">${l.map(h=>`<button type="button" class="dia" data-x="hoy-repite" data-f="${esc(h.f)}"><b>${esc(may(dl(h.f)))}</b><span>${esc(H.todos(h).map(p=>H.nom(p,p.o)).join(', '))}</span></button>`).join('')}</div>`+boton('hoy-inicio','Volver','lin')},
 
  hoyver(){const f=paraDia(),sin=B.via==='dia'&&H.falta(H.ordena(B),true).some(x=>x.q==='sin-mirar');const x=K.turno(con(),ahora()),otro=N.demo===true||!f?'':B.para?H.paraCuando(con(),ahora()):esHoy(f)&&x.min>=960?sigue(x.f):'';return cabeza('hoy hay')+`<h1>Míralo antes de publicar</h1>${f?`<p class="nota">Para <b>${esc(cual(f))}</b>.</p>`:''}${otro&&otro!==f?boton('hoy-para','No: es para '+esc(cual(otro)),'',` data-f="${otro}"`):''}`+nota(f&&!esHoy(f)&&hayHoy()&&esHoy(hayHoy().f)?'Lo que hay puesto hoy dejará de salir en cuanto publiques esto.':'','ojo')+(B.via==='foto'?verFoto():'')+(B.via==='foto'?'<p>Lo ha leído una máquina y puede equivocarse. <b>Toca cada precio</b> para darlo por bueno.</p>':'')+
   B.av.map(x=>nota(QUE[x.q]?QUE[x.q](x.x):'','ojo')).join('')+(sin?boton('hoy-mismos','Los precios son los mismos','g am'):'')+(B.menu?menu():'')+`<section class="bl">${B.menu?'<h2>Aparte del menú</h2>':''}${B.platos.map(tarjeta).join('')}${boton('hoy-nuevo','Añadir un plato','fino',' data-p=""')}</section>`+
@@ -145,12 +156,14 @@ const baja=()=>IM.pag.forEach((p,k)=>setTimeout(()=>{const x=document.createElem
 /* otra persona lo ha tocado entre medias: se dice quién y qué hay ahora, y solo se pisa si se vuelve a tocar «Publicar» */
 function cambiado(sigo){if(fallo!=='cambiado')return;const x=hist.find(y=>/^(Puesto hoy|Fuera lo de hoy)/.test(y.txt)),h=hayHoy();if(sigo&&B){B.era=h?h.t:0;guarda()}mal=(x?x.n:'Otra persona')+' lo ha cambiado hace un momento'+(h?' y ha puesto: '+resumen(h):'')+'. Míralo antes de seguir'+(sigo?': si publicas, se queda lo tuyo.':'.');pinta();scrollTo(0,0)}
 const X={
+ 've-menu':()=>va('menudia'),async 'menu-cambia'(){const on=!da(),h=hayHoy(),tenia=!on&&h&&h.menu;if(!on&&B&&B.menu){B.menu=null;if(!B.platos.length)B=null;guarda()}await haz({tipo:'menudia',on},on?'Menú del día encendido. Se pone en «Hoy hay».':'Menú del día apagado.'+(tenia?' El de hoy ya no sale en la web.':''),{atras:tenia?null:{tipo:'menudia',on:!on}})},
+ async 'hoy-damenu'(){const e=espero;if(!e){a('hoy');return}if(await manda({tipo:'menudia',on:true})){espero=null;vista='hoytxt';prepara(e.l,e.via)}},
  've-hoy'(){recien=false;va('hoy');memoria()},'hoy-inicio'(){turno++;recien=false;a('hoy')},'hoy-texto':()=>{a('hoytxt');const t=$('#htxt');if(t)t.focus({preventScroll:true})},'hoy-sigue':()=>a('hoyver'),'hoy-dias':()=>a('hoydias'),'hoy-otrodia'(){recien=false;dato={nuevo:1};pinta();scrollTo(0,0)},
  'hoy-esquema'(){texto='Menú\nPrimeros\n\n\nSegundos\n\n\nPostre o café, pan y bebida';guarda();pinta();const t=$('#htxt'),n=4;t.focus();t.setSelectionRange(n,n)},
  async 'hoy-lee'(b){texto=$('#htxt').value;guarda();const l=L.lee(texto);if(!l.menu&&!l.platos.length){mal='Escribe algún plato.';pinta();return}b.disabled=true;b.textContent='Un momento…';await unRato();b.disabled=false;b.textContent='Seguir';prepara(L.lee(texto),'texto')},
  async 'hoy-ejemplo'(){const yo=++turno;foto=pizarraEjemplo();a('hoyfoto');await unRato();await espera(1500);if(yo===turno)prepara(JSON.parse(JSON.stringify(EJEMPLO)),'foto')},
  'hoy-deja'(){turno++;a('hoytxt')},'hoy-para'(b){B.para=B.para?'':b.dataset.f;if(B.menu)B.menu.hasta=horaMenu(paraDia());guarda();pinta()},'hoy-lupa'(b){const e=$('#hfoto'),g=e.classList.toggle('gr');b.textContent=g?'Ver la foto entera':'Ver la foto más grande'},
- 'hoy-repite'(b){const h=MEM.antes.find(x=>x.f===b.dataset.f);if(!h)return;B=Object.assign(JSON.parse(JSON.stringify(h)),{via:'dia',era:hayHoy()?hayHoy().t:0,av:[]});H.todos(B).forEach(p=>{p.ok=0});if(B.menu){B.menu.ok=0;B.menu.okm=B.menu.medio==null?1:0}guarda();a('hoyver')},
+ 'hoy-repite'(b){const h=MEM.antes.find(x=>x.f===b.dataset.f);if(!h)return;B=Object.assign(JSON.parse(JSON.stringify(quita(h))),{via:'dia',era:hayHoy()?hayHoy().t:0,av:[]});H.todos(B).forEach(p=>{p.ok=0});if(B.menu){B.menu.ok=0;B.menu.okm=B.menu.medio==null?1:0}guarda();a('hoyver')},
  'hoy-mismos'(){H.todos(B).forEach(p=>{if(p.precio!=null||p.sup!=null)p.ok=1});if(B.menu)B.menu.ok=B.menu.okm=1;guarda();pinta()},
  'hoy-ok'(b){const k=b.dataset.k;if(k==='menu'||k==='medio'){B.menu[k==='menu'?'ok':'okm']=1;guarda();const y=scrollY;pinta();scrollTo(0,y)}else toca(de(k),p=>{p.ok=1})},
  'hoy-otro'(b){const k=b.dataset.k;if(k==='menu'||k==='medio'){if(k==='menu')B.menu.precio=null;else{B.menu.medio=null;B.menu.pmedio=1}guarda();const y=scrollY;pinta();scrollTo(0,y)}else toca(de(k),p=>{if(p.sup!=null)p.sup=0;else p.precio=null;p.ok=1});const i=$('#hp-'+k);if(i){if(i.value==='0,00')i.value='';i.focus({preventScroll:true})}},
@@ -181,6 +194,8 @@ document.addEventListener('change',e=>{const h=e.target.dataset&&e.target.datase
   if(s&&!p.camano){p.o=s.o;sabido(p,s);if(!deMenu(p))propon([p])}else if(o&&o!==p.o&&H.IDI.every(l=>l===p.o||!p[l])){p[p.o]='';p[o]=v;p.o=o}else if(!p.camano){H.IDI.forEach(l=>{if(l!==p.o)p[l]=''});p.rev=0}else if(p.o!=='ca')p.rev=1;guarda();setTimeout(()=>{refresca(p);pie();traduce([p])},0)}});
 
 window.HOYM={V,X,encoge,abreFoto,
+ /* en «Más cosas»: si da o no menú */
+ menu:()=>T.comida?boton('ve-menu','Menú del día: '+(da()?'encendido':'apagado')):'',
  /* el botón del principio, con lo que hay puesto */
  boton(){const h=hayHoy();if(!jefe()||!T.comida)return'';return h?boton('ve-hoy','<span>'+(esHoy(h.f)?'Hoy hay':'Para '+esc(cual(h.f)))+': '+esc(resumen(h))+'</span>','g n'):boton('ve-hoy','Hoy hay…','g n')},
  /* en «se ha acabado algo», lo de hoy va lo primero. Es lo único de aquí que ve el equipo */

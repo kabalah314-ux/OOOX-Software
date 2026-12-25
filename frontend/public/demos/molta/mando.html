@@ -64,11 +64,11 @@ details summary{min-height:52px;display:flex;align-items:center;font-weight:500;
 <main id="m"><p>Abriendo…</p></main>
 <script src="js/horario.js?v=e754bc56"></script>
 <script src="js/hoy-nucleo.js?v=4a48b429"></script>
-<script src="js/mando-nucleo.js?v=efefaf5c"></script>
+<script src="js/mando-nucleo.js?v=537d7747"></script>
 <script src="js/platos.js?v=617b12d3"></script>
 <script src="js/hoy-lector.js?v=1e4483f4"></script>
 <script src="js/hoy-imagen.js?v=a26570d2"></script>
-<script src="js/hoy-mando.js?v=6f36f8ca"></script>
+<script src="js/hoy-mando.js?v=ab5cb98d"></script>
 <script>
 'use strict';
 const N=window.NEGOCIO,K=MandoNucleo,H=Horario,T=Piezas.de(N),U=Piezas.enlace(N.mando).replace(/\/+$/,''),KEY='ooox_mando_'+N.slug,KK='ooox_llave_mando_'+N.slug,OOOX='34670409550';
@@ -122,7 +122,7 @@ const V={
   (((N.carta||{}).productos||[]).length?boton('ve-acabado','Se ha acabado algo'+(ag.length?' ('+ag.length+')':''),'g n'):'')+
   (jefe()?boton('ve-cerrar','Hoy cerramos','g n'):'')+`</div>`+
   (L.length?`<div class="bl"><h2>Lo que está puesto</h2>${L.map(([t,x,b,f])=>`<div class="puesto"><p>${esc(t)}</p>${boton('quita-'+x,b,'',` data-f="${esc(f)}"`)}</div>`).join('')}</div>`:'')+
-  (jefe()?`<div class="bl"><h2>Más cosas</h2>${boton('ve-vac','Vacaciones o días cerrados')}${boton('otro','Un día con otro horario')}${boton('ve-frase','Poner una frase en la web')}${boton('ve-gente','Quién puede entrar')}</div>`:'<p class="nota">Para cerrar o cambiar vacaciones, díselo a quien lleva el local.</p>')+
+  (jefe()?`<div class="bl"><h2>Más cosas</h2>${boton('ve-vac','Vacaciones o días cerrados')}${boton('otro','Un día con otro horario')}${boton('ve-frase','Poner una frase en la web')}${HOYM.menu()}${boton('ve-gente','Quién puede entrar')}</div>`:'<p class="nota">Para cerrar o cambiar vacaciones, díselo a quien lleva el local.</p>')+
   `<div class="bl"><a class="b" href="./?sincontar" target="_blank" rel="noopener">Ver la web</a><a class="b" href="${esc(wa('Hola, soy de '+N.nombre+'. '))}" target="_blank" rel="noopener">¿Otra cosa? Escríbenos y lo hacemos</a></div>`+
   (jefe()&&hist.length?`<details><summary>Lo último que se ha tocado</summary><div class="lista">${hist.slice(0,12).map(x=>`<p>${esc(x.n)}, ${esc(H.ahora(x.t).fecha===H.ahora(ahora()).fecha?'hoy':dl(H.ahora(x.t).fecha))} a las ${esc(horaDe(x.t))}: ${esc(x.txt)}</p>`).join('')}</div></details>`:'')+
   `<details><summary>Ponlo en la pantalla del móvil</summary><div class="lista"><p><b>iPhone:</b> abajo, el botón de compartir (un cuadrado con una flecha) y «Añadir a pantalla de inicio».</p><p><b>Android:</b> arriba, los tres puntos y «Añadir a pantalla de inicio».</p><p>Este enlace es tuyo: no se lo pases a nadie.</p></div></details>`},

@@ -9,6 +9,7 @@
      agotado   {croissant:'2026-12-25'}                             hasta que acabe ese día · '9999-12-31': hasta que lo digan
      frase     {es, ca, en, hasta:'2026-12-27'}                     una línea arriba de la web, sin direcciones ni teléfonos: si roban un enlace, no sirve para pedir dinero
      hoy       {f, t, menu, platos}                                 el menú y los platos de hoy, o del próximo día que se abre (js/hoy-nucleo.js)
+     menu      true o false: ¿este local da menú del día? Lo enciende el dueño. null: no lo ha dicho, y manda lo de serie (daMenu). No caduca: no es de un día
      vh        cuántas veces ha cambiado el horario, para poder deshacer sin pisar lo que haya hecho otro
      g         {dias, vac}: lo último que ya está puesto en Google. Lo que no coincida con lo de ahora está pendiente
      abrir     ['2027-08-20']: el último día de cada cierre de una semana o más. Google no lo reabre solo: ese día se avisa, y sigue pendiente hasta que alguien lo quite allí
@@ -20,7 +21,7 @@
 'use strict';
 const H=()=>g.Horario,MINUTO=60000,SIEMPRE='9999-12-31',FECHA=/^\d{4}-\d\d-\d\d$/,ID=/^[a-z0-9][a-z0-9-]{0,59}$/;
 const TOPE={dias:60,agotado:200,frase:90,adelante:400,vacaciones:120,veces:4,pausa:180};
-const nuevo=()=>({v:0,vh:0,dias:{},vac:[],pausa:0,agotado:{},frase:null,hoy:null,g:{dias:{},vac:[]}});
+const nuevo=()=>({v:0,vh:0,dias:{},vac:[],pausa:0,agotado:{},frase:null,hoy:null,menu:null,g:{dias:{},vac:[]}});
 const dia=t=>H().ahora(t-6*60*MINUTO).fecha,hoyLocal=t=>H().ahora(t-4*60*MINUTO).fecha,igual=(a,b)=>JSON.stringify(a)===JSON.stringify(b);   // el día del local cambia a las 6; al marcar algo, a las 4
 const fechaOk=f=>typeof f==='string'&&FECHA.test(f)&&!isNaN(Date.parse(f))&&new Date(f+'T12:00:00Z').toISOString().slice(0,10)===f;
 /* una línea escrita por una persona: sin saltos ni signos raros, y corta */
@@ -66,6 +67,8 @@ function aplicar(E,a,quien,t){a=a&&typeof a==='object'?a:{};const hoy=dia(t),max
    const f=a.hoy&&a.hoy.f||hoyLocal(t);if(!fechaOk(f)||f<hoy||f>H().suma(hoy,7))return{error:'fecha'};const r=g.Hoy.entra(a.hoy,{f,sinca:!!a.sinca,antes:E.hoy});if(r.error)return r;
    if(E.hoy&&g.Hoy.igual(E.hoy,r.hoy))return{ok:true,txt:''};if(E.hoy&&E.hoy.t!==a.era)return{error:'cambiado'};   // la página repite el envío si se corta la red: lo mismo otra vez no es un cambio
    E.hoy=Object.assign(r.hoy,{t});txt='Puesto hoy: '+g.Hoy.resumen(E.hoy,(s,v)=>s.replace(/\{(\w+)\}/g,(m,k)=>v[k]),'es',n=>n.toFixed(2).replace('.',',')+' €',80,4)+(f===hoyLocal(t)?'':', para el '+DIA(f));break}
+  /* al apagarlo, el menú que hubiera puesto se quita de la web; lo suelto se queda */
+  case'menudia':{if(!jefe)return{error:'permiso'};const on=a.on===true;if(E.menu===on)return{ok:true,txt:''};E.menu=on;if(!on&&E.hoy&&E.hoy.menu)E.hoy=E.hoy.platos.length?Object.assign({},E.hoy,{menu:null,t}):null;txt='Menú del día: '+(on?'encendido':'apagado');break}
   case'hoyfin':{const n=typeof a.i==='string'?g.Hoy.acaba(E.hoy,a.i,!!a.on):'';if(!n)return{error:'producto'};txt=(a.on?'Se ha acabado, de lo de hoy: ':'Vuelve a haber, de lo de hoy: ')+n;break}
   default:return{error:'tipo'}}
  /* los cierres largos que habrá que quitar a mano en Google. «Ya está en Google» borra los que ya han acabado */
@@ -95,6 +98,9 @@ function faltaGoogle(E,t){const hoy=H().ahora(t).fecha,C=cierres(E),a=paraGoogle
 
 /* ¿ha dicho el mando que ese día ya no se abre? Entonces lo de hoy tampoco sale. El horario de siempre no lo sabe el servidor: eso lo mira la web (Hoy.visible) */
 function cerrado(E,f,t){const e=H().ahora(t),r=E.dias[f];if(r)return!H().tramos({festivos:{[f]:r}},f).some(([,b])=>b>(e.fecha<f?0:e.min+(e.fecha>f?1440:0)));return E.vac.some(([a,b])=>a<=f&&b>=f)}
+
+/* ¿da menú del día? De serie, solo los restaurantes; en cafeterías y bares se enciende desde el mando. menuDia en data/negocio.js cambia lo de serie */
+const daMenu=(E,N)=>E&&typeof E.menu==='boolean'?E.menu:typeof N.menuDia==='boolean'?N.menuDia:N.tipo==='Restaurant';
 
 /* lo que ve cualquiera que abre la web: sin historial ni quién lo hizo */
 function publico(E,t){const c=JSON.parse(JSON.stringify(E));limpia(c,t);const o={v:c.v,t};if(Object.keys(c.dias).length)o.dias=c.dias;if(c.vac.length)o.vac=c.vac;if(c.pausa)o.pausa=c.pausa;
@@ -139,5 +145,5 @@ const LISTAS=[['Terraza cerrada por la lluvia.','Terrassa tancada per la pluja.'
 const FIESTAS=(g.NEGOCIO||{}).fiestas||[['2026-12-31','Nochevieja'],['2027-01-01','Año Nuevo'],['2027-01-05','víspera de Reyes'],['2027-01-06','Reyes'],['2027-03-26','Viernes Santo'],['2027-03-29','Lunes de Pascua'],['2027-05-01','fiesta del Trabajo'],['2027-05-17','Segunda Pascua'],['2027-06-23','verbena de Sant Joan'],['2027-06-24','Sant Joan'],
  ['2027-08-15','la Asunción'],['2027-09-11','la Diada'],['2027-09-24','la Mercè'],['2027-10-12','el Pilar'],['2027-11-01','Todos los Santos'],['2027-12-06','la Constitución'],['2027-12-08','la Inmaculada'],['2027-12-24','Nochebuena'],['2027-12-25','Navidad'],['2027-12-26','Sant Esteve'],['2027-12-31','Nochevieja']];
 
-g.MandoNucleo={REABRIR,CORTO,VUELVE,cierres,larga,franja,LISTAS,FIESTAS,paraGoogle,faltaGoogle,hoyLocal,nuevo,aplicar,publico,festivos,limpia,dia,turno,hasta,cierraYa,horasCierre,escribe,linea,mala,cerrado,SIEMPRE,TOPE};
+g.MandoNucleo={daMenu,REABRIR,CORTO,VUELVE,cierres,larga,franja,LISTAS,FIESTAS,paraGoogle,faltaGoogle,hoyLocal,nuevo,aplicar,publico,festivos,limpia,dia,turno,hasta,cierraYa,horasCierre,escribe,linea,mala,cerrado,SIEMPRE,TOPE};
 })(typeof globalThis!=='undefined'?globalThis:this);
