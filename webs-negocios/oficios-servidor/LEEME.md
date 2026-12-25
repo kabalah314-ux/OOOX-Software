@@ -336,8 +336,8 @@ cliente» ya la borra, porque quita cualquier `firma`. El juez y la base de dato
 3. **Los datos de Voltio**: `node copias.mjs subir-datos voltio --sql <archivo>` y pasar ese SQL. Nunca antes que las dos
    cosas anteriores: las reglas viejas necesitan `tarifa.dia`, que ya no está, y sin ella fallarían al dar un precio.
 
-Al revés (la app nueva y el servidor viejo), el cliente firmaría un precio y el servidor guardaría otro más alto, con el
-suplemento de antes: por eso la función va primero. Los avisos ya firmados se quedan como están; si hay alguno a medias,
+Al revés (la app nueva y el servidor viejo), el cliente firmaría un precio y el servidor podría guardar otro más alto, con el
+recargo de antes (el de la hora del aviso, también los sábados y sobre la visita): por eso la función va primero. Los avisos ya firmados se quedan como están; si hay alguno a medias,
 mejor acabarlo antes, porque al ampliarlo o rebajarlo se calcularía con las reglas nuevas.
 
 ## Lo que falta
